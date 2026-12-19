@@ -26,8 +26,8 @@ export function ContextChips({ chips, className, overlay }: ContextChipsProps) {
         <span
           key={i}
           className={cx(
-            "inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px]",
-            overlay ? "bg-(--k-bg)/70 text-(--k-text) backdrop-blur" : "border border-(--k-border) bg-(--k-surface2) text-(--k-text)",
+            "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs",
+            overlay ? "bg-(--k-glass) text-(--k-text) backdrop-blur-md" : "bg-(--k-surface3) text-(--k-text)",
           )}
           title={c.label}
         >

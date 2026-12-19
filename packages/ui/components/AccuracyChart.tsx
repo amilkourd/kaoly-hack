@@ -25,10 +25,10 @@ export function AccuracyChart({ points, xLabel = "époque", threshold, height = 
   const area = points.length ? `${d} L${X(points[points.length - 1].x)},${Y(0)} L${X(points[0].x)},${Y(0)} Z` : "";
   const last = points[points.length - 1];
   return (
-    <div className={cx("rounded-(--k-radius-card) border border-(--k-border) bg-(--k-surface) p-3", className)}>
+    <div className={cx("rounded-(--k-radius-card) border border-(--k-border) bg-(--k-surface) p-5", className)}>
       <div className="mb-1 flex items-baseline justify-between text-xs text-(--k-muted)">
         <span>Précision (jeu de test fixe)</span>
-        {last && <span className="font-mono text-base font-semibold text-(--k-accent) tabular-nums">{(last.accuracy * 100).toFixed(1)} %</span>}
+        {last && <span className="text-3xl font-semibold text-(--k-text) tabular-nums">{(last.accuracy * 100).toFixed(1)}<span className="ml-1 text-sm text-(--k-muted)">%</span></span>}
       </div>
       {points.length === 0 ? (
         <div className="flex items-center justify-center text-xs text-(--k-faint)" style={{ height: H }}>Aucun entraînement pour l'instant</div>
@@ -43,8 +43,14 @@ export function AccuracyChart({ points, xLabel = "époque", threshold, height = 
           {threshold !== undefined && (
             <line x1={pl} x2={W - pr} y1={Y(threshold)} y2={Y(threshold)} className="stroke-(--k-warning)" strokeDasharray="4 4" strokeWidth={1} />
           )}
-          <path d={area} className="fill-(--k-accent-soft)" />
-          <path d={d} fill="none" className="stroke-(--k-accent)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+          <defs>
+            <linearGradient id="k-acc-stroke" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" stopColor="var(--k-accent)" stopOpacity={0.15} />
+              <stop offset="1" stopColor="var(--k-accent)" stopOpacity={1} />
+            </linearGradient>
+          </defs>
+          <path d={area} className="fill-(--k-accent-soft)" opacity={0.5} />
+          <path d={d} fill="none" stroke="url(#k-acc-stroke)" strokeWidth={2.5} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           {last && <circle cx={X(last.x)} cy={Y(last.accuracy)} r={3.5} className="fill-(--k-accent)" />}
           <text x={W - pr} y={H - 4} textAnchor="end" className="fill-(--k-faint) text-[10px]">{xLabel}</text>
         </svg>
