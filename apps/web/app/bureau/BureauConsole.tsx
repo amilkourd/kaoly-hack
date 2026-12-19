@@ -11,6 +11,7 @@ import {
   IconTeam,
   InterventionRow,
   InterventionTimeline,
+  KpiTile,
   MediaCard,
   Notice,
   OpsMap,
@@ -19,11 +20,11 @@ import {
   PageHeader,
   PlanningGrid,
   RoleSwitcher,
+  RowList,
   SectionHeader,
   SiteBadge,
   Stack,
   StatusPill,
-  Tabs,
   TranscriptView,
   ValidationBar,
   toUiStatus,
@@ -129,6 +130,7 @@ export function BureauConsole() {
   }, [all, incoming, planned, selectedId, wanted]);
   const cur = selectedId ? all.get(selectedId) ?? null : null;
   const { detail, error: detailError } = useDetail(cur?.id ?? null);
+  const count = (st: ReturnType<typeof uiStatus>) => String([...incoming, ...planned].filter((i) => uiStatus(i) === st).length);
   const last = rt.lastUpdate ? hhmm(rt.lastUpdate.toISOString()) : null;
 
   return (
@@ -154,6 +156,12 @@ export function BureauConsole() {
         </GlassPanel>
 
         {loadError && <Notice tone="danger">Could not load the queue: {loadError}</Notice>}
+
+        <PageGrid columns="3">
+          <KpiTile label="To validate" value={loading ? "…" : count("a_valider")} />
+          <KpiTile label="To schedule" value={loading ? "…" : count("nouveau")} />
+          <KpiTile label="Issues" value={loading ? "…" : count("probleme")} />
+        </PageGrid>
 
         <PageGrid columns="console">
           <Queue loading={loading} incoming={incoming} planned={planned} selectedId={selectedId} onSelect={setSelectedId} liveIds={liveIds} predictionFor={predictionFor} />
@@ -182,7 +190,7 @@ export function BureauConsole() {
 
 function Rows({ items, p, timeOf, withCause }: { items: QueueItem[]; p: { selectedId: string | null; onSelect: (id: string) => void; liveIds: Set<string>; predictionFor: (i: QueueItem) => Prediction | null }; timeOf: (i: QueueItem) => string | undefined; withCause?: boolean }) {
   return (
-    <div className="flex flex-col gap-px overflow-hidden rounded-[20px] shadow-(--k-shadow)">
+    <RowList>
       {items.map((i) => {
         const ok = withCause ? okPred(p.predictionFor(i)) : null;
         return (
@@ -192,7 +200,7 @@ function Rows({ items, p, timeOf, withCause }: { items: QueueItem[]; p: { select
             site={siteOf(i.site)}
             equipment={equipmentLabel(i)}
             predictedFault={ok ? `Possible cause · ${faultName(ok.label)}` : ""}
-            confidence={null}
+            confidence={ok?.confidence ?? null}
             status={uiStatus(i)}
             statusLabel={statusLabel(i)}
             live={p.liveIds.has(i.id)}
@@ -203,7 +211,7 @@ function Rows({ items, p, timeOf, withCause }: { items: QueueItem[]; p: { select
           />
         );
       })}
-    </div>
+    </RowList>
   );
 }
 
@@ -417,8 +425,6 @@ function mediaChips(ctx: Record<string, unknown>): Chip[] {
 // ───────── map + conversation ─────────
 
 function Side({ cur, detail }: { cur: QueueItem | null; detail: Detail | null }) {
-  const [tab, setTab] = useState("conversation");
-
   const route: OpsMapRoute | undefined = useMemo(() => {
     if (!cur || cur.clients?.lat == null || cur.clients?.lng == null || cur.employes?.lat == null || cur.employes?.lng == null) return undefined;
     const from = { lat: cur.employes.lat, lng: cur.employes.lng };
@@ -445,48 +451,41 @@ function Side({ cur, detail }: { cur: QueueItem | null; detail: Detail | null })
 
   if (!cur) return <div />;
   const medias = detail?.medias ?? [];
-  const items = [
-    {
-      id: "conversation",
-      label: "Conversation",
-      content: !detail ? <Notice>Loading…</Notice> : transcript.length === 0 ? <Notice>No call or message for this request.</Notice> : <TranscriptView items={transcript} />,
-    },
-    ...(medias.length > 0
-      ? [{
-          id: "media",
-          label: "Field video",
-          content: (
-            <Stack>
-              {medias.map((m) => {
-                const ctx = (m.contexte && typeof m.contexte === "object" && !Array.isArray(m.contexte) ? m.contexte : {}) as Record<string, unknown>;
-                const url = process.env.NEXT_PUBLIC_SUPABASE_URL ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${m.storage_bucket}/${m.storage_path}` : undefined;
-                return (
-                  <MediaCard
-                    key={m.id}
-                    title={m.type === "video" ? "Technician video" : "Field photo"}
-                    subtitle={hhmm(m.created_at)}
-                    videoSrc={m.type === "video" ? url : undefined}
-                    poster={m.type === "photo" ? url : undefined}
-                    chips={mediaChips(ctx)}
-                  />
-                );
-              })}
-            </Stack>
-          ),
-        }]
-      : []),
-  ];
+  const summary = "cursor-pointer list-none text-[16px] font-medium text-(--k-text) underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden";
 
   return (
     <Stack>
-      <SectionHeader icon={<IconTeam size={17} />} title="Progress" />
+      <SectionHeader icon={<IconTeam size={17} />} title="On the way" />
       <InterventionTimeline
         steps={timelineFor(cur, detail)}
         eta={route?.eta ? { value: route.eta.value, unit: route.eta.unit } : undefined}
         aside={route ? <OpsMap variant="bare" focus="route" points={[]} route={route} mapboxToken={MAPBOX} /> : undefined}
       />
-      <SectionHeader icon={<IconChat size={17} />} title="Conversation" className="mt-3" />
-      <Tabs aria-label="Conversation and field media" value={items.some((x) => x.id === tab) ? tab : "conversation"} onChange={setTab} items={items} />
+      {medias.length > 0 && (
+        <Stack>
+          <SectionHeader icon={<IconChat size={17} />} title="Field video" />
+          {medias.map((m) => {
+            const ctx = (m.contexte && typeof m.contexte === "object" && !Array.isArray(m.contexte) ? m.contexte : {}) as Record<string, unknown>;
+            const url = process.env.NEXT_PUBLIC_SUPABASE_URL ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${m.storage_bucket}/${m.storage_path}` : undefined;
+            return (
+              <MediaCard
+                key={m.id}
+                title={m.type === "video" ? "Technician video" : "Field photo"}
+                subtitle={hhmm(m.created_at)}
+                videoSrc={m.type === "video" ? url : undefined}
+                poster={m.type === "photo" ? url : undefined}
+                chips={mediaChips(ctx)}
+              />
+            );
+          })}
+        </Stack>
+      )}
+      <details>
+        <summary className={summary}>Conversation{detail ? ` · ${transcript.length}` : ""}</summary>
+        <div className="mt-4">
+          {!detail ? <Notice>Loading…</Notice> : transcript.length === 0 ? <Notice>No call or message for this request.</Notice> : <TranscriptView items={transcript} />}
+        </div>
+      </details>
     </Stack>
   );
 }
