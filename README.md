@@ -10,7 +10,7 @@
 | **Demo Link** | **[https://kaoly-hack.vercel.app](https://kaoly-hack.vercel.app)** (interactive: every screen runs on the live database) |
 | **AI Agent Orchestration Chart** | **Embedded in Section 5 below** |
 
-> **Judge 1-Click Access:** No login required. Open the URL, pick a screen in the left rail. The office switch (Paris office / Lyon office / CEO) is a button, not an account.
+> **Judge 1-Click Access:** No login required. Open the URL and pick a screen (home page buttons, then the left rail on every screen). The office switch (Paris office / Lyon office / CEO) is a button, not an account.
 
 ---
 
@@ -31,8 +31,8 @@
 
 1. **Kelvin takes the call.** A voice agent (browser button or phone number) identifies the customer and the machine, asks about the symptom, gets a likely fault from a model trained on Brévane's own history, creates the job and proposes a slot. It does not commit the slot: the office does.
 2. **The office approves in one tap.** The Console shows each request with the customer's own sentence, the likely cause and three actions: reject, edit, approve. Quotes and draft invoices go through the same queue. Every decision is logged.
-3. **The technician films instead of writing.** The field app shows today's jobs, what is already known about the machine, and asks one question: what did you find? Video, dictated note and the confirmed fault are stored with the job. A draft invoice is prepared from the 2026 price grid and the contract coverage.
-4. **The Brain remembers.** 43,519 anonymised job texts from Paris and Lyon are indexed (of 54,085; the live count is returned with every answer). Anyone can ask a question in French and gets an answer with its sources, or "Je ne sais pas" when there is no source. Kelvin and the field app read the same memory.
+3. **The technician films instead of writing.** The field app shows today's jobs, what is already known about the machine, and asks one question: what did you find? Video, dictated note and the confirmed fault are stored with the job. A draft invoice is prepared from the 2026 price grid and the contract coverage. (Tested end to end on the iOS simulator and on the `/terrain` web export, on a test job; not yet on a real phone.)
+4. **The Brain remembers.** All 54,085 anonymised job texts from Paris and Lyon are indexed (the live count is returned with every answer). Anyone can ask a question in French and gets an answer with its sources, or "Je ne sais pas" when there is no source. Kelvin and the field app read the same memory.
 5. **The loop closes.** Each confirmed fault becomes a training example. The diagnostic model is retrained from the Brain screen, in the browser, on real rows; the CEO Cockpit shows margin, days to invoice and where the money goes for both sites from the same database.
 
 ---
@@ -44,6 +44,8 @@ Open **[https://kaoly-hack.vercel.app](https://kaoly-hack.vercel.app)**:
 1. **Ask the Brain.** Open **Cockpit** and ask `Pourquoi la marge de Lyon est plus basse ?`. Then open **Brain** and ask `Pourquoi la machine à glaçons tombe en panne à Lyon ?`. Each answer cites the rows it used; open a source to read it. Ask `Quel est le cours du bitcoin ?` and it answers "Je ne sais pas".
 2. **Call Kelvin.** Open **Call**, allow the microphone and say: "My cold room won't go below 8 °C since this morning." You can also dial **+1 201 875 1724**. Kelvin speaks English or French, following the caller.
 3. **Approve it.** Open **Console**: the request Kelvin just created is in the queue with the likely cause. Approve it, and the job moves to the schedule. The Console, the Cockpit and the Map read the live Supabase database; nothing on these screens is hardcoded.
+
+What we have seen working ourselves: the phone number (a real call), the Brain answers and both APIs on the production URL, the whole call → job → proposal → approval chain replayed through the same functions by script (22 steps on the real database). Not yet seen by us: a full microphone call from the browser followed by a click on Approve in the redesigned Console, and WhatsApp (the webhook is deployed, no real message has made the round trip, so it is not offered in the app).
 
 Direct API checks, no UI needed:
 
@@ -67,7 +69,7 @@ Pages under `/design` are mockups on sample data and say so on screen.
   - Lyon stops retyping paper: the report exists when the technician leaves the site, so the invoice can leave the same day instead of 15 days later.
   - The 17,527 status calls (753 hours on the phone in two years) and the 13,795 unanswered calls are handled by Kelvin from the live schedule.
   - Billable jobs with no invoice (7.5 % in Lyon, 2.8 % in Paris) become visible as draft invoices waiting for one tap.
-  - The office keeps every decision. Automation is measured, not assumed: the Cockpit shows administrative hours actually saved (0 so far, honestly) next to the potential.
+  - The office keeps every decision. Automation is measured, not assumed: the potential shown in the Cockpit (hours spent on status and intake calls) comes from the call log, and nothing is counted as saved until it has been.
 - **Beyond Brévane:** the same four pieces (an agent on the phone, a one-tap approval queue, a camera instead of a form, a memory with sources) fit any field-service SMB that runs on paper sheets and two incompatible tools. The data model is the only part that is company-specific.
 
 ---
@@ -133,6 +135,7 @@ More detail, with the runtime and data-loop charts: [`docs/AGENTS.md`](./docs/AG
 - **External APIs:** LiveKit Inference (Deepgram speech-to-text, Gemini 3.5 Flash, Gradium text-to-speech); Vonage for the phone number; Vercel AI Gateway for embeddings and the Brain's answers; Mapbox for the map.
 - **Models:** diagnostic network in TensorFlow.js (157→32→16→14), 83.4 % on 1,163 unseen jobs against 15.7 % for the majority class; [`laya-multilingual`](https://huggingface.co/convaiinnovations/laya-multilingual) fine-tuned on the same rows as a comparison (results and method in [`services/laya/bench/RESULTS.md`](./services/laya/bench/RESULTS.md)).
 - **Open-source credits:** Next.js, React, Tailwind CSS, HeroUI, Hugeicons, Supabase, pgvector, TensorFlow.js, LiveKit Agents, Expo, Laya.
+- **Generated images:** the dashboard background and the equipment thumbnails in the field app are AI-generated illustrations (GPT Image 2.5); they carry no data.
 
 ### Security & data protection
 
