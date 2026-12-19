@@ -3,17 +3,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AccuracyChart,
   AutomationGauge,
-  BigNumber,
+  BrainScreen,
   DatasetCounter,
   DenseTable,
-  GlassPanel,
-  IconLab,
-  IconTrend,
   Notice,
-  Page,
   PageGrid,
-  PageHeader,
-  SectionHeader,
+  ScreenShell,
   Stack,
   type AccuracyPoint,
   type AutomationTask,
@@ -22,9 +17,9 @@ import {
 import type { Dataset, TrainingEvent } from "@kaoly/ml";
 import { fetchLaboDataset, fetchRuns, saveModelRun, type SavedRun } from "@kaoly/ml/client";
 import { db } from "../bureau/_lib/supabase";
-import { AskBrain, useBrainCoverage } from "../bureau/_components/AskBrain";
-import { readStoredRole } from "../bureau/_lib/roles";
-import { FrostShell } from "../bureau/_components/FrostShell";
+import { useAsk, useBrainCoverage } from "../bureau/_components/AskBrain";
+import { DEMO_ROLES, readStoredRole } from "../bureau/_lib/roles";
+const HREFS = { console: "/bureau", cockpit: "/ceo", brain: "/labo", map: "/map", call: "/call" } as const;
 
 export type BenchmarkRow = {
   key: string;
@@ -223,84 +218,56 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
   const servingIdx = runs && servingId ? runs.findIndex((r) => r.id === servingId) : -1;
   const shown = servingIdx >= 0 ? runs![servingIdx] : latest;
   const shownVersion = shown && runs ? runs.findIndex((r) => r.id === shown.id) + 1 : null;
+  const brain = useAsk({ role: brainRole });
+  const modelValue: string | null =
+    phase.kind === "training" ? (event?.valAccuracy != null ? (event.valAccuracy * 100).toFixed(1) : null) : shown ? (shown.accuracy * 100).toFixed(1) : null;
+  const modelCaption =
+    phase.kind === "loading" ? "loading the dataset"
+    : phase.kind === "training" ? `epoch ${event?.epoch ?? 0} / ${event?.totalEpochs ?? EPOCHS}`
+    : phase.kind === "saving" ? "saving"
+    : phase.kind === "saved" ? (phase.saved.served ? "saved · in service" : "saved · not in service")
+    : phase.kind === "error" ? (phase.epoch ? `stopped at epoch ${phase.epoch}` : "training failed")
+    : shown ? "correct on unseen jobs" : undefined;
+  const modelProgress = phase.kind === "training" ? (event ? event.epoch / event.totalEpochs : 0) : busy ? null : shown ? shown.accuracy : null;
   const summary = "cursor-pointer list-none text-[16px] font-medium text-(--k-text) underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden";
   const h3 = "text-[16px] font-medium text-(--k-text)";
 
   return (
-    <FrostShell active="labo">
-      <Page>
-        <PageHeader title="Brain" subtitle="Everything Paris and Lyon have written down, searchable" />
-
-        <Stack gap="sm">
-          <AskBrain role={brainRole} suggestions={["Pourquoi la marge de Lyon est plus basse ?", "Quelles pannes reviennent le plus à Lyon ?", "Dernière intervention sur un groupe froid à Lyon ?"]} />
-          {coverage && <p className="px-2 text-[14px] text-(--k-faint) tabular-nums">{`${coverage.indexed.toLocaleString("en-GB")} of ${coverage.total.toLocaleString("en-GB")} texts indexed`}</p>}
-        </Stack>
-
-        <PageGrid columns="2">
-          <Stack>
-            <SectionHeader
-              icon={<IconLab size={17} />}
-              title="Diagnostic model"
-              aside={
-                <button
-                  type="button"
-                  disabled={busy || !dataset}
-                  onClick={() => void retrain()}
-                  className="h-[40px] rounded-full bg-(--k-rail) px-5 text-[15px] font-medium text-white outline-none focus-visible:ring-2 focus-visible:ring-(--k-text)/40 focus-visible:ring-offset-2 disabled:opacity-40"
-                >
-                  {busy ? "Training…" : "Retrain"}
-                </button>
-              }
-            />
-            <GlassPanel radius="xl">
-              {phase.kind === "loading" ? (
-                <BigNumber label="Loading the dataset" value="…" />
-              ) : phase.kind === "training" ? (
-                <BigNumber label="Training in your browser · epoch" value={event ? `${event.epoch} / ${event.totalEpochs}` : `0 / ${EPOCHS}`} />
-              ) : phase.kind === "saving" ? (
-                <BigNumber label="Saving the run" value="…" />
-              ) : runsError ? (
-                <Notice tone="danger">{runsError}</Notice>
-              ) : runs === null ? (
-                <Notice>Loading…</Notice>
-              ) : !shown ? (
-                <Notice>No saved run yet. Retrain trains the real network in your browser on the case history.</Notice>
-              ) : (
-                <>
-                  <BigNumber size="lg" label="Correct on unseen jobs" value={(shown.accuracy * 100).toFixed(1)} unit="%" />
-                  <p className="mt-3 text-[16px] text-(--k-muted)">
-                    {`${shown.n_test != null ? `${shown.n_test.toLocaleString("en-GB")} unseen jobs · ` : ""}version ${shownVersion}${servingIdx >= 0 ? " · answering Kelvin and the console" : ""}`}
-                  </p>
-                </>
-              )}
-              {phase.kind === "training" && event?.valAccuracy != null && (
-                <p className="mt-3 text-[16px] text-(--k-muted) tabular-nums">{`${pct(event.valAccuracy)} on unseen jobs so far`}</p>
-              )}
-              {phase.kind === "saved" && (
-                <Notice className="mt-4">
-                  {`Saved · ${pct(phase.saved.run.accuracy)} on the fixed test set (checked by the server) · ${phase.saved.served ? "now in service" : "not in service (below the quality bar)"}`}
-                </Notice>
-              )}
-              {phase.kind === "error" && (
-                <Notice tone="danger" className="mt-4">
-                  {phase.epoch ? `Training stopped at epoch ${phase.epoch}` : "Training could not start"}
-                  {phase.lastAccuracy != null ? ` · last test accuracy ${pct(phase.lastAccuracy)}` : ""}. Nothing was saved.
-                </Notice>
-              )}
-            </GlassPanel>
-          </Stack>
-
-          <Stack>
-            <SectionHeader icon={<IconTrend size={17} />} title="Accuracy by version" />
-            {runsError ? <Notice tone="danger">{runsError}</Notice> : runs === null ? <Notice>Loading…</Notice> : runs.length === 0 ? <Notice>No saved run yet.</Notice> : (
-              <AccuracyChart points={versionPoints} xLabel="model version" height={200} />
-            )}
-          </Stack>
-        </PageGrid>
-
+    <ScreenShell active="brain" hrefs={HREFS} homeHref="/" user={{ id: brainRole, name: DEMO_ROLES.find((r) => r.id === brainRole)?.label ?? "Office" }}>
+      <BrainScreen
+        ask={{
+          value: brain.value,
+          onChange: brain.setValue,
+          onSubmit: (q) => void brain.ask(q),
+          status: brain.status,
+          answer: brain.answer,
+          sources: brain.sources,
+          error: brain.error,
+          coverage,
+          suggestions: ["Why is Lyon's margin lower?", "Most frequent faults in Lyon?"],
+        }}
+        model={{
+          value: modelValue,
+          unit: modelValue != null ? "%" : undefined,
+          caption: modelCaption,
+          progress: modelProgress,
+          training: busy,
+          onRetrain: dataset ? () => void retrain() : undefined,
+        }}
+      >
+        {coverage && (
+          <p className="px-2 text-[15px] text-(--k-faint) tabular-nums" title="Texts the Brain can search">{`Indexed · ${coverage.indexed.toLocaleString("en-GB")} / ${coverage.total.toLocaleString("en-GB")}`}</p>
+        )}
         <details>
           <summary className={summary}>More about the model</summary>
           <div className="mt-6 flex flex-col gap-8">
+            {runsError && <Notice tone="danger">{runsError}</Notice>}
+            {runs && runs.length > 0 && (
+              <Stack>
+                <h3 className={h3}>Accuracy by version</h3>
+                <AccuracyChart points={versionPoints} xLabel="model version" height={200} />
+              </Stack>
+            )}
             <PageGrid columns="3">
               <Stack>
                 <h3 className={h3}>Collected examples</h3>
@@ -352,8 +319,8 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
             {benchmark && <BenchmarkTable benchmark={benchmark} />}
           </div>
         </details>
-      </Page>
-    </FrostShell>
+      </BrainScreen>
+    </ScreenShell>
   );
 }
 
