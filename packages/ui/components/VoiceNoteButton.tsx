@@ -32,7 +32,7 @@ export function VoiceNoteButton({ recording, onPressStart, onPressEnd, elapsedSe
       }}
       className={cx(
         "flex w-full touch-none items-center gap-3 rounded-full px-3 py-2.5 text-left transition select-none disabled:opacity-40",
-        recording ? "bg-(--k-accent) text-(--k-bg) shadow-[0_0_24px_var(--k-accent-glow)]" : "bg-(--k-glass) text-(--k-text) backdrop-blur-md border border-(--k-border)",
+        recording ? "bg-(--k-accent) text-(--k-bg) shadow-[0_0_24px_var(--k-accent-glow)]" : "border border-(--k-border) bg-(--k-glass) text-(--k-text)",
         className,
       )}
     >

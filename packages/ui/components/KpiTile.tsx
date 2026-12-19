@@ -39,7 +39,7 @@ export function KpiTile({ label, value, unit, delta, higherIsBetter = true, peri
       title={tip}
       className={cx(
         "relative flex min-w-0 flex-col",
-        tone === "glass" && "rounded-[20px] bg-(--k-glass) p-6 text-(--k-text) shadow-(--k-shadow) backdrop-blur-2xl backdrop-saturate-125",
+        tone === "glass" && "rounded-[20px] border border-(--k-border) bg-(--k-glass) p-6 text-(--k-text) shadow-(--k-shadow)",
         night && "rounded-[32px] bg-(--k-night) px-[30px] py-[28px] text-(--k-night-text) shadow-(--k-shadow-lift)",
         tone === "plain" && "text-(--k-text)",
         className,
