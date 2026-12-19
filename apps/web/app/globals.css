@@ -99,3 +99,39 @@
   -webkit-backdrop-filter: blur(8px) saturate(120%);
   backdrop-filter: blur(8px) saturate(120%);
 }
+
+/* Appel en cours (apps/web/app/_components/LiveCall.tsx) : encart en verre, présent sur tous les écrans du tableau de bord. */
+.frost-livecall {
+  position: fixed;
+  right: clamp(14px, 2vw, 28px);
+  bottom: clamp(14px, 2vw, 28px);
+  z-index: 60;
+  width: min(400px, calc(100vw - 28px));
+  padding: 16px 18px;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(24px) saturate(1.3);
+  -webkit-backdrop-filter: blur(24px) saturate(1.3);
+  box-shadow: 0 30px 70px -30px rgba(20, 40, 60, 0.45), 0 2px 10px rgba(20, 40, 60, 0.06);
+  color: var(--k-text);
+  font-family: var(--k-font-sans);
+  animation: frost-livecall-in 0.6s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+.frost-livecall header { display: flex; align-items: center; gap: 10px; color: var(--k-muted); }
+.frost-livecall-title { flex: 1; font-size: 15px; font-weight: 500; color: var(--k-text); }
+.frost-livecall time { font-size: 14px; font-variant-numeric: tabular-nums; }
+.frost-livecall-dot { position: relative; width: 10px; height: 10px; border-radius: 50%; background: #5fb53a; }
+.frost-livecall-dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #5fb53a; animation: frost-livecall-pulse 1.6s ease-out infinite; }
+.frost-livecall[data-ended] .frost-livecall-dot { background: var(--k-faint); }
+.frost-livecall[data-ended] .frost-livecall-dot::after { display: none; }
+.frost-livecall-said { display: grid; gap: 6px; margin-top: 12px; }
+.frost-livecall-said p { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 400; color: var(--k-text); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; animation: frost-livecall-line 0.5s cubic-bezier(0.23, 1, 0.32, 1) both; }
+.frost-livecall-said p[data-who="caller"] { color: var(--k-muted); }
+.frost-livecall footer { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.frost-livecall-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px 12px; border-radius: 999px; background: rgba(12, 12, 13, 0.06); font-size: 13.5px; font-weight: 500; color: var(--k-text); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; animation: frost-livecall-line 0.5s cubic-bezier(0.23, 1, 0.32, 1) both; }
+.frost-livecall-chip[data-go] { background: var(--k-disc); color: #fff; }
+@keyframes frost-livecall-in { from { opacity: 0; transform: translateY(16px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes frost-livecall-line { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes frost-livecall-pulse { from { opacity: 0.6; transform: scale(1); } to { opacity: 0; transform: scale(2.8); } }
+@media (prefers-reduced-motion: reduce) { .frost-livecall, .frost-livecall-said p, .frost-livecall-chip, .frost-livecall-dot::after { animation: none; } }

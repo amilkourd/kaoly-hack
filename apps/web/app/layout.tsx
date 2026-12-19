@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { Doto, Geist_Mono, Urbanist } from "next/font/google";
 import { themeVars } from "@kaoly/ui";
 import "./globals.css";
+import { LiveCall } from "./_components/LiveCall";
 
 // Police unique de l'interface : Urbanist (géométrique ronde et fine des références), 300 à 500.
 const urbanist = Urbanist({ subsets: ["latin"], variable: "--font-urbanist", weight: ["300", "400", "500"], display: "swap" });
@@ -25,7 +26,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={`light ${urbanist.variable} ${geistMono.variable} ${doto.variable}`}
       style={themeVars as CSSProperties}
     >
-      <body>{children}</body>
+      <body>
+        {children}
+        <LiveCall />
+      </body>
     </html>
   );
 }
