@@ -221,7 +221,7 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
   const brain = useAsk({ role: brainRole });
   const modelValue: string | null =
     phase.kind === "training" && event?.valAccuracy != null ? (event.valAccuracy * 100).toFixed(1) : shown ? (shown.accuracy * 100).toFixed(1) : null;
-  const modelCaption = modelValue != null ? "correct diagnoses" : phase.kind === "error" ? "training failed" : undefined;
+  const modelCaption = modelValue != null ? "Accuracy" : phase.kind === "error" ? "training failed" : undefined;
   const modelProgress = phase.kind === "training" ? (event ? event.epoch / event.totalEpochs : 0) : busy ? null : shown ? shown.accuracy : null;
   const summary = "cursor-pointer list-none text-[16px] font-medium text-(--k-text) underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden";
   const h3 = "text-[16px] font-medium text-(--k-text)";

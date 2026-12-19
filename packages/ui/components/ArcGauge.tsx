@@ -77,8 +77,8 @@ export function Sparkline({ values, height = 90, className, tone = "green" }: { 
   const [lx, ly] = pts[pts.length - 1];
   return (
     <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className={cx("block w-full", className)} style={{ height }} aria-hidden>
-      <path d={`${d} L${lx},${H} L${pts[0][0]},${H} Z`} fill={STROKE[tone]} fillOpacity={0.18} />
-      <path d={d} fill="none" stroke={STROKE[tone]} strokeWidth={3} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <path d={`${d} L${lx},${H} L${pts[0][0]},${H} Z`} fill={STROKE[tone]} fillOpacity={tone === "ink" ? 0.06 : 0.18} />
+      <path d={d} fill="none" stroke={STROKE[tone]} strokeWidth={2} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
       <circle cx={lx} cy={ly} r={5} fill="#fff" stroke={STROKE[tone]} strokeWidth={2.5} vectorEffect="non-scaling-stroke" />
     </svg>
   );

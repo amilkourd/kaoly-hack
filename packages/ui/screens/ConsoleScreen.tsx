@@ -225,7 +225,7 @@ export function ConsoleScreen({ requests, selectedId, onSelect, onOpen, detail, 
           <>
             <header className="flex items-center gap-6">
               <InitialsDisc name={cur.client.name} src={cur.client.src} size={92} tone="peach" />
-              <h1 className="min-w-0 flex-1 font-display text-[25px]! leading-[1.2] font-medium tracking-[-0.015em]">{cur.client.name}</h1>
+              <h1 className="min-w-0 flex-1 text-[20px]! leading-[1.2] font-medium">{cur.client.name}</h1>
               {aside}
               {(detail?.callHref || onCallBack) &&
                 (detail?.callHref ? (
@@ -236,7 +236,7 @@ export function ConsoleScreen({ requests, selectedId, onSelect, onOpen, detail, 
               {onOpen && <button type="button" aria-label="Open the full record" title="Open the full record" onClick={() => onOpen(cur.id)} className={ROUND}><IconArrowUpRight size={22} /></button>}
             </header>
 
-            <p className="mt-10 font-display text-[clamp(28px,3.05vw,46px)] leading-[1.2] font-medium tracking-[-0.012em] text-balance text-(--k-text)">
+            <p className="mt-10 font-display text-[clamp(24px,2.5vw,36px)] leading-[1.25] font-light tracking-[-0.01em] text-balance text-(--k-text)">
               {detail?.quote ? `“${detail.quote.replace(/^["“”«\s]+|["“”»\s]+$/g, "")}”` : cur.title}
             </p>
 
@@ -258,7 +258,7 @@ export function ConsoleScreen({ requests, selectedId, onSelect, onOpen, detail, 
               <div className="mt-8 flex items-center gap-4">
                 {detail.technician && <Avatar seed={detail.technician.id} name={detail.technician.name} src={detail.technician.src} size={56} />}
                 {detail.technician && <span className="min-w-0 truncate text-[20px] leading-tight font-medium text-(--k-text)">{detail.technician.name}</span>}
-                {detail.slot && <span className="ml-auto shrink-0 font-display text-[28px] leading-none font-medium text-(--k-faint) tabular-nums">{detail.slot}</span>}
+                {detail.slot && <span className="ml-auto shrink-0 font-display text-[22px] leading-none font-light text-(--k-muted) tabular-nums">{detail.slot}</span>}
               </div>
             )}
 
