@@ -18,9 +18,9 @@ export type FakeIntervention = Omit<InterventionRowProps, "selected" | "onSelect
 
 export const FAKE_INTERVENTIONS: FakeIntervention[] = [
   { id: "f1", client: "Boulangerie Exemple", site: "paris", address: "Paris 11e", equipment: "Chambre froide positive", predictedFault: "Refrigerant leak", confidence: 0.82, status: "a_valider", live: true, time: "14:02", technician: undefined },
-  { id: "f2", client: "Traiteur Démo", site: "lyon", address: "Lyon 3e", equipment: "Vitrine réfrigérée", predictedFault: "Evaporator fan fault", confidence: 0.71, status: "nouveau", live: true, time: "13:57" },
+  { id: "f2", client: "Traiteur Démo", site: "lyon", address: "Lyon 3e", equipment: "Vitrine réfrigérée", predictedFault: "Evaporator fan fault", confidence: 0.71, status: "en_cours", time: "13:57", technician: "Tech. L-01" },
   { id: "f3", client: "Restaurant Fictif A", site: "paris", address: "Paris 15e", equipment: "Armoire négative", predictedFault: "Iced evaporator", confidence: 0.64, status: "planifie", time: "13:40", technician: "Tech. P-03" },
-  { id: "f4", client: "Supérette Test B", site: "lyon", address: "Villeurbanne", equipment: "Meuble froid", predictedFault: "Stuck expansion valve", confidence: 0.55, status: "en_cours", time: "12:15", technician: "Tech. L-01" },
+  { id: "f4", client: "Supérette Test B", site: "lyon", address: "Villeurbanne", equipment: "Meuble froid", predictedFault: "Stuck expansion valve", confidence: 0.55, status: "nouveau", time: "12:15" },
   { id: "f5", client: "Cantine Fictive C", site: "paris", address: "Paris 19e", equipment: "Chambre froide négative", predictedFault: "Compressor overcurrent", confidence: 0.88, status: "termine", time: "10:30", technician: "Tech. P-01" },
   { id: "f6", client: "Hôtel Démo D", site: "lyon", address: "Lyon 2e", equipment: "Machine à glaçons", predictedFault: "Temperature probe fault", confidence: 0.47, status: "probleme", time: "09:10", technician: "Tech. L-02" },
 ];
@@ -179,3 +179,24 @@ export const FAKE_ROLES = [
   { id: "lyon", label: "Lyon office" },
   { id: "ceo", label: "CEO" },
 ];
+
+/** Maquette R8 : la demande dont le technicien est en route (mini-carte) et celle qui a un avancement (étapes faites / total). */
+export const FAKE_ON_THE_WAY = { id: "f2", title: "Tech. L-01", subtitle: "Lyon 3e", distance: { value: "2.3", unit: "km" }, eta: { value: "20", unit: "min" } };
+export const FAKE_PROGRESS: Record<string, number> = { f3: 3 / 5 };
+
+export const FAKE_FILES = [
+  { id: "v1", title: "Field video", meta: "8.5 MB", kind: "video" as const },
+  { id: "r1", title: "Report", meta: "2 pages", kind: "report" as const },
+];
+
+/** Réponse factice du Cerveau pour la maquette (aucun appel réseau). */
+export const FAKE_ASK = {
+  suggestions: ["Last job on this cold room?", "Why is Lyon's margin lower?"],
+  answer: "Last visit was on 18 November: the technician found a refrigerant leak on the evaporator and recharged the circuit.",
+  sources: [
+    { id: "s1", type: "report", title: "Technician report", date: "2026-11-18", site: "paris", snippet: "Fuite au niveau de l'évaporateur, recharge du circuit, contrôle à prévoir sous 30 jours." },
+    { id: "s2", type: "call", title: "Customer call", date: "2026-11-17", site: "paris", snippet: "La chambre froide ne descend plus en dessous de 8 °C depuis ce matin." },
+    { id: "s3", type: "decision", title: "Office decision", date: "2026-11-17", site: "paris", snippet: "Demande validée, technicien envoyé le lendemain matin." },
+  ],
+  coverage: { indexed: 1240, total: 1300 },
+};

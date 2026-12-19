@@ -1,9 +1,8 @@
-/** Bandeau obligatoire sur toute page /design : ce sont des maquettes, les données sont factices. Une seule mention par écran. */
-export function MockBanner({ refs }: { refs?: string }) {
+/** Mention obligatoire sur toute page /design : ce sont des maquettes, les données sont factices. Une seule par écran. */
+export function MockBanner({ refs, className }: { refs?: string; className?: string }) {
   return (
-    <div role="note" title={refs ? `References: ${refs}` : undefined} className="sticky top-0 z-50 flex items-center gap-3 bg-(--k-night) px-8 py-3 text-[14px] leading-tight text-white">
-      <strong className="font-semibold">Mockup — sample data</strong>
-      <span className="text-white/60">Nothing here comes from the Brévane files.</span>
+    <div role="note" title={refs ? `References: ${refs}` : "Nothing here comes from the Brévane files."} className={`inline-flex h-[44px] shrink-0 items-center rounded-full bg-(--k-night) px-5 text-[15px] leading-none font-medium whitespace-nowrap text-white ${className ?? ""}`}>
+      Mockup — sample data
     </div>
   );
 }

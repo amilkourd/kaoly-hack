@@ -6,19 +6,23 @@
  * Les NOMS sont stables depuis le brouillon ; seules les valeurs ont changé, et des noms ont été ajoutés.
  */
 export const tokens = {
-  // Fond blanc uni. `sky` reste un alias de `bg` (nom gardé pour compatibilité).
-  sky: "#ffffff",
-  bg: "#ffffff",
+  // R8 (dashboard_cartes-blanches-rail-ronds) : cadre presque blanc posé sur un fond très pâle, cartes blanches sans bordure.
+  // `bg` = fond de page (blanc cassé) ; `backdrop` = dégradé à peine visible derrière le cadre ; `frame` = le cadre ; `tint` = mini-carte teintée.
+  backdrop: "linear-gradient(115deg, #e9f0f5 0%, #f2f3f4 52%, #f6f0ec 100%)",
+  frame: "rgba(255,255,255,0.62)",
+  tint: "#e7f5f6",
+  sky: "#f4f6f8",
+  bg: "#f4f6f8",
   text: "#111417",
   muted: "#62696c",
   faint: "#9aa1a4",
   // « glass » = carte blanche à bordure fine (nom gardé) ; « surface » = gris très clair.
   glass: "#ffffff",
-  glassStrong: "#f4f5f5",
+  glassStrong: "#ffffff",
   glassEdge: "rgba(17,20,23,0.08)",
-  surface: "#f6f7f7",
-  surface2: "#eef0f0",
-  surface3: "#e4e7e7",
+  surface: "#f2f4f6",
+  surface2: "#e9ecef",
+  surface3: "#dfe3e7",
   border: "rgba(17,20,23,0.09)",
   borderStrong: "rgba(17,20,23,0.18)",
   // Instruments sombres (R1, R3, pastille R4), posés sur le clair.
@@ -67,10 +71,10 @@ export const tokens = {
   weightNeg: "#ff8a3d",
   neuronGlow: "#97dadc",
   // Ombres très légères ; la bordure fine fait le travail.
-  shadow: "0 1px 2px rgba(17,20,23,0.04)",
+  shadow: "0 1px 2px rgba(24,36,52,0.03), 0 18px 44px -22px rgba(24,36,52,0.14)",
   shadowLift: "0 1px 2px rgba(17,20,23,0.06), 0 14px 28px -20px rgba(17,20,23,0.32)",
   // Rayons, mesurés sur les références : verre R2 ≈ 20, instruments R1/R3 ≈ 32, carte média R4 ≈ 36.
-  radiusCard: "20px",
+  radiusCard: "32px",
   radiusInner: "14px",
   radiusInstrument: "32px",
   radiusMedia: "36px",
