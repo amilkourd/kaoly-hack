@@ -119,6 +119,14 @@
   - Conversion des lignes testée (Vitest).
 - **Pas encore** :
   - modèle de validation en mode ombre.
+- **Fait (16h20) — compteur du Labo** : `GET /api/predict/dataset` renvoie `collected = { total, today, withSymptom, contextOnly, since }` sur toutes les vraies lignes collectées.
+  - Les lignes de test (`est_test`) sont exclues.
+  - Seules les lignes **avec symptôme** rejoignent l'entraînement. Les lignes sans symptôme sont comptées, jamais complétées.
+  - Le contexte de `write_report` (type d'équipement, âge, historique, saison) est repris.
+  - Testé : 24 tests Vitest passent. En base : 2 lignes, toutes de test → vrais exemples collectés : **0**.
+- **Fait (16h20) — WebGL** : `trainFull` choisit lui-même le backend (option `backend`, `"cpu"` par défaut, avec `tf.ready()`). Même précision, 83,4 %. Demande du web-builder cochée dans REQUESTS.
+- **Modèle de validation (mode ombre) : Not measurable yet.** La table `validations` a 0 ligne. Le seuil est écrit dans `docs/EVALS.md` : au moins 100 vraies décisions, au moins 30 par type de tâche, et les deux issues présentes.
+
 
 ## ml-laya
 
