@@ -123,6 +123,7 @@
 - **Décisions du bureau** : priorité P1/P2/P3 65,3 % contre 52,5 % en classe majoritaire ; « pièce à commander » = classe majoritaire (pas prévisible).
 - **Point d'inférence** : `POST https://snakoffice--kaoly-laya-predictor-predict.us-east.modal.run` (sert (d), première version, 82,7 %). T4, 0 conteneur au repos, plafond de 2 conteneurs.
 - **Pas fait** : `VegaAgent` (route natif), TF.js réentraîné sur 28 000 lignes et en temporel (côté ml-data).
+
 ## voice-agent
 
 **Kelvin en ligne (15h15)** — agent LiveKit Agents (Node) déployé sur LiveKit Cloud, projet `kaoly-hu3e55jb`, agent `CA_d9D4cxdo4Esq`, eu-central (jamais `warren`). Preview `/call` : https://kaoly-hack-cc17bth3m-snak1.vercel.app/call
