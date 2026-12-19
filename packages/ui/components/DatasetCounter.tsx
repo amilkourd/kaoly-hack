@@ -13,7 +13,7 @@ export type DatasetCounterProps = {
 
 const fmt = (n: number) => n.toLocaleString("fr-FR");
 
-export function DatasetCounter({ title = "Exemples collectés aujourd'hui", total, items, tag, className }: DatasetCounterProps) {
+export function DatasetCounter({ title = "Examples collected today", total, items, tag, className }: DatasetCounterProps) {
   return (
     <div className={cx("rounded-(--k-radius-card) border border-(--k-border) bg-(--k-surface) p-4", className)}>
       <div className="flex items-center justify-between text-xs text-(--k-muted)">

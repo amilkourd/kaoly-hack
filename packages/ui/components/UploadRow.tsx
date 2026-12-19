@@ -1,3 +1,4 @@
+import { IconVideo } from "../icons";
 import { cx } from "./cx";
 
 export type UploadRowProps = {
@@ -13,7 +14,7 @@ export function UploadRow({ fileName, sizeLabel, progress, className }: UploadRo
   const pct = Math.round(Math.max(0, Math.min(1, progress)) * 100);
   return (
     <div className={cx("flex items-center gap-3 rounded-(--k-radius-inner) border border-(--k-border) bg-(--k-surface2) px-3 py-2.5", className)}>
-      <span className="flex size-9 items-center justify-center rounded-lg bg-(--k-surface3) text-sm" aria-hidden>🎥</span>
+      <span className="flex size-9 items-center justify-center rounded-lg bg-(--k-surface3) text-(--k-text)"><IconVideo size={18} /></span>
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm text-(--k-text)">{fileName}</div>
         {sizeLabel && <div className="text-[11px] text-(--k-faint)">{sizeLabel}</div>}

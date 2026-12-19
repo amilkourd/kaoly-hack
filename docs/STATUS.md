@@ -41,6 +41,12 @@
 - **Fait (14h40) — étape B** : idées UI/UX par écran dans `design/DESIGN_NOTES.md` + croquis `/design/bureau`, `/design/ceo`, `/design/labo`, `/design/terrain`, `/design/call` (vus sur la preview https://kaoly-hack-jecf3l597-snak1.vercel.app/design).
 - **En attente** : le md d'Amil (règles de design, nom, logo, typo, **thème clair**) → bascule du thème. **Pas encore** : landing, pitch-meta-glasses.
 
+## ui-redesign
+
+- **Fait — étape 1** : thème clair sur le glacier 4K (`packages/ui/theme.ts`, palette prélevée dans l'image), Bricolage Grotesque locale, logo SVG (`design/assets/logo/`, `FrostLogo`, favicon), icônes Hugeicons trait 1,5 px, coque `AppShell` (R2), primitives de mise en page, 6 composants clés refaits et comparés à leur recadrage sur `/design/composants` (Reference | Frost), écran `/design/bureau`. Interface en anglais, codes techniques en info-bulle, `InterventionRow.confidence` nullable.
+- **Vu** : `npm run build` passe ; captures Playwright de `/design/composants`, `/design/bureau` et du vrai `/bureau` regardées.
+- **Pas encore (étape 2, après l'avis d'Amil)** : TranscriptView, UploadRow, StatCounters, NeuralNetCanvas, MoneyFlow, AccuracyChart, AutomationGauge, DenseTable, PlanningGrid, boutons caméra / voix refaits d'après R5–R7 ; écrans `/design/ceo`, `/design/labo`, `/design/call` ; largeurs mobiles non vérifiées.
+
 ## backend
 
 **Réponse ml-data (14h12) : OUI, il y a des couples « symptôme déclaré → vraie panne ».** Paris : 29 120 interventions avec `symptome_client` + `code_panne` (15 codes) + `compte_rendu`. Lyon : 10 634 `Panne signalée` → `Observations` en texte libre, sans code. Détail : `docs/DATA_INVENTORY.md`. En base : `interventions.symptome / code_panne / compte_rendu`.

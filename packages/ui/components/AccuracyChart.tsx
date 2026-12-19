@@ -12,7 +12,7 @@ export type AccuracyChartProps = {
   className?: string;
 };
 
-export function AccuracyChart({ points, xLabel = "époque", threshold, height = 180, className }: AccuracyChartProps) {
+export function AccuracyChart({ points, xLabel = "epoch", threshold, height = 180, className }: AccuracyChartProps) {
   const W = 600;
   const H = height;
   const pl = 36, pr = 12, pt = 12, pb = 22;
@@ -27,13 +27,13 @@ export function AccuracyChart({ points, xLabel = "époque", threshold, height = 
   return (
     <div className={cx("rounded-(--k-radius-card) border border-(--k-border) bg-(--k-surface) p-5", className)}>
       <div className="mb-1 flex items-baseline justify-between text-xs text-(--k-muted)">
-        <span>Précision (jeu de test fixe)</span>
+        <span>Accuracy (fixed test set)</span>
         {last && <span className="text-3xl font-semibold text-(--k-text) tabular-nums">{(last.accuracy * 100).toFixed(1)}<span className="ml-1 text-sm text-(--k-muted)">%</span></span>}
       </div>
       {points.length === 0 ? (
-        <div className="flex items-center justify-center text-xs text-(--k-faint)" style={{ height: H }}>Aucun entraînement pour l'instant</div>
+        <div className="flex items-center justify-center text-xs text-(--k-faint)" style={{ height: H }}>No training run yet</div>
       ) : (
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: H }} preserveAspectRatio="none" role="img" aria-label="Courbe de précision">
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: H }} preserveAspectRatio="none" role="img" aria-label="Accuracy curve">
           {[0, 0.25, 0.5, 0.75, 1].map((g) => (
             <g key={g}>
               <line x1={pl} x2={W - pr} y1={Y(g)} y2={Y(g)} className="stroke-(--k-border)" strokeWidth={1} />
