@@ -16,6 +16,13 @@ const SCREENS: { href: string; label: string; detail: string; roles: DemoRole[];
     withRole: true,
   },
   {
+    href: "/ceo",
+    label: "Open the CEO cockpit",
+    detail: "Paris vs Lyon, where the money goes, admin hours freed, agent log.",
+    roles: ["bureau_paris", "bureau_lyon", "ceo"],
+    withRole: false,
+  },
+  {
     href: "/labo",
     label: "Open the AI lab",
     detail: "Retrain the diagnostic model in your browser and watch its accuracy by version.",

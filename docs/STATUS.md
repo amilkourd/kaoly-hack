@@ -155,15 +155,15 @@
 
 ## web-builder
 
-_16h05 · branche `agent/web-builder` · preview https://kaoly-hack-c4qg5b9hp-snak1.vercel.app_
+_branche `agent/web-builder` · preview https://kaoly-hack-4qz8o9l0e-snak1.vercel.app_
 
 - **Fait (vu marcher sur preview)** :
-  - `/` : choix du rôle en 1 clic, liens vers Console Bureau, AI lab, Call Kelvin (seulement les écrans qui existent).
-  - `/bureau` : file temps réel Paris + Lyon (INSERT/UPDATE/DELETE sans recharger), filtre `est_test = false` partout (`?tests=1` pour les voir, sans contrôle visible), cause possible (stockée ou `/api/predict` en direct), code de panne d'abord + libellé « inferred from customer reports ». ✓ = `accept_proposition` quand Kelvin a proposé un créneau (alternatives = acceptation modifiée), sinon `log_validation` ; « Suggest a technician » (`propose_slot`) → `assign_tech`. Glisser-déposer du planning testé : `assign_tech`, la fiche suit en direct. Erreurs RPC affichées en anglais par code (P0002 / P0001 / 22023).
-  - `/labo` : vrai ré-entraînement dans le navigateur (TensorFlow.js, backend CPU), NeuralNetCanvas sur les vrais `TrainingEvent`, run enregistré (`saveModelRun`) → courbe « accuracy by version » v1 80,1 % · v2 83,4 % · v3 83,4 % (run 1feb4989, depuis le navigateur ; entraînement déterministe, même précision). Compteurs collectés aujourd'hui / total réels (0 / 0). Mode ombre : « Not measurable yet » (seuil : 30 décisions avec avis du modèle par tâche). Carte sait / ne sait pas (chiffres lus dans le dataset). Tableau « Model benchmark » lu depuis `services/laya/bench/results.json` au build.
-  - Lignes de test supprimées après chaque essai.
-- **Pas encore** : `/ceo` ; modifier une intervention (dicter) ; avis du modèle de validation (aucune donnée).
-- **Bloqué** : rien. Libellés internes des composants encore en français (REQUESTS).
+  - `/` : choix du rôle, liens Console Bureau, CEO cockpit, AI lab, Call Kelvin.
+  - `/ceo` : Paris vs Lyon en 4 grandes tuiles par site (marge 48 / 29 %, heure terrain 54 / 69 €, 2,0 / 1,6 interventions par jour, 3 / 15 jours avant facture = CLAIMS 1, 3, 4), Sankey « Where the money goes » en 2 onglets (facturation / coûts, jamais mélangés), Admin hours (réalisé 0 h, potentiel 377 / 305 / 447 h par an), brouillons de facture à part, détails (techniciens hors initiales ambiguës, pannes, clients, journal en direct) et « How this is computed » repliés.
+  - `/bureau` : file temps réel, filtre `est_test` (`?tests=1`), `accept_proposition`, glisser-déposer du planning, files « Quotes to send » (34) et « Invoices to validate » via `log_validation` (envoi d'un devis testé puis remis en état), noms de pannes en anglais, fiche terrain avec vidéo et constat (vérifié sur INT-PAR-261219-0010 avec `?tests=1`).
+  - `/labo` : vrai ré-entraînement dans le navigateur (runs v3 `1feb4989` et v4 `6821f947` enregistrés depuis la preview), compteurs hors tests, mode ombre aligné sur EVALS (100 décisions, 30 par tâche, deux issues), benchmark Laya lu depuis `results.json`.
+- **Pas encore** : modifier une intervention ou le montant d'un devis (« modifie ») ; info-bulles sur les tuiles (KpiTile n'a pas de prop pour ça) ; aucune facture brouillon réelle à valider pour l'instant (la file est vide, le bouton n'a pas pu être essayé).
+- **Bloqué** : rien. Textes internes de `packages/ui` encore en français (ui-redesign).
 
 ## mobile-builder
 
