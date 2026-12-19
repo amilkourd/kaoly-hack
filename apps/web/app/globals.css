@@ -86,3 +86,12 @@
     color: var(--k-text);
   }
 }
+
+/* R9 : la transparence des éléments. Toute surface en verre (--k-glass, --k-frame) floute ce qui est derrière. */
+[class*="bg-(--k-glass)"],
+[class*="bg-(--k-glass-strong)"],
+[class*="bg-(--k-frame)"],
+[class*="bg-(--k-peach)"] {
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(24px) saturate(140%);
+}
