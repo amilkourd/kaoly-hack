@@ -106,11 +106,11 @@ function SiteCard({ s, onOpen, className }: { s: CockpitSite; onOpen?: (id: stri
           <button type="button" onClick={() => onOpen(s.id)} aria-label={`Open ${s.name}`} className={ROUND}><IconArrowRight size={16} /></button>
         ) : null}
       </header>
-      <div title={m?.hint} className="flex min-h-0 flex-1 flex-col items-center justify-end">
+      <div title={m?.hint} className="flex min-h-0 flex-1 flex-col items-center justify-center pt-1">
         {!m ? (
           <EmptyState icon={<IconCockpit size={24} />} label="No figures yet" className="min-h-[120px]!" />
         ) : m.ratio !== undefined ? (
-          <ArcGauge value={m.ratio} display={m.value != null ? `${m.value}${m.unit ?? ""}` : null} label={m.label} size={190} />
+          <ArcGauge fluid sweep={270} value={m.ratio} display={m.value != null ? `${m.value}${m.unit ?? ""}` : null} label={m.label} />
         ) : (
           <>
             <div className={BIG_FIGURE}>{m.value ?? "–"}{m.unit && m.value != null && <span className="ml-1 text-[16px] text-[rgba(17,17,17,0.6)]">{m.unit}</span>}</div>
@@ -127,14 +127,17 @@ function CompareBars({ items, label }: { items: { label: string; value: number; 
   const max = Math.max(...items.map((x) => x.value)) || 1;
   const top = items.reduce((a, x) => (x.value > a.value ? x : a), items[0]);
   return (
-    <div className="flex h-full min-h-[130px] w-full items-end justify-center gap-6 border-b border-[rgba(17,17,17,0.06)]" role="img" aria-label={`${label}: ${items.map((x) => `${x.label} ${x.display}`).join(", ")}`}>
+    <div className="flex h-full min-h-[130px] w-full items-stretch justify-center gap-4" role="img" aria-label={`${label}: ${items.map((x) => `${x.label} ${x.display}`).join(", ")}`}>
       {items.map((x) => {
         const on = x === top;
+        const pct = Math.max(8, (x.value / max) * 100);
         return (
-          <div key={x.label} title={`${x.label}: ${x.display}`} className="flex h-full flex-col items-center justify-end gap-1.5">
-            <span className={cx("rounded-[7px] px-2 py-1 text-[11px] leading-none tabular-nums", on ? "bg-[#111] text-white" : "text-[rgba(17,17,17,0.6)]")}>{x.display}</span>
-            <div className={cx("w-[52px] rounded-t-[12px]", on ? "bg-[#111]" : "bg-[rgba(17,17,17,0.12)]")} style={{ height: `${Math.max(6, (x.value / max) * 70)}%` }} />
-            <span className="pb-1.5 text-[11px] leading-none text-[rgba(17,17,17,0.6)]">{x.label}</span>
+          <div key={x.label} title={`${x.label}: ${x.display}`} className="flex min-w-0 max-w-[124px] flex-1 flex-col items-center gap-2">
+            <div className="relative min-h-0 w-full flex-1 rounded-[16px] bg-[rgba(17,17,17,0.05)]">
+              <span className={cx("absolute left-1/2 -translate-x-1/2 rounded-[8px] px-2 py-1 text-[12px] leading-none whitespace-nowrap tabular-nums", on ? (pct > 78 ? "z-10 bg-white text-[#111]" : "bg-[#111] text-white") : "bg-white/80 text-[#111]")} style={pct > 78 ? { top: 8 } : { bottom: `calc(${pct}% + 6px)` }}>{x.display}</span>
+              <div className={cx("absolute inset-x-0 bottom-0 rounded-[16px]", on ? "bg-[#111]" : "bg-[rgba(17,17,17,0.12)]")} style={{ height: `${pct}%` }} />
+            </div>
+            <span className="text-[12px] leading-none text-[rgba(17,17,17,0.6)]">{x.label}</span>
           </div>
         );
       })}
@@ -145,25 +148,25 @@ function CompareBars({ items, label }: { items: { label: string; value: number; 
 /** Anneau à segments (valeurs réelles), le total fin au centre. */
 function Ring({ parts, total, unit }: { parts: { label: string; value: number; display: string }[]; total: string; unit?: string }) {
   const sum = parts.reduce((t, p) => t + p.value, 0) || 1;
-  const R = 62;
+  const R = 70;
   const C = 2 * Math.PI * R;
-  const gap = 6;
+  const gap = 5;
   const colors = ["#111", "#f3a77f"];
   let offset = 0;
   return (
-    <div className="relative size-[168px]" role="img" aria-label={parts.map((p) => `${p.label} ${p.display}`).join(", ")}>
-      <svg viewBox="0 0 168 168" className="absolute inset-0 -rotate-90" aria-hidden>
-        <circle cx={84} cy={84} r={R} fill="none" stroke="rgba(17,17,17,0.08)" strokeWidth={12} />
-        {parts.map((p, k) => {
-          const len = Math.max(0, (p.value / sum) * C - gap);
-          const el = <circle key={p.label} cx={84} cy={84} r={R} fill="none" stroke={colors[k % colors.length]} strokeWidth={12} strokeLinecap="round" strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-offset}><title>{`${p.label}: ${p.display}`}</title></circle>;
-          offset += (p.value / sum) * C;
-          return el;
-        })}
+    <div className="relative min-h-0 w-full flex-1" role="img" aria-label={parts.map((p) => `${p.label} ${p.display}`).join(", ")}>
+      <svg viewBox="0 0 168 168" preserveAspectRatio="xMidYMid meet" className="absolute inset-0 size-full" aria-hidden>
+        <g transform="rotate(-90 84 84)">
+          <circle cx={84} cy={84} r={R} fill="none" stroke="rgba(17,17,17,0.08)" strokeWidth={9} />
+          {parts.map((p, k) => {
+            const len = Math.max(0, (p.value / sum) * C - gap);
+            const el = <circle key={p.label} cx={84} cy={84} r={R} fill="none" stroke={colors[k % colors.length]} strokeWidth={9} strokeLinecap="round" strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-offset}><title>{`${p.label}: ${p.display}`}</title></circle>;
+            offset += (p.value / sum) * C;
+            return el;
+          })}
+        </g>
+        <text x={84} y={92} textAnchor="middle" fontSize={25} fontWeight={300} fill="#111" letterSpacing="-0.02em">{total}{unit && <tspan fontSize={12} fill="rgba(17,17,17,0.6)" dx={2}>{unit}</tspan>}</text>
       </svg>
-      <div className="absolute inset-0 flex items-center justify-center">
-        <span className="font-display text-[40px] leading-none font-light tracking-[-0.02em] tabular-nums">{total}{unit && <span className="ml-0.5 text-[18px] text-(--k-muted)">{unit}</span>}</span>
-      </div>
     </div>
   );
 }
@@ -212,7 +215,7 @@ export function CockpitScreen({ sites, onOpenSite, flow, flowTitle = "Where the 
           {highlight && (
             <section aria-label={highlight.title} title={highlight.hint} className={cx(GLASS_CARD, "flex min-h-0 flex-1 flex-col from-[rgba(252,239,231,0.78)]! to-[rgba(252,239,231,0.46)]!")}>
               <h2 className={cx(CARD_TITLE, "flex h-[34px] items-center")}>{highlight.title}</h2>
-              <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 py-2">
+              <div className="flex min-h-0 flex-1 flex-col items-center justify-center py-3">
                 {highlight.parts?.length ? (
                   <Ring parts={highlight.parts} total={highlight.value ?? "–"} unit={highlight.unit} />
                 ) : (
