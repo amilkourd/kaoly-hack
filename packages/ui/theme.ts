@@ -13,8 +13,8 @@
 export const tokens = {
   // R8 (dashboard_cartes-blanches-rail-ronds) : cadre presque blanc posé sur un fond très pâle, cartes blanches sans bordure.
   // `bg` = fond de page (blanc cassé) ; `backdrop` = dégradé à peine visible derrière le cadre ; `frame` = le cadre ; `tint` = mini-carte teintée.
-  backdrop: "radial-gradient(42% 52% at 6% 4%, rgba(150,200,236,0.75) 0%, rgba(150,200,236,0) 100%), radial-gradient(46% 56% at 96% 96%, rgba(250,196,170,0.7) 0%, rgba(250,196,170,0) 100%), radial-gradient(30% 34% at 62% 30%, rgba(200,232,184,0.5) 0%, rgba(200,232,184,0) 100%), linear-gradient(160deg, #e3eef6 0%, #f1eef2 48%, #f8e9e3 100%)",
-  frame: "rgba(255,255,255,0.28)",
+  backdrop: "url(/frost-backdrop-pastel.jpg) center / cover no-repeat, linear-gradient(160deg, #e3eef6 0%, #f1eef2 48%, #f8e9e3 100%)",
+  frame: "rgba(255,255,255,0.22)",
   frameEdge: "rgba(255,255,255,0.7)",
   tint: "rgba(252,232,220,0.82)",
   // Teintes des concepts : pêche (mini-carte, rubans), vert (barre hachurée), bleu très clair (pastilles d'icône).
@@ -35,7 +35,7 @@ export const tokens = {
   muted: "#76777d",
   faint: "#96969a",
   // « glass » = carte blanche à bordure fine (nom gardé) ; « surface » = gris très clair.
-  glass: "rgba(255,255,255,0.55)",
+  glass: "rgba(255,255,255,0.56)",
   glassStrong: "rgba(255,255,255,0.72)",
   glassEdge: "rgba(255,255,255,0.7)",
   surface: "rgba(255,255,255,0.62)",
