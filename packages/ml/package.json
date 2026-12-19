@@ -5,5 +5,23 @@
   "type": "module",
   "main": "./index.ts",
   "types": "./index.ts",
-  "exports": { ".": "./index.ts", "./*": "./*" }
+  "exports": {
+    ".": "./index.ts",
+    "./train": "./train.ts",
+    "./server": "./server.ts",
+    "./build-dataset": "./build-dataset.ts",
+    "./data/dataset.json": "./data/dataset.json",
+    "./model/model.json": "./model/model.json",
+    "./*": "./*"
+  },
+  "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0"
+  },
+  "scripts": {
+    "build-dataset": "tsx scripts/build-dataset.ts",
+    "train": "tsx scripts/train.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.0"
+  }
 }
