@@ -28,6 +28,8 @@ const KEY = process.env.AI_GATEWAY_API_KEY;
 if (!KEY) throw new Error("AI_GATEWAY_API_KEY manquant");
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? Number(process.argv[i + 1]) : d; };
 const LIMIT = arg("--limit", Infinity), CONC = arg("--concurrency", 4);
+const SITE = (() => { const i = process.argv.indexOf("--site"); return i > 0 ? process.argv[i + 1] : null; })();
+const SKIP_DEMO = process.argv.includes("--skip-demo");
 const PAGE = 1000, BATCH = 250;
 const COLS = "source_type, source_id, chunk_index, site, client_id, equipement_id, intervention_id, date_source, titre, texte_anonymise, metadata";
 const key = (r) => `${r.source_type}:${r.source_id}:${r.chunk_index}`;
@@ -82,6 +84,10 @@ async function indexRows(rows) {
         for (let attempt = 0; ; attempt++) {
           const { error } = await sb.from("brain_chunks").upsert(rows.slice(j, j + 50), { onConflict: "source_type,source_id,chunk_index" });
           if (!error) break;
+          if (error.code === "53100" || /No space left/i.test(error.message)) {
+            console.log(`ARRÊT : base pleine (${error.code}). Aucun nouvel essai. ${await coverage()}`);
+            process.exit(2);
+          }
           if (attempt >= 5) throw error;
           console.log(`  écriture : ${error.message.slice(0, 80)}, nouvel essai ${attempt + 1}`);
           await new Promise((s) => setTimeout(s, 1500 * (attempt + 1)));
@@ -94,6 +100,7 @@ async function indexRows(rows) {
 }
 
 // 1) Jour de démo : équipements et clients des interventions planifiées du 2 déc. 2026
+if (!SKIP_DEMO) {
 const { data: demo, error: e0 } = await sb.from("interventions").select("equipement_id, client_id").eq("date_prevue", "2026-12-02").eq("est_test", false);
 if (e0) throw e0;
 const eqs = [...new Set(demo.map((d) => d.equipement_id).filter(Boolean))];
@@ -113,6 +120,7 @@ for (const [col, ids] of [["equipement_id", eqs], ["client_id", cls]]) {
 }
 const k1 = await indexRows(demoRows);
 console.log(`jour de démo (${demo.length} interventions, ${eqs.length} équipements, ${cls.length} clients) : +${k1} · ${await coverage()}`);
+}
 
 // 2) Le reste, du plus récent au plus ancien, par fenêtres d'un mois (un tri global sur la vue dépasse le délai SQL)
 async function q(fn) {
@@ -130,8 +138,8 @@ for (let m = 0; m + 1 < months.length && n < LIMIT; m++) {
   const hi = months[m].toISOString(), lo = months[m + 1].toISOString();
   let k = 0, seen = 0;
   for (let from = 0; ; from += PAGE) {
-    const data = await q(() => sb.from("v_brain_sources").select(COLS).gte("date_source", lo).lt("date_source", hi)
-      .order("source_type").order("source_id").order("chunk_index").range(from, from + PAGE - 1));
+    const data = await q(() => { let x = sb.from("v_brain_sources").select(COLS).gte("date_source", lo).lt("date_source", hi); if (SITE) x = x.eq("site", SITE); return x
+      .order("source_type").order("source_id").order("chunk_index").range(from, from + PAGE - 1); });
     seen += data.length;
     k += await indexRows(data);
     if (data.length < PAGE) break;
@@ -140,7 +148,7 @@ for (let m = 0; m + 1 < months.length && n < LIMIT; m++) {
 }
 // Sources sans date
 {
-  const data = await q(() => sb.from("v_brain_sources").select(COLS).is("date_source", null).limit(5000));
+  const data = await q(() => { let x = sb.from("v_brain_sources").select(COLS).is("date_source", null); if (SITE) x = x.eq("site", SITE); return x.limit(5000); });
   if (data.length) console.log(`sans date : ${data.length}, +${await indexRows(data)}`);
 }
 console.log(`terminé : ${n} nouveaux · ${await coverage()}`);
