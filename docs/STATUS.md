@@ -43,9 +43,9 @@
 
 ## ui-redesign
 
-- **Fait — étape 1** : thème clair sur le glacier 4K (`packages/ui/theme.ts`, palette prélevée dans l'image), Bricolage Grotesque locale, logo SVG (`design/assets/logo/`, `FrostLogo`, favicon), icônes Hugeicons trait 1,5 px, coque `AppShell` (R2), primitives de mise en page, 6 composants clés refaits et comparés à leur recadrage sur `/design/composants` (Reference | Frost), écran `/design/bureau`. Interface en anglais, codes techniques en info-bulle, `InterventionRow.confidence` nullable.
-- **Vu** : `npm run build` passe ; captures Playwright de `/design/composants`, `/design/bureau` et du vrai `/bureau` regardées.
-- **Pas encore (étape 2, après l'avis d'Amil)** : TranscriptView, UploadRow, StatCounters, NeuralNetCanvas, MoneyFlow, AccuracyChart, AutomationGauge, DenseTable, PlanningGrid, boutons caméra / voix refaits d'après R5–R7 ; écrans `/design/ceo`, `/design/labo`, `/design/call` ; largeurs mobiles non vérifiées.
+- **Fait (16h45)** : direction « verre sur glace » copiée de `design/references/dashboard_verre-sombre-widgets.png`, en verre clair sur le fond pastel existant. Coque `AppShell` / `ScreenShell` : fenêtre de verre centrée (≈ 86 % × 82 % de l'écran), rail de verre 76 px (logo seul, icône active en carré noir, téléphone isolé en bas), en-tête à onglets texte (les rôles, vrai filtre), avatar à droite. Recettes de verre dans `packages/ui/components/glass.ts`. Écrans `CockpitScreen` (jauges 270° par site, flux, barres « Days to invoice », anneau « Admin hours »), `ConsoleScreen` (liste en lignes de 64 px, fiche en cartes : client + machine, technicien + créneau, adresse + Route, pièces), `BrainScreen` (question, réponse, modèle en jauge + courbe + Retrain), `MapScreen`. Props inchangées pour web-builder. Urbanist, texte `#111`, accent noir, vert / pêche pour les valeurs.
+- **Vu** : `npm run build` vert à la racine ; preview Vercel à 1500×900 et 1280×720 sur `/ceo`, `/bureau`, `/labo`, `/map` (données réelles) : tout tient dans la fenêtre, rien de coupé ; maquettes `/design/*` vues, mention « Mockup — sample data » présente.
+- **Écarts connus** : sur la Console et Brain il reste du vide dans la fenêtre sous les cartes quand il y a peu de données ; pas de comparaison image à image avec la référence pour la Console, Brain et Map ; largeur téléphone vue seulement sur `/bureau` ; `design/DESIGN_NOTES.md` pas remis à jour.
 
 ## backend
 

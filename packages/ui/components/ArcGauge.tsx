@@ -30,7 +30,8 @@ export function ArcGauge({ value, display, label, size = 220, tone = "ink", swee
   const a0 = Math.PI * 1.5 - span / 2;
   const a1 = a0 + span;
   const n = ticks ?? (sweep === 180 ? 40 : 54);
-  const pt = (a: number, rr = r) => [cx0 + rr * Math.cos(a), cy0 + rr * Math.sin(a)] as const;
+  // Arrondi à 2 décimales : mêmes attributs côté serveur et côté navigateur (sinon écart d'hydratation sur le dernier chiffre).
+  const pt = (a: number, rr = r) => [Math.round((cx0 + rr * Math.cos(a)) * 100) / 100, Math.round((cy0 + rr * Math.sin(a)) * 100) / 100] as const;
   const arc = (from: number, to: number) => {
     const [x0, y0] = pt(from);
     const [x1, y1] = pt(to);
