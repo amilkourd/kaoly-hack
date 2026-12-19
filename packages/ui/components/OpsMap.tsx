@@ -1,6 +1,6 @@
 "use client";
 import type { InterventionStatus, Site } from "../types";
-import { boxOf, fitBox, project, staticMapUrl, useBoxSize, type GeoBox, type GeoPad } from "./mapGeo";
+import { boxOf, fitBox, project, staticMapTiles, useBoxSize, type GeoBox, type GeoPad } from "./mapGeo";
 import { cx } from "./cx";
 
 export type OpsMapPoint = {
@@ -56,7 +56,7 @@ function Pane({ site, points, token, selectedId, onSelect, route, focus, bare }:
     const pad: GeoPad = !onRoute ? { l: 24, r: 24, t: 24, b: 24 } : { l: Math.max(36, W * 0.14), r: Math.max(36, W * 0.14), t: Math.max(36, H * 0.16), b: Math.max(48, H * (route!.eta && !bare ? 0.36 : 0.18)) };
     const v = fitBox(box, W, H, pad, onRoute ? 14.5 : 13);
     const p = project(v, W, H);
-    const bg = token ? staticMapUrl(token, "light-v11", v, W, H, onRoute && v.zoom >= 12.5 ? 1.5 : 2.5) : undefined;
+    const tiles = token ? staticMapTiles(token, "light-v11", v, W, H, 2) : [];
     const line = route?.path.map(([lng, lat]) => `${p.x(lng).toFixed(1)},${p.y(lat).toFixed(1)}`).join(" ");
     const start = route?.path[0];
     const next = route?.path[1];
@@ -64,10 +64,10 @@ function Pane({ site, points, token, selectedId, onSelect, route, focus, bare }:
     const heading = start && next ? Math.round((Math.atan2(p.y(next[1]) - p.y(start[1]), p.x(next[0]) - p.x(start[0])) * 180) / Math.PI + 90) : 0;
     inner = (
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" style={{ width: W, height: H }}>
-        {bg && (
+        {tiles.map((t, i) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={bg} alt={`Map of ${b.name}`} width={W} height={H} className="absolute inset-0 size-full" style={{ filter: "saturate(0.55) contrast(0.96)" }} />
-        )}
+          <img key={t.url} src={t.url} alt={i === 0 ? `Map of ${b.name}` : ""} className="absolute max-w-none" style={{ left: t.left, top: t.top, width: t.width, height: t.height, filter: "saturate(0.55) contrast(0.96)" }} />
+        ))}
         {route && line && (
           <svg viewBox={`0 0 ${W} ${H}`} className="pointer-events-none absolute inset-0 size-full" aria-hidden>
             <polyline points={line} fill="none" stroke="#fff" strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" />

@@ -50,6 +50,30 @@ export function staticMapUrl(token: string, style: string, v: GeoView, W: number
   return `https://api.mapbox.com/styles/v1/mapbox/${style}/static/${v.lng.toFixed(5)},${v.lat.toFixed(5)},${z},0/${Math.round(W * m)}x${Math.round(H * m)}?access_token=${encodeURIComponent(token)}&attribution=false&logo=false`;
 }
 
+export type MapTile = { url: string; left: number; top: number; width: number; height: number };
+
+/**
+ * Le même fond, découpé en autant d'images qu'il faut pour rester sous la limite de 1280 px de l'API tout en gardant
+ * `labelScale` (grande carte nette, libellés fins). W et H sont des multiples de 32 : le découpage en 1, 2 ou 4 tombe juste.
+ */
+export function staticMapTiles(token: string, style: string, v: GeoView, W: number, H: number, labelScale = 2): MapTile[] {
+  const split = (n: number) => { const k = Math.ceil((n * labelScale) / 1280); return k <= 1 ? 1 : k <= 2 ? 2 : 4; };
+  const nx = split(W);
+  const ny = split(H);
+  const tw = W / nx;
+  const th = H / ny;
+  const tiles: MapTile[] = [];
+  for (let j = 0; j < ny; j++) {
+    for (let i = 0; i < nx; i++) {
+      const cx = v.cx + ((i + 0.5) * tw - W / 2) / v.scale;
+      const cy = v.cy + ((j + 0.5) * th - H / 2) / v.scale;
+      const sub: GeoView = { ...v, cx, cy, lng: cx * 360 - 180, lat: invY(cy) };
+      tiles.push({ url: staticMapUrl(token, style, sub, tw, th, labelScale), left: i * tw, top: j * th, width: tw, height: th });
+    }
+  }
+  return tiles;
+}
+
 /** Taille du conteneur, arrondie au pas supérieur (évite une nouvelle image à chaque pixel de redimensionnement). null avant la mesure. */
 export function useBoxSize<T extends HTMLElement>(step = 32) {
   const ref = useRef<T>(null);

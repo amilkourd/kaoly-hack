@@ -122,7 +122,7 @@ export function MoneyFlow({ columns, links, formatValue = fmtEur, height = 300, 
     <div className={cx("min-w-0 text-(--k-text)", !bare && "rounded-[32px] bg-(--k-glass) p-8 shadow-(--k-shadow)", className)}>
       {title && <h2 className="mb-7 font-display text-[26px]! leading-none font-bold tracking-[-0.015em]">{title}</h2>}
       {links.length === 0 ? (
-        <p className="text-[17px] text-(--k-muted)">No flow yet</p>
+        <div role="img" aria-label="No flow" style={{ height }} />
       ) : (
         <div ref={wrap} className="relative" style={{ height }}>
           {layout && (

@@ -10,6 +10,7 @@
  *
  * Tout est optionnel : avant toute question la carte montre un état vide dessiné et les suggestions ; `model` absent →
  * pas de carte de droite ; `model.onRetrain` absent → pas de bouton ; `model.progress` absent → pas de barre.
+ * Aucune phrase d'explication, d'aide ou d'état : un titre, des icônes, la donnée.
  */
 import type { ReactNode } from "react";
 import { IconArrowUpRight, IconBrain, IconTag } from "../icons";

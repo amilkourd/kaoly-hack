@@ -13,7 +13,7 @@
  *
  * Tout ce qui peut manquer est optionnel : sans `quote` le titre de la demande est affiché en grand, sans `cause` la
  * ligne disparaît, sans `attachments` pas de carte, sans `onReject` / `onVoice` / `onApprove` pas de pilule
- * (jamais de bouton mort). États vides dessinés : une icône et trois mots.
+ * (jamais de bouton mort). États vides : une icône seule. Aucune phrase d'explication, d'aide ou d'état dans l'écran.
  */
 import type { ReactNode } from "react";
 import type { InterventionStatus, Site } from "../types";
@@ -45,6 +45,8 @@ export type ConsoleRequest = {
   status?: InterventionStatus;
   /** 0..1, avancement réel : barre hachurée verte, seulement s'il existe. */
   progress?: number | null;
+  /** Point vert à côté du nom : un échange est en cours sur cette demande (appel, dictée). */
+  live?: boolean;
   /** Technicien en route : mini-carte pêche (distance, durée, « Route »). */
   route?: { distance?: ConsoleFigure | null; eta?: ConsoleFigure | null; href?: string | null } | null;
 };
@@ -72,7 +74,7 @@ export type ConsoleDetail = {
   attachments?: ConsoleAttachment[];
   /** Lien `tel:` de rappel. Sans lien ni `onCallBack`, la pilule « Call back » n'est pas affichée. */
   callHref?: string | null;
-  /** Une ligne grise sous les trois pilules (ex. avis du modèle de validation en mode ombre). */
+  /** Ancienne ligne grise sous les pilules : n'est plus affichée (aucune phrase d'état dans l'écran), seulement en info-bulle. */
   hint?: string | null;
 };
 
@@ -173,6 +175,7 @@ export function ConsoleScreen({ requests, selectedId, onSelect, onOpen, detail, 
                 onSelect={onSelect ? () => onSelect(r.id) : undefined}
                 onOpen={onOpen ? () => onOpen(r.id) : undefined}
                 progress={r.progress}
+                live={r.live}
                 avatar={r.technician ? undefined : <InitialsDisc name={r.client.name} src={r.client.src} size={50} />}
                 footer={
                   r.route ? (
@@ -239,9 +242,8 @@ export function ConsoleScreen({ requests, selectedId, onSelect, onOpen, detail, 
             )}
 
             {decide && (
-              <div className="mt-auto pt-10">
+              <div className="mt-auto pt-10" title={detail?.hint ?? undefined}>
                 <ValidationBar size="lg" onReject={onReject} onEdit={onVoice} onValidate={onApprove} isDisabled={decisionDisabled} model={null} />
-                {detail?.hint && <p className="mt-3 text-center text-[14px] leading-snug text-(--k-faint)">{detail.hint}</p>}
               </div>
             )}
           </>
