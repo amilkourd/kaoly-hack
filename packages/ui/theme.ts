@@ -1,4 +1,7 @@
 /**
+ * 19 déc. 16 h 30 (R9, transparence) : mêmes couleurs, mais cadre, cartes, rail et pilules en VERRE CLAIR translucide
+ * (fond blanc à 55 %, flou 24 px, liseré blanc 1 px) sur un dégradé un peu plus riche (taches floues bleu ciel, pêche, vert pâle).
+ *
  * Thème Frost — couleurs PRÉLEVÉES AU PIXEL dans R8 et dans les trois concepts validés par Amil
  * (`design/references/concepts/concept-{console,cockpit,brain}.jpg`, 19 déc.) :
  * fond en dégradé pâle bleu ciel (haut gauche) → blanc cassé chaud / pêche, cadre blanc translucide, cartes blanc pur,
@@ -10,12 +13,12 @@
 export const tokens = {
   // R8 (dashboard_cartes-blanches-rail-ronds) : cadre presque blanc posé sur un fond très pâle, cartes blanches sans bordure.
   // `bg` = fond de page (blanc cassé) ; `backdrop` = dégradé à peine visible derrière le cadre ; `frame` = le cadre ; `tint` = mini-carte teintée.
-  backdrop: "radial-gradient(ellipse 78% 105% at 0% 0%, #d6e9f3 0%, #dcecf4 34%, rgba(238,240,245,0) 74%), linear-gradient(170deg, #f3f1f4 0%, #f8efec 52%, #faf1ee 100%)",
-  frame: "rgba(255,255,255,0.5)",
-  frameEdge: "rgba(255,255,255,0.75)",
-  tint: "#fcefe7",
+  backdrop: "radial-gradient(42% 52% at 6% 4%, rgba(150,200,236,0.75) 0%, rgba(150,200,236,0) 100%), radial-gradient(46% 56% at 96% 96%, rgba(250,196,170,0.7) 0%, rgba(250,196,170,0) 100%), radial-gradient(30% 34% at 62% 30%, rgba(200,232,184,0.5) 0%, rgba(200,232,184,0) 100%), linear-gradient(160deg, #e3eef6 0%, #f1eef2 48%, #f8e9e3 100%)",
+  frame: "rgba(255,255,255,0.28)",
+  frameEdge: "rgba(255,255,255,0.7)",
+  tint: "rgba(252,232,220,0.82)",
   // Teintes des concepts : pêche (mini-carte, rubans), vert (barre hachurée), bleu très clair (pastilles d'icône).
-  peach: "#fcefe7",
+  peach: "rgba(252,232,220,0.82)",
   peachSoft: "#fde1d6",
   peachStrong: "#fbd2b4",
   peachInk: "#a8552a",
@@ -32,10 +35,10 @@ export const tokens = {
   muted: "#76777d",
   faint: "#96969a",
   // « glass » = carte blanche à bordure fine (nom gardé) ; « surface » = gris très clair.
-  glass: "#ffffff",
-  glassStrong: "#ffffff",
-  glassEdge: "rgba(17,20,23,0.08)",
-  surface: "#f6f7f9",
+  glass: "rgba(255,255,255,0.55)",
+  glassStrong: "rgba(255,255,255,0.72)",
+  glassEdge: "rgba(255,255,255,0.7)",
+  surface: "rgba(255,255,255,0.62)",
   surface2: "#eef0f3",
   surface3: "#e3e6ea",
   border: "rgba(12,12,13,0.09)",
@@ -86,8 +89,8 @@ export const tokens = {
   weightNeg: "#ff8a3d",
   neuronGlow: "#e4f5d6",
   // Ombres très légères ; la bordure fine fait le travail.
-  shadow: "0 1px 2px rgba(40,50,70,0.02), 0 20px 48px -26px rgba(40,50,70,0.14)",
-  shadowFrame: "0 40px 90px -50px rgba(60,80,110,0.28)",
+  shadow: "inset 0 0 0 1px rgba(255,255,255,0.7), 0 20px 48px -26px rgba(40,50,70,0.2)",
+  shadowFrame: "inset 0 0 0 1px rgba(255,255,255,0.6), 0 40px 90px -50px rgba(60,80,110,0.3)",
   shadowLift: "0 1px 2px rgba(17,20,23,0.06), 0 14px 28px -20px rgba(17,20,23,0.32)",
   // Rayons, mesurés sur les références : verre R2 ≈ 20, instruments R1/R3 ≈ 32, carte média R4 ≈ 36.
   radiusCard: "32px",
