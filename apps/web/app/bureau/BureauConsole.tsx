@@ -23,7 +23,7 @@ import {
   type TimelineStep,
   type TranscriptItem,
 } from "@kaoly/ui";
-import { CODES_PANNE, CRENEAUX, type CreneauPropose, type Proposition } from "@kaoly/shared";
+import { CRENEAUX, type CreneauPropose, type Proposition } from "@kaoly/shared";
 import { DEMO_ROLES, canWrite, isDemoRole, readStoredRole, storeRole, type DemoRole } from "./_lib/roles";
 import {
   acceptProposition,
@@ -41,13 +41,13 @@ import {
   type Slot,
 } from "./_lib/data";
 import { useDetail, usePredictions, useQueue, type Prediction } from "./_lib/useBureau";
+import { faultName } from "./_lib/faults";
+import { ApprovalQueues } from "./ApprovalQueues";
 
 const MAPBOX = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 type Site = "paris" | "lyon";
 const siteOf = (s: string): Site => (s === "lyon" ? "lyon" : "paris");
 const uiStatus = (i: QueueItem) => toUiStatus(i.statut, { valideeAt: i.validee_at, creePar: i.cree_par });
-/** Codes are real; the case has no official labels: CODES_PANNE is inferred from customer reports, so it stays secondary. */
-const inferredLabel = (code: string) => (CODES_PANNE[code] ? `“${CODES_PANNE[code]}” (label inferred from customer reports)` : null);
 
 const ACTION_LABELS: Record<string, string> = {
   find_client: "Customer found",
@@ -121,11 +121,13 @@ export function BureauConsole() {
       {loadError && <p role="alert">Could not load the queue: {loadError}</p>}
 
       <section aria-label="Today" className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <KpiTile label="To validate" value={loading ? "…" : String(toValidate)} period="New requests from Kelvin" />
-        <KpiTile label="Open agent requests" value={loading ? "…" : String(incoming.length)} period="Created by Kelvin or WhatsApp" />
-        <KpiTile label="Planned on the demo day" value={loading ? "…" : String(planned.length)} period="Paris + Lyon" />
-        <KpiTile label="In progress" value={loading ? "…" : String(planned.filter((i) => i.statut === "en_cours").length)} period="Demo day" />
+        <KpiTile label="To validate" value={loading ? "…" : String(toValidate)} />
+        <KpiTile label="From Kelvin" value={loading ? "…" : String(incoming.length)} />
+        <KpiTile label="Planned today" value={loading ? "…" : String(planned.length)} />
+        <KpiTile label="In progress" value={loading ? "…" : String(planned.filter((i) => i.statut === "en_cours").length)} />
       </section>
+
+      <ApprovalQueues role={role} />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(420px,1.15fr)_minmax(360px,1fr)_minmax(360px,1fr)]">
         <Queue
@@ -147,6 +149,7 @@ export function BureauConsole() {
       </div>
 
       {day && <Planning day={day} planned={planned} techs={techs} role={role} realtimeLost={rt.state === "lost"} />}
+      <p>Fault names are inferred from customer reports (the case data has no official labels). The diagnostic model learned from Île-de-France; Lyon has no fault codes yet.</p>
     </main>
   );
 }
@@ -190,7 +193,7 @@ function Queue(p: {
                   client={clientLabel(i)}
                   site={siteOf(i.site)}
                   equipment={equipmentLabel(i)}
-                  predictedFault={ok ? `Possible cause · ${ok.label}` : i.symptome ? "Possible cause · computing…" : "No customer report"}
+                  predictedFault={ok ? `Possible cause · ${faultName(ok.label)}` : i.symptome ? "Possible cause · asking the model" : "No customer report"}
                   confidence={ok?.confidence ?? 0}
                   status={uiStatus(i)}
                   live={p.liveIds.has(i.id)}
@@ -232,7 +235,7 @@ function timelineFor(i: QueueItem, pred: Prediction | null, d: Detail | null): T
   done.push(true);
   if (i.symptome) {
     const ok = pred && "label" in pred ? pred : null;
-    steps.push({ label: "Possible cause", detail: ok ? `${ok.label} · ${Math.round(ok.confidence * 100)} %` : undefined });
+    steps.push({ label: "Possible cause", detail: ok ? `${faultName(ok.label)} · ${Math.round(ok.confidence * 100)} %` : undefined });
     done.push(!!ok);
   }
   steps.push({ label: "Validated by the office", detail: i.validee_par ?? undefined, at: hhmm(i.validee_at) });
@@ -334,7 +337,7 @@ function DetailPanel({ item: i, role, prediction, realtimeLost, detail, error }:
         <div className="flex flex-col">
           <h2>{clientLabel(i)}</h2>
           <p>{[i.clients?.adresse, i.clients?.code_postal, i.clients?.ville].filter(Boolean).join(" ")}</p>
-          <p>{[equipmentLabel(i), i.type, i.priorite, i.id].filter(Boolean).join(" · ")}</p>
+          <p title={i.id}>{[equipmentLabel(i), i.type].filter(Boolean).join(" · ")}</p>
         </div>
         <div className="flex items-center gap-2">
           <SiteBadge site={siteOf(i.site)} />
@@ -349,23 +352,19 @@ function DetailPanel({ item: i, role, prediction, realtimeLost, detail, error }:
         </div>
         {i.symptome && (
           <div>
-            <dt>{ok ? `Possible cause · ${ok.label}` : "Possible cause"}</dt>
+            <dt>{ok ? `Possible cause · ${faultName(ok.label)} · ${Math.round(ok.confidence * 100)} %` : "Possible cause"}</dt>
             <dd>
-              {ok && inferredLabel(ok.label) && <>{inferredLabel(ok.label)}. </>}
               {ok
-                ? ok.source === "stored"
-                  ? `Suggested by the diagnostic model when the request was created (${i.cree_par}).`
-                  : `Computed now by the diagnostic model${ok.runId ? ` (run ${ok.runId.slice(0, 8)})` : ""}. Not stored.`
+                ? ok.source === "stored" ? "Suggested by the diagnostic model when Kelvin took the request." : "Suggested by the diagnostic model just now."
                 : prediction && "error" in prediction
-                  ? `Diagnostic model unavailable: ${prediction.error}`
+                  ? "Diagnostic model unavailable."
                   : "Asking the diagnostic model…"}
-              {i.site === "lyon" && ok && " The model is trained on Île-de-France fault codes; Lyon has no fault codes yet."}
             </dd>
           </div>
         )}
         <div>
-          <dt>{rep ? `Confirmed on site · ${rep.panne_constatee ?? rep.code_panne ?? "report filed"}` : "Confirmed on site"}</dt>
-          <dd>{rep ? [rep.code_panne, rep.resultat, hhmm(rep.created_at)].filter(Boolean).join(" · ") : "No technician report yet."}</dd>
+          <dt>{rep ? `Confirmed on site · ${rep.code_panne ? faultName(rep.code_panne) : "report filed"}` : "Confirmed on site"}</dt>
+          <dd>{rep ? [rep.panne_constatee, hhmm(rep.created_at)].filter(Boolean).join(" · ") : "No technician report yet."}</dd>
         </div>
         {i.notes_dispatch && (
           <div>
@@ -375,7 +374,6 @@ function DetailPanel({ item: i, role, prediction, realtimeLost, detail, error }:
         )}
       </dl>
 
-      {ok && <KpiTile label="Diagnostic model confidence" value={String(Math.round(ok.confidence * 100))} unit="%" period={`Possible cause · ${ok.label}`} />}
 
       <InterventionTimeline steps={timelineFor(i, prediction, detail)} />
       {error && <p role="alert">Could not load the request history: {error}</p>}

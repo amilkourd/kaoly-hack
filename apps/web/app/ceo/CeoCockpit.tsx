@@ -175,14 +175,15 @@ export function CeoCockpit() {
             const m = bySite(sites.data, site);
             const u = utilBySite[site];
             const d = bySite(delays.data, site);
+            const nd = (loaded: unknown) => (loaded ? "No data" : "…");
             return (
               <div key={site} className="flex flex-col gap-3">
                 <h3>{SITE_NAME[site]}</h3>
                 <div className="grid grid-cols-2 gap-4">
-                  <KpiTile size="lg" label="Margin" value={m?.taux_marge_directe != null ? (m.taux_marge_directe * 100).toFixed(0) : "No data"} unit={m?.taux_marge_directe != null ? "%" : undefined} />
-                  <KpiTile size="lg" label="Cost per field hour" value={m?.cout_horaire_complet != null ? m.cout_horaire_complet.toFixed(0) : "No data"} unit={m?.cout_horaire_complet != null ? "€" : undefined} />
-                  <KpiTile size="lg" label="Jobs per technician per day" value={u?.perDay != null ? u.perDay.toFixed(1) : "No data"} />
-                  <KpiTile size="lg" label="Days to invoice" value={d?.delai_facturation_median_j != null ? n(d.delai_facturation_median_j) : "No data"} unit={d?.delai_facturation_median_j != null ? "days" : undefined} />
+                  <KpiTile size="lg" label="Margin" value={m?.taux_marge_directe != null ? (m.taux_marge_directe * 100).toFixed(0) : nd(sites.data)} unit={m?.taux_marge_directe != null ? "%" : undefined} />
+                  <KpiTile size="lg" label="Cost per field hour" value={m?.cout_horaire_complet != null ? m.cout_horaire_complet.toFixed(0) : nd(sites.data)} unit={m?.cout_horaire_complet != null ? "€" : undefined} />
+                  <KpiTile size="lg" label="Jobs per technician per day" value={u?.perDay != null ? u.perDay.toFixed(1) : nd(util.data)} />
+                  <KpiTile size="lg" label="Days to invoice" value={d?.delai_facturation_median_j != null ? n(d.delai_facturation_median_j) : nd(delays.data)} unit={d?.delai_facturation_median_j != null ? "days" : undefined} />
                 </div>
               </div>
             );
