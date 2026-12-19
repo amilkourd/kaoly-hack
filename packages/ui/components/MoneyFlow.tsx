@@ -52,7 +52,7 @@ export function MoneyFlow({ columns, links, formatValue = fmtEur, height = 360, 
   const stops = ["var(--k-money1)", "var(--k-money2)", "var(--k-money3)", "var(--k-money4)"];
   return (
     <div className={cx("relative rounded-(--k-radius-card) border border-(--k-border) bg-(--k-bg) p-4", className)}>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: H }} role="img" aria-label="Flux d'argent">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ height: H }} role="img" aria-label="Money flow">
         <defs>
           {columns.slice(0, -1).map((_, c) => (
             <linearGradient key={c} id={`k-money-${c}`} x1="0" x2="1">

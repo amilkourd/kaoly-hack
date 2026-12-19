@@ -22,7 +22,7 @@ export type DenseTableProps<T> = {
 };
 
 /** Table dense : tri par colonne, filtre texte, navigation ↑ ↓ et Entrée. */
-export function DenseTable<T>({ columns, rows, rowKey, onRowActivate, filterPlaceholder = "Filtrer…", className }: DenseTableProps<T>) {
+export function DenseTable<T>({ columns, rows, rowKey, onRowActivate, filterPlaceholder = "Filter…", className }: DenseTableProps<T>) {
   const [sort, setSort] = useState<{ key: string; dir: 1 | -1 } | null>(null);
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
@@ -45,21 +45,22 @@ export function DenseTable<T>({ columns, rows, rowKey, onRowActivate, filterPlac
   };
 
   return (
-    <div className={cx("flex flex-col overflow-hidden rounded-(--k-radius-card) border border-(--k-border) bg-(--k-surface)", className)}>
-      <div className="border-b border-(--k-border) p-2">
+    <div className={cx("flex flex-col overflow-hidden rounded-[20px] bg-(--k-glass) backdrop-blur-2xl", className)}>
+      <div className="p-2.5">
         <input
           value={q}
           onChange={(e) => { setQ(e.target.value); setActive(0); }}
           placeholder={filterPlaceholder}
-          className="w-full rounded-md bg-(--k-surface2) px-2.5 py-1.5 text-sm text-(--k-text) outline-none placeholder:text-(--k-faint) focus:ring-1 focus:ring-(--k-accent)"
+          aria-label={filterPlaceholder}
+          className="h-9 w-full rounded-full bg-(--k-text)/[0.07] px-4 text-[14px] text-(--k-text) outline-none placeholder:text-(--k-muted) focus:ring-2 focus:ring-(--k-text)/30"
         />
       </div>
-      <div className="overflow-auto outline-none" tabIndex={0} onKeyDown={onKey} aria-label="Tableau, flèches pour naviguer">
+      <div className="overflow-auto outline-none" tabIndex={0} onKeyDown={onKey} aria-label="Table, use the arrow keys to move between rows">
         <table className="w-full border-collapse text-sm">
-          <thead className="sticky top-0 bg-(--k-surface)">
+          <thead>
             <tr>
               {columns.map((c) => (
-                <th key={c.key} style={{ width: c.width }} className={cx("border-b border-(--k-border) px-3 py-2 text-[11px] font-medium text-(--k-muted)", c.align === "right" ? "text-right" : "text-left")}>
+                <th key={c.key} style={{ width: c.width }} className={cx("border-b border-(--k-border) px-3 py-2 text-[12px] font-medium text-(--k-muted)", c.align === "right" ? "text-right" : "text-left")}>
                   <button
                     type="button"
                     className="inline-flex items-center gap-1 hover:text-(--k-text)"
@@ -77,17 +78,17 @@ export function DenseTable<T>({ columns, rows, rowKey, onRowActivate, filterPlac
               <tr
                 key={rowKey(row)}
                 onClick={() => { setActive(i); onRowActivate?.(row); }}
-                className={cx("h-9 border-b border-(--k-border)/60", i === active ? "bg-(--k-surface2)" : "hover:bg-(--k-surface2)/50", onRowActivate && "cursor-pointer")}
+                className={cx("h-9 border-b border-(--k-border)/60", i === active ? "bg-white/45" : "hover:bg-white/25", onRowActivate && "cursor-pointer")}
               >
                 {columns.map((c) => (
-                  <td key={c.key} className={cx("px-3 text-(--k-text)", c.align === "right" ? "text-right font-mono tabular-nums" : "")}>
+                  <td key={c.key} className={cx("px-3 text-(--k-text)", c.align === "right" ? "text-right tabular-nums" : "")}>
                     {c.render ? c.render(row) : c.value(row)}
                   </td>
                 ))}
               </tr>
             ))}
             {view.length === 0 && (
-              <tr><td colSpan={columns.length} className="px-3 py-6 text-center text-xs text-(--k-faint)">Aucun résultat</td></tr>
+              <tr><td colSpan={columns.length} className="px-3 py-6 text-center text-xs text-(--k-faint)">No result</td></tr>
             )}
           </tbody>
         </table>
