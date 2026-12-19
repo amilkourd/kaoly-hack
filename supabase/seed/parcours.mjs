@@ -24,6 +24,7 @@ let videoPath = null;
 let devisSnapshot = null;
 let factureId = null;
 const planIds = [];
+let nextId = null;
 const kpi = async () => (await anon.from('v_admin_hours').select('indicateur, nombre, heures').eq('section', 'realised_since_go_live')).data ?? [];
 const pick = (rows, k) => rows.find((r) => r.indicateur === k) ?? {};
 
@@ -116,6 +117,20 @@ try {
   step('9c', 'facture validée → émise, CA de l’intervention', !r.error && em?.statut === 'emise' && Number(f2?.ca_ht) === Number(em?.montant_ht),
     r.error ? err(r) : `${em?.statut} le ${em?.date_facture}, échéance ${em?.date_echeance} ; CA ${f2?.ca_ht} €, marge ${f2?.marge_directe} €`);
 
+  // 9d. Cerveau : l'intervention, son rapport, la vidéo et la décision sont dans v_brain_sources (anonymisés)
+  const bs = (await anon.from('v_brain_sources').select('source_type, source_id, titre, texte_anonymise, metadata').eq('intervention_id', id)).data ?? [];
+  const types = [...new Set(bs.map((b) => b.source_type))].sort();
+  const bsLeak = /Dupont|Martin|06 12 34|06 98 76/.test(JSON.stringify(bs));
+  step('9d', 'Cerveau : v_brain_sources', ['decision', 'field_media', 'intervention', 'report'].every((t) => types.includes(t)) && !bsLeak,
+    `${bs.length} textes (${types.join(', ')})${bsLeak ? ' — DONNÉE PERSONNELLE !' : ', anonymisés'} ; vidéo : ${bs.find((b) => b.source_type === 'field_media')?.metadata?.media_url ? 'URL présente' : 'pas d’URL'}`);
+  // 9e. context_for sur une intervention suivante sur la même machine → renvoie celle-ci, avec la vidéo
+  r = await anon.rpc('create_intervention', { p_client_id: client.id, p_equipement_id: eq?.id ?? null, p_symptome: '[TEST] nouvelle panne sur la même machine', p_cree_par: TAG });
+  nextId = r.data?.id ?? null;
+  const ctx = nextId ? await anon.rpc('context_for', { p_intervention_id: nextId }) : r;
+  const li = ctx.data?.last_intervention;
+  step('9e', 'context_for (intervention suivante, même machine)', !ctx.error && li?.id === id && li?.medias?.length === 1,
+    ctx.error ? err(ctx) : `dernière intervention ${li?.id} du ${li?.date}, ${li?.code_panne} (${li?.resultat}), technicien ${li?.technicien_nom}, ${li?.medias?.length} média(s) ; ${ctx.data?.nb_interventions_passees} interventions passées, dernière panne ${ctx.data?.derniere_panne?.code_panne}`);
+
   // 10. v_admin_hours bouge (section realised_since_go_live)
   const after = await kpi();
   const k0 = Number(pick(before, 'kelvin_intake_calls').nombre ?? 0), k1 = Number(pick(after, 'kelvin_intake_calls').nombre ?? 0);
@@ -176,6 +191,10 @@ try {
     await admin.from('agent_actions').delete().eq('objet_id', id);
     if (factureId) { await admin.from('validations').delete().eq('objet_id', factureId); await admin.from('agent_actions').delete().eq('objet_id', factureId); }
     await admin.from('interventions').delete().eq('id', id);
+  }
+  if (nextId) {
+    await admin.from('agent_actions').delete().eq('objet_id', nextId);
+    await admin.from('interventions').delete().eq('id', nextId).eq('source_site', 'app');
   }
   for (const pid of planIds) {
     await admin.from('rapports').update({ facture_id: null }).eq('intervention_id', pid);
