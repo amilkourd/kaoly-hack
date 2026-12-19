@@ -5,7 +5,7 @@ import { ServerOptions, cli, defineAgent, inference, voice } from '@livekit/agen
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'node:url';
 import { type CallState, createAgent, models } from './agent.ts';
-import { openAppel, updateAppel } from './backend.ts';
+import { agentIdForRoom, openAppel, updateAppel } from './backend.ts';
 
 // En local : .env.local du service, sinon celui de la racine du monorepo. En ligne : secrets LiveKit Cloud.
 dotenv.config({ path: '.env.local', quiet: true });
@@ -20,7 +20,8 @@ export default defineAgent({
     const canal: CallState['canal'] = isSip ? 'telephone' : 'voix';
     const startedAt = Date.now();
 
-    const appelId = await openAppel(canal, isSip ? (caller.attributes?.['sip.phoneNumber'] ?? null) : null, {
+    const agentId = agentIdForRoom(ctx.room.name ?? '');
+    const appelId = await openAppel(agentId, canal, isSip ? (caller.attributes?.['sip.phoneNumber'] ?? null) : null, {
       room: ctx.room.name,
       participant: caller.identity,
       source: isSip ? 'sip' : 'navigateur',
@@ -38,11 +39,14 @@ export default defineAgent({
     };
 
     const state: CallState = {
+      agent: agentId,
+      slots: [],
       appelId,
       canal,
       clientId: null,
       interventionId: null,
       symptome: null,
+      diagnostic: null,
       onEvent: (e) => {
         // visible en direct sur /call (attributs du participant agent) — uniquement des faits renvoyés par la base
         const attrs: Record<string, string> = { [`brevane.${e.type}`]: JSON.stringify(e.data) };

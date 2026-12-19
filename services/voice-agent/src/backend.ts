@@ -3,7 +3,29 @@
 // Autonome (pas d'import @kaoly/shared) pour que l'image Docker de LiveKit Cloud se construise depuis ce dossier seul.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
+/** Identifiant écrit dans agent_actions / cree_par. Les essais automatisés utilisent 'Kelvin test' (marqués est_test, exclus du cockpit). */
 export const AGENT_ID = 'Kelvin';
+export const agentIdForRoom = (room: string) => (/^test[-_]/i.test(room) ? 'Kelvin test' : AGENT_ID);
+
+/** Erreur RPC sans le message brut (en français, interne) : on s'appuie sur le code Postgres. */
+export class BackendError extends Error {
+  what: string;
+  code: string | undefined;
+  constructor(what: string, code: string | undefined) {
+    super(
+      code === 'P0002' ? `${what}: introuvable`
+      : code === 'P0001' ? `${what}: créneau déjà pris`
+      : code === '22023' ? `${what}: valeur invalide`
+      : `${what}: indisponible`,
+    );
+    this.what = what;
+    this.code = code;
+  }
+}
+const fail = (what: string, error: { code?: string; message: string }): never => {
+  console.error(`[voice-agent] ${what}`, error.code, error.message);
+  throw new BackendError(what, error.code);
+};
 
 const env = (k: string) => process.env[k];
 const SUPABASE_URL = () => env('SUPABASE_URL') ?? env('NEXT_PUBLIC_SUPABASE_URL');
@@ -52,15 +74,15 @@ export const CODES_PANNE: Record<string, string> = {
   AUTRE: 'Autre',
 };
 
-export async function findClient(args: { query?: string | undefined; telephone?: string | undefined; site?: string | undefined }) {
+export async function findClient(agent: string, args: { query?: string | undefined; telephone?: string | undefined; site?: string | undefined }) {
   const { data, error } = await anonDb().rpc('find_client', {
     p_query: args.query ?? null,
     p_telephone: args.telephone ?? null,
     p_site: args.site ?? null,
     p_limit: 3,
-    p_agent: AGENT_ID,
+    p_agent: agent,
   });
-  if (error) throw new Error(`find_client: ${error.message}`);
+  if (error) fail('find_client', error);
   return (data ?? []) as Array<{
     id: string; site: string; raison_sociale: string; enseigne: string | null; adresse: string | null;
     code_postal: string | null; ville: string | null; nb_equipements: number; score: number; match: string;
@@ -73,7 +95,7 @@ export async function listEquipements(clientId: string) {
     .select('id,type,famille,marque,modele,localisation')
     .eq('client_id', clientId)
     .limit(15);
-  if (error) throw new Error(`equipements: ${error.message}`);
+  if (error) fail('equipements', error);
   return data ?? [];
 }
 
@@ -94,7 +116,7 @@ export async function predict(symptom: string, equipmentType?: string) {
   };
 }
 
-export async function createIntervention(args: {
+export async function createIntervention(agent: string, args: {
   clientId: string; symptome: string; equipementId?: string | null | undefined; priorite: 'P1' | 'P2' | 'P3';
   pannePredite?: string | null | undefined; confiance?: number | null | undefined; appelId?: string | null | undefined;
   canal: string; notes?: string | null | undefined;
@@ -107,33 +129,47 @@ export async function createIntervention(args: {
     p_canal: args.canal,
     p_panne_predite: args.pannePredite ?? null,
     p_confiance: args.confiance ?? null,
-    p_cree_par: AGENT_ID,
+    p_cree_par: agent,
     p_appel_id: args.appelId ?? null,
     p_notes: args.notes ?? null,
   });
-  if (error) throw new Error(`create_intervention: ${error.message}`);
+  if (error) fail('create_intervention', error);
   return data as { id: string; site: string; statut: string; equipement_id: string | null };
 }
 
-export async function proposeSlot(interventionId: string) {
-  const { data, error } = await anonDb().rpc('propose_slot', { p_intervention_id: interventionId, p_limit: 3, p_agent: AGENT_ID });
-  if (error) throw new Error(`propose_slot: ${error.message}`);
+export async function proposeSlot(agent: string, interventionId: string) {
+  const { data, error } = await anonDb().rpc('propose_slot', { p_intervention_id: interventionId, p_limit: 3, p_agent: agent });
+  if (error) fail('propose_slot', error);
   return (data ?? []) as Array<{ technicien_id: string; technicien_nom: string; date: string; creneau: string; distance_km: number | null }>;
 }
 
-export async function assignTech(interventionId: string, technicienId: string, date: string, creneau: string) {
-  const { data, error } = await anonDb().rpc('assign_tech', {
-    p_intervention_id: interventionId, p_technicien_id: technicienId, p_date: date, p_creneau: creneau, p_par: AGENT_ID,
+export type SlotProposal = {
+  technicien_id: string; technicien_nom: string; date: string; creneau: string; distance_km: number | null;
+};
+
+/**
+ * Kelvin ne réserve pas : il enregistre le créneau PROPOSÉ (issu de propose_slot) et la réponse du client.
+ * Écrit dans agent_actions (action 'proposition_creneau', objet = l'intervention) ; la Console Bureau lit la dernière
+ * ligne de ce type pour l'intervention et valide / assigne elle-même (assign_tech). L'intervention reste 'a_planifier'.
+ */
+export async function recordProposal(agent: string, interventionId: string, slot: SlotProposal, accepteParClient: boolean, appelId: string | null) {
+  const db = adminDb();
+  if (!db) throw new BackendError('proposition_creneau', undefined);
+  const { error } = await db.from('agent_actions').insert({
+    agent, action: 'proposition_creneau', objet_type: 'intervention', objet_id: interventionId,
+    input: { source: 'propose_slot', appel_id: appelId },
+    output: { ...slot, accepte_par_client: accepteParClient, a_confirmer_par: 'bureau' },
+    ok: true,
   });
-  if (error) throw new Error(`assign_tech: ${error.message}`);
-  return data as { id: string; statut: string; date_prevue: string; creneau: string; technicien_id: string };
+  if (error) fail('proposition_creneau', error);
 }
 
 // ───────── table `appels` (transcription) ─────────
-export async function openAppel(canal: string, numero: string | null, meta: Record<string, unknown>) {
+export async function openAppel(agent: string, canal: string, numero: string | null, meta: Record<string, unknown>) {
   const db = adminDb();
   if (!db) return null;
-  const { data, error } = await db.from('appels').insert({ canal, numero, meta }).select('id').single();
+  const row = { canal, numero, meta: { ...meta, agent }, ...(/test/i.test(agent) ? { est_test: true } : {}) };
+  const { data, error } = await db.from('appels').insert(row).select('id').single();
   if (error) {
     console.error('[voice-agent] appels insert', error.message);
     return null;
