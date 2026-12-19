@@ -13,7 +13,7 @@ export type VoiceNoteButtonProps = {
 };
 
 /** Geste « maintenir pour dicter » (WhatsApp). */
-export function VoiceNoteButton({ recording, onPressStart, onPressEnd, elapsedSec, label = "Maintenir pour dicter la vraie panne", isDisabled, className }: VoiceNoteButtonProps) {
+export function VoiceNoteButton({ recording, onPressStart, onPressEnd, elapsedSec, label = "Hold to dictate the confirmed fault", isDisabled, className }: VoiceNoteButtonProps) {
   return (
     <button
       type="button"
@@ -43,7 +43,7 @@ export function VoiceNoteButton({ recording, onPressStart, onPressEnd, elapsedSe
           ))}
         </svg>
       </span>
-      <span className="flex-1 text-sm font-medium">{recording ? "Je vous écoute… relâchez pour envoyer" : label}</span>
+      <span className="flex-1 text-sm font-medium">{recording ? "Listening… release to send" : label}</span>
       {recording && elapsedSec !== undefined && <span className="font-mono text-sm tabular-nums">{elapsedSec.toFixed(0)} s</span>}
     </button>
   );

@@ -91,7 +91,7 @@ export function NeuralNetCanvas({ event, height = 360, inputLabels, outputLabels
         ctx.fillStyle = tokens.faint;
         ctx.font = `13px ${tokens.fontSans}`;
         ctx.textAlign = "center";
-        ctx.fillText("En attente d'un entraînement", w / 2, h / 2);
+        ctx.fillText("Waiting for a training run", w / 2, h / 2);
         raf = requestAnimationFrame(draw);
         return;
       }
@@ -225,9 +225,9 @@ export function NeuralNetCanvas({ event, height = 360, inputLabels, outputLabels
       <canvas ref={ref} className="block size-full" />
       {event && (
         <div className="pointer-events-none absolute top-3 left-3 flex gap-3 font-mono text-[11px] text-(--k-muted)">
-          <span>époque <b className="text-(--k-text)">{event.epoch}{event.totalEpochs ? ` / ${event.totalEpochs}` : ""}</b></span>
-          {Number.isFinite(event.loss) && <span>perte <b className="text-(--k-text)">{event.loss.toFixed(3)}</b></span>}
-          <span>précision <b className="text-(--k-accent)">{(event.accuracy * 100).toFixed(1)} %</b></span>
+          <span>epoch <b className="text-(--k-text)">{event.epoch}{event.totalEpochs ? ` / ${event.totalEpochs}` : ""}</b></span>
+          {Number.isFinite(event.loss) && <span>loss <b className="text-(--k-text)">{event.loss.toFixed(3)}</b></span>}
+          <span>accuracy <b className="text-(--k-accent)">{(event.accuracy * 100).toFixed(1)} %</b></span>
           {event.valAccuracy !== undefined && <span>test <b className="text-(--k-text)">{(event.valAccuracy * 100).toFixed(1)} %</b></span>}
         </div>
       )}

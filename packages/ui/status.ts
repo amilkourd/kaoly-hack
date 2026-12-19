@@ -22,3 +22,19 @@ export function toUiStatus(statut: string, opts?: { valideeAt?: string | null; c
       return "nouveau";
   }
 }
+
+/** Libellé anglais du statut BASE (plus précis que le statut affiché : distingue pièce en attente, client absent, annulée). */
+export const DB_STATUS_LABELS_EN: Record<string, string> = {
+  a_planifier: "To schedule",
+  planifiee: "Scheduled",
+  en_cours: "In progress",
+  terminee: "Done",
+  en_attente_piece: "Waiting for a part",
+  client_absent: "Customer absent",
+  annulee: "Cancelled",
+};
+
+/** Libellé anglais d'un statut base ; renvoie la valeur brute si elle est inconnue (jamais de libellé inventé). */
+export function toUiStatusLabel(statut: string): string {
+  return DB_STATUS_LABELS_EN[statut] ?? statut;
+}

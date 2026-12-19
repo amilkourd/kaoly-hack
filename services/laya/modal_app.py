@@ -111,14 +111,15 @@ def train_office(task: str = "prio", epochs: int = 3):
 
 
 @app.function(gpu="L4", volumes={"/cache": vol}, timeout=3600)
-def train_variant(name: str, n_fit: int = 0, temporal: bool = False, epochs: int = 4, seed: int = 0):
+def train_variant(name: str, n_fit: int = 0, temporal: bool = False, epochs: int = 4, seed: int = 0,
+                  data: str = "/data"):
     """Benchmark : courbe d'apprentissage (n_fit) et test temporel (fit 2024-2025 seulement)."""
     import laya_core
     from laya.train import resolve_checkpoint_dir
     base = resolve_checkpoint_dir("convaiinnovations/laya-multilingual")
-    res = laya_core.run_classic("/data", base, "/cache/runs/" + name, epochs=epochs, micro_batch=16,
+    res = laya_core.run_classic(data, base, "/cache/runs/" + name, epochs=epochs, micro_batch=16,
                                 grad_accum=1, n_fit=n_fit or None, temporal=temporal, seed=seed)
-    res["variant"] = {"name": name, "n_fit": n_fit, "temporal": temporal}
+    res["variant"] = {"name": name, "n_fit": n_fit, "temporal": temporal, "data": data, "epochs": epochs}
     _save("variant_" + name, res)
     return res
 
@@ -207,7 +208,7 @@ def lyon(run: str = "classic"):
 # `LAYA_TRAIN_ONLY=1 uvx modal run ...` : n'enregistre pas le point web, pour lancer plusieurs
 # entraînements en parallèle (deux `modal run` ne peuvent pas réserver la même URL éphémère).
 if os.environ.get("LAYA_TRAIN_ONLY") != "1":
-    @app.cls(gpu="T4", volumes={"/cache": vol}, scaledown_window=120, min_containers=0, timeout=600)
+    @app.cls(gpu="T4", volumes={"/cache": vol}, scaledown_window=120, min_containers=0, max_containers=2, timeout=600)
     class Predictor:
         @modal.enter()
         def load(self):

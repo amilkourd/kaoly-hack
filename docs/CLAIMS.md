@@ -1,6 +1,6 @@
 # CLAIMS — chaque chiffre du pitch, sa requête, son résultat
 
-Généré par `node supabase/seed/claims.mjs` le 19/12/2026 14:33:37 sur la base Supabase `kaoly-hack`
+Généré par `node supabase/seed/claims.mjs` le 19/12/2026 15:00:33 sur la base Supabase `kaoly-hack`
 (import de `data/` par `supabase/seed/import.mjs`, réconcilié : factures 31 663 Paris = 20 610 246,42 € HT, 9 661 Lyon = 6 131 615,54 € HT).
 Chaque requête se relance telle quelle dans l'éditeur SQL Supabase (schéma `public`). Les vues `v_*` sont définies dans
 `supabase/migrations/20261219144000_cockpit_views.sql` avec leurs hypothèses. Un chiffre qui n'est pas ici ne se dit pas au pitch.
@@ -12,7 +12,7 @@ Chaque requête se relance telle quelle dans l'éditeur SQL Supabase (schéma `p
 ```sql
 with x as (
   select i.site, min(f.date_facture) - coalesce(i.debut::date, i.date_prevue) as jours
-  from interventions i join factures f on f.intervention_id = i.id
+  from interventions i join factures f on f.intervention_id = i.id and f.source = 'import'
   where i.source_file in ('interventions_idf.csv','interventions_lyon.csv')
   group by i.id, i.site, i.debut, i.date_prevue
 )
@@ -129,7 +129,7 @@ group by v.site order by v.site;
 select site, count(*) as factures_intervention,
   count(*) filter (where intervention_id is null) as sans_reference,
   round(sum(montant_ht) filter (where intervention_id is null), 2) as montant_ht_sans_reference
-from factures where nature = 'intervention' group by site order by site;
+from factures where nature = 'intervention' and source = 'import' group by site order by site;
 ```
 
 **Résultat :**
@@ -150,7 +150,7 @@ select site, count(*) filter (where date_reglement is null and date_echeance < d
   round(sum(montant_ht) filter (where date_reglement is null and date_echeance < date '2026-12-01'), 2) as impaye_echu_ht,
   round(sum(montant_ttc) filter (where date_reglement is null and date_echeance < date '2026-12-01'), 2) as impaye_echu_ttc,
   round(avg(nb_relances) filter (where date_reglement is null and date_echeance < date '2026-12-01'), 2) as relances_moyennes
-from factures group by rollup (site) order by site nulls last;
+from factures where source = 'import' group by rollup (site) order by site nulls last;
 ```
 
 **Résultat :**

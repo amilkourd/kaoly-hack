@@ -1,41 +1,39 @@
 "use client";
-import { useState, type ReactNode } from "react";
-import { AppShell, DitherBackdrop, RoleSwitcher } from "@kaoly/ui";
+import type { ReactNode } from "react";
+import { AppShell, IconCall, IconCockpit, IconComponents, IconConsole, IconField, IconGuide, IconLab, Page } from "@kaoly/ui";
 import { MockBanner } from "./MockBanner";
 
 const ITEMS = [
-  { id: "index", label: "Galerie", icon: "◐", href: "/design" },
-  { id: "bureau", label: "Console Bureau", icon: "▤", href: "/design/bureau" },
-  { id: "ceo", label: "Cockpit CEO", icon: "◔", href: "/design/ceo" },
-  { id: "labo", label: "Labo IA", icon: "✺", href: "/design/labo" },
-  { id: "terrain", label: "Terrain", icon: "◉", href: "/design/terrain" },
-  { id: "call", label: "Appeler l'agent", icon: "☏", href: "/design/call" },
-  { id: "composants", label: "Composants", icon: "◇", href: "/design/composants" },
+  { id: "bureau", label: "Office console (mockup)", icon: <IconConsole size={22} />, href: "/design/bureau" },
+  { id: "ceo", label: "CEO cockpit (mockup)", icon: <IconCockpit size={22} />, href: "/design/ceo" },
+  { id: "labo", label: "AI lab (mockup)", icon: <IconLab size={22} />, href: "/design/labo" },
+  { id: "terrain", label: "Field camera (mockup)", icon: <IconField size={22} />, href: "/design/terrain" },
+  { id: "call", label: "Call Kelvin (mockup)", icon: <IconCall size={22} />, href: "/design/call" },
+];
+const FOOTER = [
+  { id: "composants", label: "Components vs references", icon: <IconComponents size={22} />, href: "/design/composants" },
+  { id: "index", label: "Design gallery", icon: <IconGuide size={22} />, href: "/design" },
 ];
 
-const ROLES = [
-  { id: "paris", label: "Bureau Paris" },
-  { id: "lyon", label: "Bureau Lyon" },
-  { id: "ceo", label: "CEO" },
-  { id: "tech", label: "Technicien" },
-];
-
-export function DesignShell({ active, title, subtitle, refs, children, actions }: { active: string; title: string; subtitle?: string; refs: string; children: ReactNode; actions?: ReactNode }) {
-  const [role, setRole] = useState(active === "ceo" ? "ceo" : active === "terrain" ? "tech" : "paris");
+/** Coque des maquettes : AppShell (R2) + bandeau « Mockup — sample data ». `title` etc. restent pour les pages non encore refaites. */
+export function DesignShell({ active, title, subtitle, refs, children, actions }: { active: string; title?: string; subtitle?: string; refs?: string; children: ReactNode; actions?: ReactNode }) {
   return (
-    <AppShell items={ITEMS} activeId={active} backdrop={<DitherBackdrop />}>
+    <AppShell items={ITEMS} footerItems={FOOTER} activeId={active} homeHref="/design">
       <MockBanner refs={refs} />
-      <header className="flex flex-wrap items-center gap-3 border-b border-(--k-border) px-5 py-3">
-        <div>
-          <div className="text-lg font-semibold">{title}</div>
-          {subtitle && <div className="text-xs text-(--k-muted)">{subtitle}</div>}
-        </div>
-        <div className="ml-auto flex items-center gap-3">
-          {actions}
-          <RoleSwitcher roles={ROLES} value={role} onChange={setRole} />
-        </div>
-      </header>
-      <div className="p-4">{children}</div>
+      {title ? (
+        <Page>
+          <header className="flex flex-wrap items-end gap-x-6 gap-y-3">
+            <div className="flex flex-col gap-1">
+              <h1>{title}</h1>
+              {subtitle && <p>{subtitle}</p>}
+            </div>
+            {actions && <div className="ml-auto flex items-center gap-3">{actions}</div>}
+          </header>
+          {children}
+        </Page>
+      ) : (
+        children
+      )}
     </AppShell>
   );
 }

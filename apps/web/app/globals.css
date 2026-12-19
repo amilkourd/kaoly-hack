@@ -3,3 +3,92 @@
 
 /* Les classes Tailwind utilisées dans packages/ui doivent être détectées. */
 @source "../../../packages/ui";
+
+/* Thème Frost : les couleurs sont des variables --k-* posées sur <html> (packages/ui/theme.ts). */
+@theme inline {
+  --font-sans: var(--k-font-sans);
+  --font-display: var(--k-font-display);
+  --font-mono: var(--k-font-mono);
+  --font-dot: var(--k-font-dot);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    background: var(--k-sky);
+  }
+
+  /* Fond de marque : le glacier, ancré en bas à gauche, le ciel libre accueille le contenu. */
+  body {
+    min-height: 100dvh;
+    margin: 0;
+    color: var(--k-text);
+    font-family: var(--k-font-sans);
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--k-sky);
+    background-image: url("/brand/glacier-1600.webp");
+    background-image: image-set(url("/brand/glacier-1600.avif") type("image/avif"), url("/brand/glacier-1600.webp") type("image/webp"));
+    background-position: left bottom;
+    background-size: cover;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+  }
+  @media (max-width: 960px) and (max-resolution: 1.49dppx) {
+    body { background-image: image-set(url("/brand/glacier-960.avif") type("image/avif"), url("/brand/glacier-960.webp") type("image/webp")); }
+  }
+  @media (min-width: 1601px), (min-width: 801px) and (min-resolution: 1.5dppx) {
+    body { background-image: image-set(url("/brand/glacier-2560.avif") type("image/avif"), url("/brand/glacier-2560.webp") type("image/webp")); }
+  }
+  @media (min-width: 2561px), (min-width: 1601px) and (min-resolution: 1.5dppx) {
+    body { background-image: image-set(url("/brand/glacier-3840.avif") type("image/avif"), url("/brand/glacier-3840.webp") type("image/webp")); }
+  }
+
+  /* Balisage nu des pages (elles n'écrivent aucun style visuel) : titres, textes, listes de définitions. */
+  h1 {
+    font-family: var(--k-font-display);
+    font-size: 30px;
+    line-height: 1.05;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    font-size: 17px;
+    line-height: 1.25;
+    font-weight: 500;
+  }
+  h3 {
+    font-size: 14px;
+    line-height: 1.3;
+    font-weight: 500;
+    color: var(--k-muted);
+  }
+  h1 + p,
+  h2 + p {
+    color: var(--k-muted);
+  }
+  dt {
+    font-size: 13px;
+    line-height: 1.3;
+    color: var(--k-muted);
+  }
+  dd {
+    margin-top: 2px;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  [role="alert"] {
+    color: var(--k-danger);
+  }
+  p[role="status"] {
+    font-size: 13px;
+    color: var(--k-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  ::selection {
+    background: var(--k-ice);
+    color: var(--k-text);
+  }
+}

@@ -115,31 +115,72 @@ export async function listRuns(limit = 20) {
   return data ?? [];
 }
 
-/** Nouvelles vraies pannes (écrites par write_report) → DatasetItem d'entraînement. Le jeu de test reste fixe. */
-export async function loadCollectedItems(): Promise<DatasetItem[]> {
+export type CollectedRow = {
+  id: string; source_type: string; site: string | null; entree: string | null; label: string | null;
+  features: unknown; created_at: string;
+};
+
+const parisDay = (d: Date) => d.toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" });
+
+/** Vraies lignes collectées (hors lignes de test des agents de build), avec un code panne. */
+export async function loadCollectedRows(): Promise<CollectedRow[]> {
   const { data, error } = await getSupabase()
     .from("dataset_items")
-    .select("id, source_type, source_id, site, entree, label, created_at")
+    .select("id, source_type, site, entree, label, features, created_at")
     .eq("dataset", "diagnostic")
-    .not("entree", "is", null)
+    .eq("est_test", false)
     .not("label", "is", null)
     .order("created_at", { ascending: true })
-    .limit(5000);
+    .limit(10000);
   if (error) throw error;
-  return (data ?? []).map(toDatasetItem);
+  return (data ?? []) as CollectedRow[];
 }
 
-export type DatasetItemRow = { id: string; source_type: string; site: string | null; entree: string | null; label: string | null; created_at: string };
+export const hasSymptom = (r: Pick<CollectedRow, "entree">) => !!r.entree && r.entree.trim().length > 0;
 
-/** Ligne dataset_items → DatasetItem d'entraînement (symptôme ré-anonymisé, test jamais modifié). */
+/**
+ * Sépare les deux usages :
+ *  - items : lignes AVEC symptôme → ajoutées au train du modèle symptôme → panne ;
+ *  - counts : toutes les lignes collectées, avec le détail avec symptôme / contexte seul.
+ * Aucun texte n'est fabriqué pour les lignes sans symptôme.
+ */
+export function splitCollected(rows: CollectedRow[], now = new Date()) {
+  const today = parisDay(now);
+  const withSym = rows.filter(hasSymptom);
+  return {
+    items: withSym.map(toDatasetItem),
+    counts: {
+      total: rows.length,
+      today: rows.filter((r) => parisDay(new Date(r.created_at)) === today).length,
+      withSymptom: withSym.length,
+      contextOnly: rows.length - withSym.length,
+      since: rows[0]?.created_at ?? null,
+    },
+  };
+}
+
+/** Lignes avec symptôme seulement, prêtes pour l'entraînement. */
+export async function loadCollectedItems(): Promise<DatasetItem[]> {
+  return splitCollected(await loadCollectedRows()).items;
+}
+
+const slugType = (s: string) =>
+  s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+const SEASON_EN: Record<string, DatasetItem["season"]> = { winter: "hiver", spring: "printemps", summer: "ete", autumn: "automne" };
+
+export type DatasetItemRow = Pick<CollectedRow, "id" | "source_type" | "site" | "entree" | "label" | "created_at"> & { features?: unknown };
+
+/** Ligne dataset_items → DatasetItem d'entraînement (symptôme ré-anonymisé, contexte de write_report, test jamais modifié). */
 export function toDatasetItem(r: DatasetItemRow): DatasetItem {
+  const f = (r.features ?? {}) as Record<string, unknown>;
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
   return {
     id: `DI-${r.id}`,
     symptom: anonymize(r.entree ?? "").text,
-    equipmentType: "inconnu",
-    equipmentAgeYears: null,
-    priorHistory: 0,
-    season: seasonOf(new Date(r.created_at)),
+    equipmentType: typeof f.equipement_type === "string" ? slugType(f.equipement_type) : "inconnu",
+    equipmentAgeYears: num(f.equipement_age_ans),
+    priorHistory: num(f.historique_interventions) ?? 0,
+    season: (typeof f.saison === "string" && SEASON_EN[f.saison]) || seasonOf(new Date(r.created_at)),
     agency: r.site === "lyon" ? "lyon" : "idf",
     label: r.label ?? "AUTRE",
     labelCode: r.label ?? undefined,

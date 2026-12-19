@@ -2,18 +2,18 @@
 
 ## Vue d'ensemble (orchestrateur)
 
-- Heure : 15h02 à l'horloge du Mac (les heures notées plus bas par les agents ont environ une heure d'avance : ne pas s'y fier)
+- Heure : 15h06 à l'horloge du Mac (les heures notées plus bas par les agents ont environ une heure d'avance : ne pas s'y fier)
 - Phase : P2 (production des écrans) en parallèle d'une refonte du design
-- Portes : P0 ☑ · BACKEND ☑ (14h20) · DESIGN ✗ refusé par Amil (« AI slop ») → refonte par `ui-redesign` (Fable 5.2, effort xhigh), fidèle aux 7 références · validation Amil ☐ · PARCOURS ☐ · Gel ☐
+- Portes : P0 ☑ · BACKEND ☑ (14h20) · DESIGN ✗ refusé par Amil (« AI slop ») → refonte par `ui-redesign` (Fable 5.2, effort xhigh), fidèle aux 7 références · validation Amil ☐ · PARCOURS ☐ · Gel ☐ · **15h03 : Amil refuse le design de l'app terrain** (thème clair, trop de petits textes, codes techniques à l'écran) → refonte sombre calquée sur R6 / R4 par `terrain-redesign` (Fable 5.2, xhigh) ; `mobile-builder` arrêté. La consigne vaut pour tous les écrans : peu de texte, mots humains à la place des codes, une mention d'honnêteté par écran.
 - En ligne : https://kaoly-hack.vercel.app (public) · repo https://github.com/amilkourd/kaoly-hack · Supabase `kaoly-hack` (ref `pqyybhhtsnodylnabfqv`, Paris)
 - Décisions d'Amil : produit **Frost**, assistant **Kelvin** (`design/BRANDING.md`) · thème clair, fond glacier (`design/assets/frost-glacier-sans-logo-4K.png`), Bricolage Grotesque, logo SVG · **interface en anglais** (données du cas laissées en français) · app terrain testée sur le simulateur iPhone · benchmark du modèle Laya entraîné
-- Fusionné et en production (14h58) : `agent/ml-data` (×3), `agent/backend` (×2 : schéma, RPC, vues cockpit, `v_flux_argent`, tables v2, CLAIMS à 12 chiffres), `agent/ui-designer` (packages/ui v0 + maquettes /design, base de travail en cours de refonte) ; 30 tests verts · **14h52** : `agent/backend` (proposition de créneau `propose_and_store` / `accept_proposition`, erreurs RPC en anglais, vue `v_admin_hours`, bloc sécurité pour le README) et `agent/ml-laya` (Laya fine-tuné sur Modal + benchmark `services/laya/bench/results.json`). Contrôles de l'orchestrateur après fusion : build vert, 35 tests, test de fumée RPC 26 étapes, routes `/`, `/bureau`, `/call`, `/design`, `/api/predict/runs` à 200, `v_admin_hours` relue avec la clé anon. · **15h00** : `agent/backend` (`supabase/seed/parcours.mjs` : 12 étapes rejouées par l'orchestrateur, toutes OK ; devis importés et validables ; pièces posées enregistrées), `agent/web-builder` (corrections Console, `/labo` avec ré-entraînement réel dans le navigateur et table « Model benchmark » : `/labo` 200 en production, `/api/predict` sert le run `1feb4989`), `agent/mobile-builder` (`apps/terrain`, Expo SDK 58 : vidéo → Storage → `add_media` → `write_report`, vu deux fois sur simulateur iPhone ; caméra et dictée non vérifiables sur simulateur).
-- Agents en cours : `ui-redesign` (étape 1) · `web-builder` (`/ceo`, puis file des devis) · `mobile-builder` (export web sous `/terrain` pour le jury, notice d'installation iPhone) · `backend` (facture brouillon à la fin du rapport, symptôme des `PLAN-2026-*`) · `voice-agent` (proposition de créneau, numéro Vonage US, évals) · `ml-laya` (rejouer le benchmark d'un bloc, hors `AUTRE`, ≈ 29 000) · `ml-data` en veille
+- Fusionné et en production (14h58) : `agent/ml-data` (×3), `agent/backend` (×2 : schéma, RPC, vues cockpit, `v_flux_argent`, tables v2, CLAIMS à 12 chiffres), `agent/ui-designer` (packages/ui v0 + maquettes /design, base de travail en cours de refonte) ; 30 tests verts · **14h52** : `agent/backend` (proposition de créneau `propose_and_store` / `accept_proposition`, erreurs RPC en anglais, vue `v_admin_hours`, bloc sécurité pour le README) et `agent/ml-laya` (Laya fine-tuné sur Modal + benchmark `services/laya/bench/results.json`). Contrôles de l'orchestrateur après fusion : build vert, 35 tests, test de fumée RPC 26 étapes, routes `/`, `/bureau`, `/call`, `/design`, `/api/predict/runs` à 200, `v_admin_hours` relue avec la clé anon. · **15h00** : `agent/backend` (`supabase/seed/parcours.mjs` : 12 étapes rejouées par l'orchestrateur, toutes OK ; devis importés et validables ; pièces posées enregistrées), `agent/web-builder` (corrections Console, `/labo` avec ré-entraînement réel dans le navigateur et table « Model benchmark » : `/labo` 200 en production, `/api/predict` sert le run `1feb4989`), `agent/mobile-builder` (`apps/terrain`, Expo SDK 58 : vidéo → Storage → `add_media` → `write_report`, vu deux fois sur simulateur iPhone ; caméra et dictée non vérifiables sur simulateur). · **15h04** : `agent/voice-agent` (Kelvin propose sans réserver ; numéro US +1 201 875 1724 relié en SIP au projet LiveKit `kaoly`, relu par l'orchestrateur ; aucun appel réel encore passé) et `agent/backend` (facture brouillon à la fin du rapport, tarifs et contrats lus dans les données du cas ; `parcours.mjs` rejoué : 18 lignes ok ; 37 tests).
+- Agents en cours : `ui-redesign` (étape 1, avec la consigne de densité) · `terrain-redesign` (écrans Today et « What did you find? » à montrer à Amil) · `web-builder` (`/ceo`, puis files devis et factures dans `/bureau`) · `voice-agent` (voix anglaise, 20 scénarios d'éval, appel de statut) · `ml-laya` (benchmark d'un bloc, hors `AUTRE`, ≈ 29 000) · `ml-data` (compteur du Labo, WebGL, mode ombre) · `backend` disponible pour `docs/REQUESTS.md` · `mobile-builder` arrêté
 - Arrêté : `ui-designer` (remplacé par `ui-redesign`)
 - Déploiement : Vercel n'est pas branché sur GitHub → production déployée par l'orchestrateur en CLI, previews par les agents en CLI
 - Blocages : aucun
 - À faire avant soumission : retirer ou étiqueter clairement /design (données factices) · README final avec schéma d'orchestration · `scripts/check_submission.py`
-- Prochaine action : fusionner `ui-redesign` étape 1 dès son rapport → la montrer à Amil → prévenir `web-builder` et `mobile-builder` ; puis porte PARCOURS (appel navigateur → Console → vidéo terrain + vraie panne → dataset → ré-entraînement Labo → Cockpit)
+- Prochaine action : montrer à Amil les deux premiers écrans de `terrain-redesign` et l'étape 1 de `ui-redesign` dès qu'ils arrivent ; export web de l'app terrain sous `/terrain` après validation du design ; puis porte PARCOURS à l'écran
 - Benchmark Laya (chiffres de `ml-laya`, non rejoués par l'orchestrateur) : sur les mêmes 1 163 interventions de test, classe majoritaire 15,7 % · réseau TF.js 83,4 % · Laya sans entraînement 13,2 % · Laya fine-tuné 82,7 % ; part `auto` de Laya 0 %. Laya n'est pas meilleur que le petit réseau : ne pas le présenter comme tel.
 
 ## Réel / Pas encore
@@ -40,6 +40,12 @@
 - **OpsMap** : fond Mapbox statique (`dark-v11`, sans dépendance) si `NEXT_PUBLIC_MAPBOX_TOKEN`, sinon trame + mention explicite.
 - **Fait (14h40) — étape B** : idées UI/UX par écran dans `design/DESIGN_NOTES.md` + croquis `/design/bureau`, `/design/ceo`, `/design/labo`, `/design/terrain`, `/design/call` (vus sur la preview https://kaoly-hack-jecf3l597-snak1.vercel.app/design).
 - **En attente** : le md d'Amil (règles de design, nom, logo, typo, **thème clair**) → bascule du thème. **Pas encore** : landing, pitch-meta-glasses.
+
+## ui-redesign
+
+- **Fait — étape 1** : thème clair sur le glacier 4K (`packages/ui/theme.ts`, palette prélevée dans l'image), Bricolage Grotesque locale, logo SVG (`design/assets/logo/`, `FrostLogo`, favicon), icônes Hugeicons trait 1,5 px, coque `AppShell` (R2), primitives de mise en page, 6 composants clés refaits et comparés à leur recadrage sur `/design/composants` (Reference | Frost), écran `/design/bureau`. Interface en anglais, codes techniques en info-bulle, `InterventionRow.confidence` nullable.
+- **Vu** : `npm run build` passe ; captures Playwright de `/design/composants`, `/design/bureau` et du vrai `/bureau` regardées.
+- **Pas encore (étape 2, après l'avis d'Amil)** : TranscriptView, UploadRow, StatCounters, NeuralNetCanvas, MoneyFlow, AccuracyChart, AutomationGauge, DenseTable, PlanningGrid, boutons caméra / voix refaits d'après R5–R7 ; écrans `/design/ceo`, `/design/labo`, `/design/call` ; largeurs mobiles non vérifiées.
 
 ## backend
 
@@ -76,7 +82,8 @@
 - **16h05** : `node supabase/seed/parcours.mjs` — contrôle du parcours phare en base avec la clé anon, 12 étapes relues, toutes OK : find_client → create_intervention (Kelvin, panne prédite + confiance) → propose_and_store → accept_proposition → validations → upload + add_media → write_report (vraie panne) → pièces posées → dataset_items anonymisé → cockpit (masqué en test, visible démarqué, en direct sans refresh) → v_admin_hours `realised_since_go_live` bouge → v_kpi_ceo → validation d'un devis. Nettoyage par identifiant, `INT-PAR-261219-0010` intacte, devis restauré.
 - Corrigé en route : `write_report` enregistre maintenant les pièces posées dans `pieces_utilisees` (`source = 'app'`), sinon le coût pièces d'une intervention de l'app restait à 0.
 - **Devis** : `devis` importée (3 741 Paris = 42 618 458,88 € HT, 1 123 Lyon = 12 605 951,32 € HT, identiques au CSV, ajouté au test de réconciliation). Validation par le bureau : `log_validation({ p_objet_type: 'devis', p_objet_id, p_decision: 'valide' | 'modifie' | 'rejete', p_apres: { montant_ht } })` → `a_envoyer` devient `en_attente` avec `date_envoi`, ou `annule` si rejeté. 34 devis sont `a_envoyer` dans les données.
-- Manque pour la démo « rapport + facture prêts » : `write_report` ne crée pas de facture, donc une intervention de l'app a CA 0 € et une marge négative dans le cockpit. Une facture brouillon calculée avec la grille tarifaire 2026 du cas (déplacement + main-d'œuvre à la demi-heure + pièces au prix de vente, hors contrat) est faisable si on la veut.
+- **16h50 — planning du cas dans le dataset** : `write_report` reprend, pour une revisite sans symptôme, le symptôme de l'intervention d'origine (95 revisites planifiées en ont un), avec la provenance dans `features`. Pour les 50 dépannages et 45 préventives planifiés, il n'y a **aucun symptôme dans les données**, donc rien n'est fabriqué : `entree` reste nulle, `symptome_disponible = false`, et `features` porte le contexte (type, marque et âge de l'équipement, historique, dernier code panne, saison). `parcours.mjs` : 17 étapes OK.
+- **16h30 — facture brouillon** : `write_report` crée une facture `brouillon` (`FB-PAR-…` / `FB-LYO-…`, `source = 'app'`) avec ses lignes (déplacement, main-d'œuvre à la demi-heure entamée avec 1 h minimum, pièces au prix de vente). Tarifs lus dans la table `tarifs` (source : `grille_tarifaire_2026.md` lignes 7-12, TVA et échéance mesurées sur les factures du cas) ; couverture des contrats dans `couverture_contrat` (`conditions_contrats_2026.md` lignes 11-15 et 20-23), contrat = celui de l'équipement dans le parc, en vigueur à la date (ligne 40). Pas de facture si tout est couvert par le contrat, ni pour une visite avant devis, une préventive ou une installation. `rapports.facture_id` donne l'id. Le bureau valide avec `log_validation({ p_objet_type: 'facture' })` : la facture passe en émise (date du jour, échéance + 30 j), est corrigée puis émise, ou est annulée. Brouillons hors CA (vue `v_factures_brouillon`, KPI `nb_factures_brouillon` / `factures_brouillon_ht`) ; seules les factures `emise` hors test comptent dans le cockpit. Réconciliation et CLAIMS limités à `source = 'import'` (résultats inchangés). `parcours.mjs` : 15 étapes OK.
 
 ### Security & data protection (for the README — accurate as of 19/12 15:45)
 
@@ -118,16 +125,23 @@
   - Conversion des lignes testée (Vitest).
 - **Pas encore** :
   - modèle de validation en mode ombre.
+- **Fait (16h20) — compteur du Labo** : `GET /api/predict/dataset` renvoie `collected = { total, today, withSymptom, contextOnly, since }` sur toutes les vraies lignes collectées.
+  - Les lignes de test (`est_test`) sont exclues.
+  - Seules les lignes **avec symptôme** rejoignent l'entraînement. Les lignes sans symptôme sont comptées, jamais complétées.
+  - Le contexte de `write_report` (type d'équipement, âge, historique, saison) est repris.
+  - Testé : 24 tests Vitest passent. En base : 2 lignes, toutes de test → vrais exemples collectés : **0**.
+- **Fait (16h20) — WebGL** : `trainFull` choisit lui-même le backend (option `backend`, `"cpu"` par défaut, avec `tf.ready()`). Même précision, 83,4 %. Demande du web-builder cochée dans REQUESTS.
+- **Modèle de validation (mode ombre) : Not measurable yet.** La table `validations` a 0 ligne. Le seuil est écrit dans `docs/EVALS.md` : au moins 100 vraies décisions, au moins 30 par type de tâche, et les deux issues présentes.
+
 
 ## ml-laya
 
-- **Fait (≈ 15h20) — Laya fine-tuné sur Modal** (app `kaoly-laya`, GPU L4, volume `kaoly-laya-cache`) : `convaiinnovations/laya-multilingual` (mmBERT 322 M, `laya==0.6.0`) fine-tuné sur le dataset réel de ml-data. Jeu de test fixe des 1 163 : **Laya 82,7 %** (F1 macro 0,844, ECE 0,029) contre **TF.js 83,4 %** rejoué depuis `model.json` (F1 0,850, ECE 0,087). Laya perd de 0,7 point, est mieux calibré, et 3 000× plus lent (35 ms L4 contre 0,01 ms). Zéro-shot : 13,2 %. Job d'entraînement : 432 s L4 ≈ 0,10 $.
-- **Benchmark** : `bash services/laya/bench/run.sh` → `services/laya/bench/results.json` (modèles × mesures, pour le Labo) + `bench/RESULTS.md`. Couvre précision, F1, rappel par code, matrice de confusion, fiabilité en 10 tranches, couverture → précision, latence, courbe d'apprentissage (300 : 36,4 % ; 1 000 : 77,7 % ; 2 000 : 82,0 % ; 3 457 : 82,7 %), test temporel (fit 2024-2025 → 81,6 % sur les lignes 2026), robustesse (21 cas : fautes de frappe Laya 6/7 contre TF.js 2/7, abréviations 5/7 contre 6/7).
-- **`route` honnête : part `auto` = 0 %.** Aucun seuil ne garantit 90 % de précision, parce que la classe `AUTRE` (15,7 % du test, rappel ≈ 3 %) se mélange à toutes les confiances. Tout part en `review`. `route` / `abstain` / `prediction_set` sont calculés par notre code (le modèle encodeur ne les fournit pas ; ils viennent de `VegaAgent`, qui a été lancé puis arrêté sans résultat car trop lent).
-- **Décisions du bureau** : priorité P1/P2/P3 **65,3 %** contre 52,5 % en classe majoritaire ; « pièce à commander » 74,6 % = classe majoritaire (pas prévisible depuis le symptôme).
-- **Lyon** : 10 634 bons, 100 % `review` (abstention 94,2 %), aucune étiquette inventée.
-- **Point d'inférence (vu marcher)** : `POST https://snakoffice--kaoly-laya-predictor-predict.us-east.modal.run` `{symptom, equipmentType?, equipmentAgeYears?, priorHistory?, season?}` → `{label, confidence, top, route, abstain, prediction_set}`. T4, scale to zero : 19 s à froid, 0,4 s à chaud. Pas branché sur `/api/predict` (ml-data / orchestrateur).
-- **Pas fait** : entraînement sur les ≈ 29 000 interventions IDF, VegaAgent, TF.js réentraîné en temporel.
+- **Fait — une commande** : `bash services/laya/bench/run.sh` tourne de bout en bout (601 s, 9 jobs Modal L4 ≈ 0,31 $) et régénère `services/laya/bench/results.json` (libellés anglais, clés `models` / `learningCurve` / `temporal` / `robustness` / `lyon` inchangées) et `bench/RESULTS.md`. `WITH_29K=1` ajoute (e).
+- **Chiffres (test fixe, 1 163 lignes)** : TF.js rejoué 83,4 % ; Laya zéro-shot 13,2 % ; Laya fine-tuné (4 078 exemples) **83,6 %** (82,7 % au passage précédent : le fine-tune GPU varie d'environ 1 point) ; **Laya sur les 27 058 interventions IDF hors test : 84,3 %** (0 fuite vérifiée par identifiant, pas d'équivalent TF.js : demandé à ml-data). ECE : 0,087 (TF.js), 0,023 (d), 0,010 (e).
+- **Hors `AUTRE`** (980 lignes, 13 vrais codes) : TF.js 98,3 %, Laya (d) 98,9 %, (e) 100 %. `AUTRE` (15,7 %) est la seule source d'erreur. Part `route = auto` à ≥ 90 % de précision : **0 % sur le flux complet** pour tous les modèles ; 99,7 à 100 % si `AUTRE` est retiré d'avance (calcul « oracle », pas réalisable en production).
+- **Décisions du bureau** : priorité P1/P2/P3 65,3 % contre 52,5 % en classe majoritaire ; « pièce à commander » = classe majoritaire (pas prévisible).
+- **Point d'inférence** : `POST https://snakoffice--kaoly-laya-predictor-predict.us-east.modal.run` (sert (d), première version, 82,7 %). T4, 0 conteneur au repos, plafond de 2 conteneurs.
+- **Pas fait** : `VegaAgent` (route natif), TF.js réentraîné sur 28 000 lignes et en temporel (côté ml-data).
 
 ## voice-agent
 
@@ -149,15 +163,15 @@
 
 ## web-builder
 
-_16h05 · branche `agent/web-builder` · preview https://kaoly-hack-c4qg5b9hp-snak1.vercel.app_
+_branche `agent/web-builder` · preview https://kaoly-hack-4qz8o9l0e-snak1.vercel.app_
 
 - **Fait (vu marcher sur preview)** :
-  - `/` : choix du rôle en 1 clic, liens vers Console Bureau, AI lab, Call Kelvin (seulement les écrans qui existent).
-  - `/bureau` : file temps réel Paris + Lyon (INSERT/UPDATE/DELETE sans recharger), filtre `est_test = false` partout (`?tests=1` pour les voir, sans contrôle visible), cause possible (stockée ou `/api/predict` en direct), code de panne d'abord + libellé « inferred from customer reports ». ✓ = `accept_proposition` quand Kelvin a proposé un créneau (alternatives = acceptation modifiée), sinon `log_validation` ; « Suggest a technician » (`propose_slot`) → `assign_tech`. Glisser-déposer du planning testé : `assign_tech`, la fiche suit en direct. Erreurs RPC affichées en anglais par code (P0002 / P0001 / 22023).
-  - `/labo` : vrai ré-entraînement dans le navigateur (TensorFlow.js, backend CPU), NeuralNetCanvas sur les vrais `TrainingEvent`, run enregistré (`saveModelRun`) → courbe « accuracy by version » v1 80,1 % · v2 83,4 % · v3 83,4 % (run 1feb4989, depuis le navigateur ; entraînement déterministe, même précision). Compteurs collectés aujourd'hui / total réels (0 / 0). Mode ombre : « Not measurable yet » (seuil : 30 décisions avec avis du modèle par tâche). Carte sait / ne sait pas (chiffres lus dans le dataset). Tableau « Model benchmark » lu depuis `services/laya/bench/results.json` au build.
-  - Lignes de test supprimées après chaque essai.
-- **Pas encore** : `/ceo` ; modifier une intervention (dicter) ; avis du modèle de validation (aucune donnée).
-- **Bloqué** : rien. Libellés internes des composants encore en français (REQUESTS).
+  - `/` : choix du rôle, liens Console Bureau, CEO cockpit, AI lab, Call Kelvin.
+  - `/ceo` : Paris vs Lyon en 4 grandes tuiles par site (marge 48 / 29 %, heure terrain 54 / 69 €, 2,0 / 1,6 interventions par jour, 3 / 15 jours avant facture = CLAIMS 1, 3, 4), Sankey « Where the money goes » en 2 onglets (facturation / coûts, jamais mélangés), Admin hours (réalisé 0 h, potentiel 377 / 305 / 447 h par an), brouillons de facture à part, détails (techniciens hors initiales ambiguës, pannes, clients, journal en direct) et « How this is computed » repliés.
+  - `/bureau` : file temps réel, filtre `est_test` (`?tests=1`), `accept_proposition`, glisser-déposer du planning, files « Quotes to send » (34) et « Invoices to validate » via `log_validation` (envoi d'un devis testé puis remis en état), noms de pannes en anglais, fiche terrain avec vidéo et constat (vérifié sur INT-PAR-261219-0010 avec `?tests=1`).
+  - `/labo` : vrai ré-entraînement dans le navigateur (runs v3 `1feb4989` et v4 `6821f947` enregistrés depuis la preview), compteurs hors tests, mode ombre aligné sur EVALS (100 décisions, 30 par tâche, deux issues), benchmark Laya lu depuis `results.json`.
+- **Pas encore** : modifier une intervention ou le montant d'un devis (« modifie ») ; info-bulles sur les tuiles (KpiTile n'a pas de prop pour ça) ; aucune facture brouillon réelle à valider pour l'instant (la file est vide, le bouton n'a pas pu être essayé).
+- **Bloqué** : rien. Textes internes de `packages/ui` encore en français (ui-redesign).
 
 ## mobile-builder
 

@@ -30,7 +30,7 @@ const { rows: fns } = await db.query(`
          coalesce(p.proallargtypes, p.proargtypes::oid[]) as argtypes, p.pronargdefaults, p.pronargs
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prokind = 'f'
-    and p.proname in ('find_client','create_intervention','propose_slot','assign_tech','log_validation','write_report','add_media','demo_today','distance_km','anonymize_text','propose_and_store','accept_proposition')
+    and p.proname in ('find_client','create_intervention','propose_slot','assign_tech','log_validation','write_report','add_media','demo_today','distance_km','anonymize_text','propose_and_store','accept_proposition','tarif')
   order by p.proname`);
 const typeName = async (oid) => (await db.query('select format_type($1::oid, null) t', [oid])).rows[0].t;
 

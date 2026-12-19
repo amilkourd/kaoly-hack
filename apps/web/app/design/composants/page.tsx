@@ -1,249 +1,251 @@
 "use client";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { mockTrainingEvents } from "@kaoly/ml";
+import { useState } from "react";
 import {
-  AccuracyChart,
   AppShell,
-  AutomationGauge,
-  CameraCaptureButton,
+  BigNumber,
   ContextChips,
-  DatasetCounter,
-  DenseTable,
-  DitherBackdrop,
-  InterventionRow,
+  FrostLogo,
+  GlassPanel,
+  IconCall,
+  IconCheck,
+  IconClock,
+  IconClose,
+  IconCockpit,
+  IconComponents,
+  IconConsole,
+  IconEquipment,
+  IconField,
+  IconGuide,
+  IconHistory,
+  IconJob,
+  IconLab,
+  IconPin,
+  IconSnow,
+  IconThermometer,
+  IconUser,
+  IconWave,
   InterventionTimeline,
   KpiTile,
   MediaCard,
-  MoneyFlow,
-  NeuralNetCanvas,
   OpsMap,
-  PlanningGrid,
-  RoleSwitcher,
-  SiteBadge,
-  StatCounters,
+  Page,
+  PageHeader,
+  Panel,
+  ReadingBadge,
+  SectionHeader,
+  SegmentedControl,
+  StatBar,
   StatusPill,
-  TranscriptView,
-  UploadRow,
   ValidationBar,
-  type PlanningBlock,
 } from "@kaoly/ui";
-import { MockBanner } from "../_components/MockBanner";
-import {
-  FAKE_AUTOMATION,
-  FAKE_BLOCKS,
-  FAKE_CONTEXT,
-  FAKE_DATASET,
-  FAKE_INTERVENTIONS,
-  FAKE_MONEY,
-  FAKE_POINTS,
-  FAKE_ROUTE,
-  FAKE_SLOTS,
-  FAKE_TECHS,
-  FAKE_TECH_TABLE,
-  FAKE_TIMELINE,
-  FAKE_TRANSCRIPT,
-  FAKE_VERSIONS,
-} from "../_fixtures/fake-data";
+import { DesignShell } from "../_components/DesignShell";
+import { RefPair } from "../_components/RefPair";
+import { FAKE_CONTEXT, FAKE_POINTS, FAKE_ROUTE, FAKE_TIMELINE } from "../_fixtures/fake-data";
 
 const MAPBOX = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+const POSTER = "/brand/glacier-1600.webp";
 
-const OUT_CODES = ["FROID-01", "FROID-02", "FROID-03", "FROID-04", "FROID-05", "GLACE-01", "GLACE-02", "ELEC-01", "MECA-01", "MECA-02", "EAU-01", "EAU-02", "CHAUD-01", "AUTRE"];
+const RAIL = [
+  { id: "bureau", label: "Office console", icon: <IconConsole size={22} /> },
+  { id: "ceo", label: "CEO cockpit", icon: <IconCockpit size={22} /> },
+  { id: "labo", label: "AI lab", icon: <IconLab size={22} /> },
+  { id: "terrain", label: "Field camera", icon: <IconField size={22} /> },
+  { id: "call", label: "Call Kelvin", icon: <IconCall size={22} /> },
+];
+const RAIL_FOOT = [
+  { id: "comp", label: "Components", icon: <IconComponents size={22} /> },
+  { id: "guide", label: "Guide", icon: <IconGuide size={22} /> },
+];
 
-function Block({ name, refs, children, wide }: { name: string; refs: string; children: ReactNode; wide?: boolean }) {
-  return (
-    <section className={wide ? "md:col-span-2" : undefined}>
-      <div className="mb-2 flex items-baseline justify-between px-1">
-        <h2 className="font-mono text-sm text-(--k-text)">{name}</h2>
-        <span className="text-[11px] text-(--k-faint)">{refs}</span>
-      </div>
-      {children}
-    </section>
-  );
-}
-
-export default function ComposantsPage() {
-  // Faux événements d'entraînement (mock: true) aux dimensions du vrai réseau 157 → 32 → 16 → 14
-  const events = useMemo(() => mockTrainingEvents(30, [157, 32, 16, 14]).map((e) => ({ ...e, outputNames: OUT_CODES })), []);
-  const [ei, setEi] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  useEffect(() => {
-    if (!playing) return;
-    let raf = 0;
-    let last = 0;
-    const tick = (t: number) => {
-      if (t - last > 220) {
-        last = t;
-        setEi((i) => {
-          if (i + 1 >= events.length) { setPlaying(false); return i; }
-          return i + 1;
-        });
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [playing, events.length]);
-
-  const [sel, setSel] = useState("f1");
-  const [role, setRole] = useState("paris");
-  const [rec, setRec] = useState(false);
-  const [blocks, setBlocks] = useState<PlanningBlock[]>(FAKE_BLOCKS);
-  const [decision, setDecision] = useState<string | null>(null);
+export default function ComponentsVsReferences() {
+  const [rail, setRail] = useState("bureau");
+  const [seg, setSeg] = useState("job");
+  const [last, setLast] = useState<string | null>(null);
 
   return (
-    <AppShell
-      backdrop={<DitherBackdrop />}
-      activeId="composants"
-      items={[
-        { id: "index", label: "Galerie", icon: "◐", href: "/design" },
-        { id: "composants", label: "Composants", icon: "◇", href: "/design/composants" },
-        { id: "bureau", label: "Bureau", icon: "▤", href: "/design/bureau" },
-        { id: "labo", label: "Labo IA", icon: "✺", href: "/design/labo" },
-      ]}
-    >
-      <MockBanner refs="les 7 références d'Amil (design/references/)" />
-      <div className="p-6">
-        <h1 className="text-2xl font-semibold">Composants — concepts</h1>
-        <p className="mt-1 max-w-2xl text-sm text-(--k-muted)">
-          Les composants de <code className="font-mono">packages/ui</code> dans la direction des 7 références : noir profond, cartes très arrondies,
-          gros chiffres, un seul accent teal lumineux, dégradé chaud pour l'argent, verre posé sur image tramée. Tout ce qui est affiché ici est factice.
-        </p>
+    <DesignShell active="composants" refs="R1, R2, R3, R4, R6">
+      <Page>
+        <PageHeader title="Components next to their references" subtitle="Reference on the left, Frost on the right." />
 
-        <div className="mt-6 grid grid-cols-1 gap-8 md:grid-cols-2">
-          <Block name="KpiTile" refs="R3 gros chiffres, R6 compteurs">
-            <div className="grid grid-cols-2 gap-3">
-              <KpiTile label="Délai moyen d'intervention" value="26" unit="h" delta="−5 h" higherIsBetter={false} period="7 j" />
-              <KpiTile label="Marge Lyon (mois)" value="XX" unit="k€" delta="−3 %" period="vs M-1" alert="Sous l'objectif" />
-            </div>
-          </Block>
-
-          <Block name="StatCounters · DatasetCounter" refs="R6">
-            <div className="flex flex-col gap-3">
-              <div className="rounded-(--k-radius-card) border border-(--k-border) bg-(--k-surface) p-5">
-                <StatCounters items={[{ label: "Appels", value: 14 }, { label: "Vidéos", value: 6 }, { label: "Validations", value: 31 }]} />
+        <RefPair name="Shell" zone="R2" src="/design-refs/r2-coque.png" refWidth={300} refBg="#6b7b7b">
+          <div className="overflow-hidden rounded-[26px]">
+            <AppShell
+              className="h-[640px]!"
+              items={RAIL}
+              footerItems={RAIL_FOOT}
+              activeId={rail}
+              onSelect={setRail}
+              homeHref="/design/composants"
+              account={<span className="flex size-[30px] items-center justify-center rounded-full bg-(--k-ivory) text-[11px] font-semibold text-(--k-night)" title="Sample account">AK</span>}
+            >
+              <div className="flex flex-col items-end gap-4 p-8">
+                <div className="flex w-[250px] flex-col gap-4">
+                  <SectionHeader icon={<IconJob size={17} />} title="Request" />
+                  <GlassPanel>
+                    <div className="text-[17px] leading-tight">Chambre froide 6 m³</div>
+                                        <div className="mt-7 text-[14px] text-(--k-muted)">Setpoint</div>
+                    <div className="mt-1 text-[22px] leading-none font-medium tabular-nums">3 °C</div>
+                  </GlassPanel>
+                  <GlassPanel>
+                    <div className="text-[17px] leading-tight">Vitrine réfrigérée</div>
+                    <div className="mt-7 text-[14px] text-(--k-muted)">Reading</div>
+                    <div className="mt-1 text-[22px] leading-none font-medium tabular-nums">8 °C</div>
+                  </GlassPanel>
+                </div>
               </div>
-              <DatasetCounter total={51} items={FAKE_DATASET} tag="factice" />
+            </AppShell>
+          </div>
+        </RefPair>
+
+        <RefPair name="Glass panel" zone="R2" src="/design-refs/r2-carte-verre.png" refWidth={210} refBg="#8fa5a8">
+          <div className="flex flex-wrap items-start gap-5">
+            <div className="flex w-[250px] flex-col gap-3">
+              <SectionHeader icon={<IconEquipment size={17} />} title="Equipment" />
+              <GlassPanel>
+                <div className="text-[17px] leading-tight">Chambre froide 6 m³</div>
+                <div className="mt-2.5 flex items-center gap-2 text-[14px] text-(--k-muted)">
+                  <span className="flex size-6 items-center justify-center rounded-md bg-(--k-text)/[0.07]"><IconSnow size={15} /></span>
+                  <span className="font-mono text-[13px]">R-449A</span>
+                </div>
+                <div className="mt-7 text-[14px] text-(--k-muted)">Setpoint</div>
+                <div className="mt-1 text-[22px] leading-none font-medium tabular-nums">3 °C</div>
+              </GlassPanel>
             </div>
-          </Block>
+            <Panel tone="paper" className="w-[250px]">
+              <div className="text-[17px] leading-tight">Paper</div>
+            </Panel>
+            <Panel tone="night" className="w-[250px]">
+              <div className="text-[17px] leading-tight">Instrument</div>
+            </Panel>
+          </div>
+        </RefPair>
 
-          <Block name="InterventionTimeline" refs="R1 timeline à nœuds lumineux">
-            <InterventionTimeline steps={FAKE_TIMELINE} eta={{ value: "20", unit: "minutes", label: "Arrivée du technicien" }} />
-          </Block>
+        <RefPair name="KpiTile" zone="R3" src="/design-refs/r3-widget.png" refWidth={300} refBg="#3a3a3a">
+          <div className="flex flex-wrap items-start gap-5">
+            <KpiTile tone="night" className="w-[270px]" label="Average arrival" value="26" unit="h" delta="+2 h" higherIsBetter={false} period="7 days" alert="Above target" />
+            <KpiTile className="w-[230px]" label="To validate" value="4" />
+            <KpiTile className="w-[230px]" label="Confidence" value="82" unit="%" />
+            <Panel tone="night" className="w-[230px]">
+              <BigNumber label="Arrival" value="14:40" />
+            </Panel>
+          </div>
+        </RefPair>
 
-          <Block name="OpsMap" refs={`R1 carte éteinte + tracé teal, R3 ETA · ${MAPBOX ? "Mapbox actif" : "sans token"}`}>
-            <OpsMap points={FAKE_POINTS} route={FAKE_ROUTE} mapboxToken={MAPBOX} selectedId={sel} onSelect={setSel} height={260} />
-          </Block>
-
-          <Block name="InterventionRow · StatusPill · SiteBadge" refs="R1, R4" wide>
-            <div className="overflow-hidden rounded-(--k-radius-card) border border-(--k-border) bg-(--k-surface)">
-              {FAKE_INTERVENTIONS.slice(0, 4).map((i) => (
-                <InterventionRow key={i.id} {...i} selected={sel === i.id} onSelect={() => setSel(i.id)} />
-              ))}
-            </div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {(["nouveau", "a_valider", "planifie", "en_cours", "termine", "probleme"] as const).map((s) => <StatusPill key={s} status={s} />)}
-              <SiteBadge site="paris" />
-              <SiteBadge site="lyon" />
-            </div>
-          </Block>
-
-          <Block name="ValidationBar" refs="R6 ✕ / onde / ✓">
-            <div className="rounded-(--k-radius-card) border border-(--k-border) bg-(--k-surface) p-4">
-              <ValidationBar
-                shortcuts
-                model={{ decision: "valider", confidence: 0.82 }}
-                onReject={() => setDecision("Refusée")}
-                onEdit={() => setDecision("Modifier en dictant")}
-                onValidate={() => setDecision("Validée")}
-              />
-              <div className="mt-2 px-2 text-xs text-(--k-muted)">
-                Dernière action : <b className="text-(--k-text)">{decision ?? "aucune"}</b> <span className="text-(--k-faint)">(état local, rien n'est enregistré)</span>
-              </div>
-            </div>
-          </Block>
-
-          <Block name="RoleSwitcher" refs="R4 contrôle segmenté">
-            <div className="flex flex-col gap-2 rounded-(--k-radius-card) border border-(--k-border) bg-(--k-surface) p-5">
-              <RoleSwitcher
-                roles={[{ id: "paris", label: "Bureau Paris" }, { id: "lyon", label: "Bureau Lyon" }, { id: "ceo", label: "CEO" }, { id: "tech", label: "Technicien" }]}
-                value={role}
-                onChange={setRole}
-              />
-              <span className="text-xs text-(--k-muted)">Rôle choisi : {role} — 1 clic, sans mot de passe.</span>
-            </div>
-          </Block>
-
-          <Block name="MediaCard · ContextChips" refs="R4 pastille −8 °C, R6 image tramée">
-            <MediaCard title="Chambre froide 6 m³" subtitle="Boulangerie Exemple (factice) · Paris 11e" chips={FAKE_CONTEXT.slice(0, 4)} badge={{ value: "−8 °C", label: "relevé\nà l'arrivée" }} />
-          </Block>
-
-          <Block name="CameraCaptureButton · VoiceNote · UploadRow" refs="R4, R6, R7">
-            <div className="relative flex flex-col gap-4 overflow-hidden rounded-(--k-radius-card) border border-(--k-border) bg-(--k-surface) p-5">
-              <ContextChips overlay chips={FAKE_CONTEXT.slice(4)} />
-              <CameraCaptureButton recording={rec} onToggle={() => setRec((r) => !r)} />
-              <div className="rounded-(--k-radius-inner) border border-dashed border-(--k-border-strong) p-4 text-center text-xs text-(--k-muted)">
-                Zone de dépôt (R7) — dans l'app, la vidéo filmée s'ajoute ici
-              </div>
-              <UploadRow fileName="intervention-F-0001.mp4" sizeLabel="exemple statique" progress={1} />
-            </div>
-          </Block>
-
-          <Block name="TranscriptView" refs="R1 actions teal intercalées">
-            <div className="max-h-[420px] overflow-auto rounded-(--k-radius-card) border border-(--k-border) bg-(--k-surface) p-4">
-              <TranscriptView items={FAKE_TRANSCRIPT} />
-            </div>
-          </Block>
-
-          <Block name="AutomationGauge" refs="R3">
-            <AutomationGauge tasks={FAKE_AUTOMATION} threshold={0.9} />
-          </Block>
-
-          <Block name="NeuralNetCanvas" refs="R5 rubans, R1 teal · réseau 157 → 32 → 16 → 14 (entrée échantillonnée)" wide>
-            <NeuralNetCanvas event={events[ei]} height={420} />
-            <div className="mt-2 flex items-center gap-3 px-1 text-xs text-(--k-muted)">
-              <button type="button" onClick={() => { setEi(0); setPlaying(true); }} className="rounded-full bg-(--k-surface3) px-3 py-1.5 text-(--k-text) hover:bg-(--k-border-strong)">
-                {playing ? "Lecture…" : "Rejouer les événements factices"}
-              </button>
-              <span>Événements <code className="font-mono">mockTrainingEvents()</code> (mock: true) — aucun réseau n'est entraîné ici.</span>
-            </div>
-          </Block>
-
-          <Block name="AccuracyChart" refs="R3 tracé en dégradé">
-            <AccuracyChart points={events.slice(0, ei + 1).map((e) => ({ x: e.epoch, accuracy: e.valAccuracy ?? e.accuracy }))} threshold={0.9} />
-          </Block>
-
-          <Block name="AccuracyChart (par version)" refs="R3">
-            <AccuracyChart points={FAKE_VERSIONS} xLabel="version du modèle" />
-          </Block>
-
-          <Block name="MoneyFlow (Sankey)" refs="R5 flux chauds — alimenté par les vraies données dans /ceo" wide>
-            <MoneyFlow columns={FAKE_MONEY.columns} links={FAKE_MONEY.links} formatValue={(v) => `${v} (unités factices)`} />
-          </Block>
-
-          <Block name="PlanningGrid" refs="R1, R4 — glisser-déposer" wide>
-            <PlanningGrid
-              technicians={FAKE_TECHS}
-              slots={FAKE_SLOTS}
-              blocks={blocks}
-              onMove={(id, tech, start) => setBlocks((bs) => bs.map((b) => (b.id === id ? { ...b, technicianId: tech, start: Math.min(start, FAKE_SLOTS.length - b.span) } : b)))}
+        <RefPair name="InterventionTimeline + OpsMap" zone="R1" src="/design-refs/r1-carte-trajet.png" refWidth={320} refBg="#383838">
+          <div className="flex flex-wrap items-start gap-5">
+            <InterventionTimeline
+              className="w-[420px] max-w-full"
+              steps={FAKE_TIMELINE}
+              eta={{ value: FAKE_ROUTE.eta.value, unit: FAKE_ROUTE.eta.unit }}
+              aside={<OpsMap variant="bare" focus="route" points={[]} route={FAKE_ROUTE} mapboxToken={MAPBOX} />}
             />
-          </Block>
+            <InterventionTimeline className="w-[330px] max-w-full" steps={FAKE_TIMELINE} />
+          </div>
+        </RefPair>
 
-          <Block name="DenseTable" refs="R3, R7 — tri, filtre, ↑ ↓" wide>
-            <DenseTable
-              rows={FAKE_TECH_TABLE}
-              rowKey={(r) => r.id}
-              columns={[
-                { key: "tech", header: "Technicien", value: (r) => r.tech },
-                { key: "site", header: "Ville", value: (r) => r.site },
-                { key: "n", header: "Interventions", value: (r) => r.interventions, align: "right" },
-                { key: "m", header: "Marge (factice)", value: (r) => r.margin, align: "right", render: (r) => `${r.margin.toLocaleString("fr-FR")} €` },
-                { key: "a", header: "Admin h/sem", value: (r) => r.admin, align: "right" },
-              ]}
+        <RefPair name="OpsMap" zone="R3" src="/design-refs/r3-widget.png" refWidth={300} refBg="#3a3a3a">
+          <div className="flex flex-wrap items-start gap-5">
+            <OpsMap className="w-[380px] max-w-full" sites={["paris"]} focus="route" points={[]} route={FAKE_ROUTE} mapboxToken={MAPBOX} height={400} />
+            <OpsMap className="min-w-[520px] flex-1" points={FAKE_POINTS} route={FAKE_ROUTE} mapboxToken={MAPBOX} selectedId="f1" height={300} />
+          </div>
+        </RefPair>
+
+        <RefPair name="ValidationBar" zone="R6" src="/design-refs/r6-carte.png" refWidth={250} refBg="#000">
+          <div className="flex flex-wrap items-start gap-5">
+            <div className="relative w-[330px] overflow-hidden rounded-[28px] bg-(--k-night)">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={POSTER} alt="" className="absolute inset-0 size-full object-cover object-[left_bottom]" />
+              <div className="absolute inset-0 bg-linear-to-b from-transparent via-(--k-night)/45 to-(--k-night)/85" />
+              <div className="relative flex flex-col px-[22px] pt-[20px] pb-[22px] text-white">
+                <span className="inline-flex h-[32px] w-fit items-center rounded-full bg-(--k-night)/70 px-4 text-[13px] font-medium backdrop-blur-md">Request</span>
+                <div className="mt-[120px] text-[19px] leading-[1.25] font-medium">2 DEC:<br />Chambre froide bloquée à 8 °C</div>
+                <p className="mt-3 border-l-[1.5px] border-white/40 pl-3 text-[14px] leading-snug text-white/60">Possible cause · refrigerant leak</p>
+                <ValidationBar tone="glass" className="mt-5" model={{ decision: "valider", confidence: 0.82 }} onReject={() => setLast("Reject")} onEdit={() => setLast("Edit by voice")} onValidate={() => setLast("Approve")} />
+              </div>
+            </div>
+            <GlassPanel className="w-[330px]">
+              <ValidationBar shortcuts model={{ decision: "valider", confidence: 0.82 }} onReject={() => setLast("Reject")} onEdit={() => setLast("Edit by voice")} onValidate={() => setLast("Approve")} />
+              {last && <p role="status" className="mt-3 text-center">{last}</p>}
+            </GlassPanel>
+          </div>
+        </RefPair>
+
+        <RefPair name="MediaCard + reading badge" zone="R4" src="/design-refs/r4-carte-media.png" refWidth={330} refBg="#0b0e13">
+          <div className="flex flex-wrap items-start gap-5">
+            <MediaCard
+              className="w-[400px] max-w-full"
+              title="Chambre froide 6 m³"
+              subtitle="Paris 11e"
+              poster={POSTER}
+              alt="Brand image used as a stand-in for field media"
+              badge={{ value: "−8°C", label: "Temperature", caption: "Measured on site" }}
+              overlay={<ContextChips overlay chips={[{ kind: "heure", label: "Recorded", value: "16:42" }]} />}
+              chips={FAKE_CONTEXT}
             />
-          </Block>
-        </div>
-      </div>
-    </AppShell>
+            <div className="flex flex-col items-start gap-3">
+              <ReadingBadge value="−8°C" label="Temperature" caption="Measured on site" />
+              <ReadingBadge value="3°C" label="Setpoint" caption="Customer report" />
+              <MediaCard className="w-[300px]" title="No media yet" chips={[]} />
+            </div>
+          </div>
+        </RefPair>
+
+        <RefPair name="StatBar" zone="R4" src="/design-refs/r4-barre-stats.png" refWidth={396} refBg="#e6e6e6" frostBg="paper">
+          <div className="flex w-[440px] max-w-full flex-col gap-3">
+            <StatBar items={[{ icon: <IconJob size={20} />, value: "26", label: "jobs" }, { icon: <IconPin size={20} />, value: "112", label: "km" }, { icon: <IconEquipment size={20} />, value: "8", label: "units" }]} />
+            <StatBar items={[{ icon: <IconHistory size={20} />, value: "2", label: "faults" }, { icon: <IconClock size={20} />, value: "16:42" }, { icon: <IconThermometer size={20} />, value: "6 °C", label: "outside" }]} />
+          </div>
+        </RefPair>
+
+        <RefPair name="SegmentedControl / Tabs / RoleSwitcher" zone="R4" src="/design-refs/r4-segmente.png" refWidth={266} refBg="#e6e6e6" frostBg="paper">
+          <div className="flex flex-col items-start gap-4">
+            <SegmentedControl aria-label="Sample view" iconOnly value={seg} onChange={setSeg} items={[{ id: "job", label: "Job", icon: <IconJob size={20} /> }, { id: "equipment", label: "Equipment", icon: <IconEquipment size={20} /> }, { id: "history", label: "History", icon: <IconHistory size={20} /> }]} />
+            <SegmentedControl aria-label="Sample role" value={seg} onChange={setSeg} items={[{ id: "job", label: "Paris office" }, { id: "equipment", label: "Lyon office" }, { id: "history", label: "CEO" }]} />
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusPill status="nouveau" /> <StatusPill status="a_valider" /> <StatusPill status="planifie" /> <StatusPill status="en_cours" /> <StatusPill status="termine" /> <StatusPill status="probleme" />
+            </div>
+          </div>
+        </RefPair>
+
+        <section className="flex flex-col gap-4">
+          <h2 className="font-display text-[24px] font-medium tracking-[-0.01em]">Logo and icons</h2>
+          <div className="flex flex-wrap items-stretch gap-4">
+            <div className="flex flex-col gap-2">
+              <div className="text-[15px] text-(--k-muted)">Reference</div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/design-refs/logo-reference.png" alt="Logo zone of the brand image" className="block h-[120px] w-auto rounded-[20px]" />
+            </div>
+            <div className="flex flex-col gap-2">
+              <div className="text-[15px] text-(--k-muted)">Frost</div>
+              <div className="flex h-[120px] items-center rounded-[20px] bg-[#84a1a7] px-8 text-white"><FrostLogo size={72} /></div>
+            </div>
+            <div className="flex flex-col gap-2">
+              <div className="text-[15px] text-(--k-muted)">Ink</div>
+              <GlassPanel className="flex h-[120px] items-center gap-6"><FrostLogo size={40} /><FrostLogo variant="symbol" size={40} /></GlassPanel>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-start gap-4">
+            <figure className="flex flex-col gap-2">
+              <div className="text-[15px] text-(--k-muted)">Reference</div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/design-refs/r2-rail-haut.png" alt="Reference crop: R2 rail icons" className="block h-[300px] w-auto rounded-[14px]" />
+            </figure>
+            <div className="flex flex-col gap-2">
+              <div className="text-[15px] text-(--k-muted)">Frost — Hugeicons</div>
+              <div className="flex flex-wrap gap-2 rounded-[20px] bg-black p-4 text-white" style={{ maxWidth: 420 }}>
+                {[IconConsole, IconCockpit, IconLab, IconField, IconCall, IconComponents, IconGuide, IconClose, IconWave, IconCheck, IconUser, IconJob, IconEquipment, IconHistory, IconClock, IconPin, IconThermometer, IconSnow].map((I, i) => (
+                  <span key={i} className="flex size-[42px] items-center justify-center rounded-full"><I size={22} /></span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-2">
+          <h2 className="font-display text-[24px] font-medium tracking-[-0.01em]">Step 2</h2>
+          <p className="max-w-2xl text-[16px] text-(--k-muted)">Not rebuilt from a reference yet: transcript, upload, counters, network, money flow, charts, table, planning, camera and voice buttons.</p>
+        </section>
+      </Page>
+    </DesignShell>
   );
 }

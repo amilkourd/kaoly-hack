@@ -68,6 +68,23 @@ Dernière exécution : 19/12 vers 14h35.
   - 86,7 % des prédictions ont une confiance d'au moins 0,8.
 - La précision sur Lyon **n'est pas mesurable** tant que l'app terrain n'a pas enregistré de vraies pannes à Lyon.
 
+### Exemples collectés dans l'app (`dataset_items`)
+
+- Exclusions :
+  - les lignes de test des agents de build (`est_test`) ;
+  - les lignes sans code panne.
+- Lignes **avec symptôme** : ajoutées au jeu d'entraînement du modèle symptôme → panne. Le jeu de test ne change jamais.
+- Lignes **sans symptôme** : ce sont les dépannages et préventives planifiés, qui n'ont pas de symptôme dans le cas. Elles sont comptées (`contextOnly`) mais jamais utilisées pour entraîner, et aucun texte n'est fabriqué.
+- 19/12 vers 16h20 : 2 lignes en base, toutes deux de test. **Vraies lignes collectées : 0.**
+
 ### Pas encore mesuré
 
-- Modèle de validation (mode ombre) : accord avec le bureau __ % sur __ décisions.
+- **Modèle de validation (mode ombre) : Not measurable yet.**
+  - 19/12 vers 16h20, la table `validations` contient **0 ligne réelle** (et 0 ligne de test).
+  - Aucun modèle n'est entraîné et aucun taux d'accord n'est affiché.
+  - **Seuil pour mesurer** :
+    - au moins 100 vraies décisions du bureau (`est_test = false`) ;
+    - au moins 30 décisions par type de tâche mesuré ;
+    - et les deux issues présentes (validé et modifié/rejeté).
+  - Le modèle sera entraîné sur 80 % des décisions, par ordre chronologique. L'accord sera mesuré sur les 20 % les plus récentes, comparé à la règle « toujours valider ».
+  - En dessous du seuil, le Labo affiche « Not measurable yet ».
