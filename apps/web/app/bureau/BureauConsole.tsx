@@ -84,7 +84,9 @@ export function BureauConsole() {
   };
 
   const { day, incoming, planned, techs, loading, loadError, rt, liveIds } = useQueue();
-  const predictionFor = usePredictions(incoming);
+  const [extraForPred, setExtraForPred] = useState<QueueItem[]>([]);
+  const predItems = useMemo(() => [...incoming, ...extraForPred], [incoming, extraForPred]);
+  const predictionFor = usePredictions(predItems);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // ?intervention=… (a Brain source): open that record even if it is not in today's queue.
@@ -94,7 +96,7 @@ export function BureauConsole() {
     if (!wanted) return;
     let off = false;
     setSelectedId(wanted);
-    fetchOne(wanted).then((row) => { if (!off) setExtra(row); }).catch(() => { if (!off) setExtra(null); });
+    fetchOne(wanted).then((row) => { if (!off) { setExtra(row); setExtraForPred(row ? [row] : []); } }).catch(() => { if (!off) setExtra(null); });
     return () => { off = true; };
   }, [wanted]);
   const all = useMemo(() => {
@@ -138,7 +140,7 @@ export function BureauConsole() {
         equipementId={cur?.equipement_id}
         clientId={cur?.client_id}
         contextLabel={cur ? clientLabel(cur) : null}
-        suggestions={cur?.equipement_id ? ["Dernière intervention sur ce groupe froid ?", "Quelles pannes reviennent chez ce client ?"] : ["Quelles pannes reviennent le plus cette semaine ?"]}
+        suggestions={cur?.equipement_id ? [/froid|groupe|chambre|vitrine|armoire/i.test(cur.equipements?.type ?? "") ? "Dernière intervention sur ce groupe froid ?" : "Dernière intervention sur cette machine ?", "Quelles pannes reviennent chez ce client ?"] : ["Quelles pannes reviennent le plus cette semaine ?"]}
       />
 
       {loadError && <p role="alert">Could not load the queue: {loadError}</p>}
@@ -386,8 +388,8 @@ function DetailPanel({ item: i, role, prediction, realtimeLost, detail, error }:
           </div>
         )}
         <div>
-          <dt>{rep ? `Confirmed on site · ${rep.code_panne ? faultName(rep.code_panne) : "report filed"}` : "Confirmed on site"}</dt>
-          <dd>{rep ? [rep.panne_constatee, hhmm(rep.created_at)].filter(Boolean).join(" · ") : "No technician report yet."}</dd>
+          <dt>{rep ? `Confirmed on site · ${rep.code_panne ? faultName(rep.code_panne) : "report filed"}` : i.code_panne ? `Confirmed on site · ${faultName(i.code_panne)}` : "Confirmed on site"}</dt>
+          <dd>{rep ? [rep.panne_constatee, hhmm(rep.created_at)].filter(Boolean).join(" · ") : i.compte_rendu ?? (i.code_panne ? "From the case files." : "No technician report yet.")}</dd>
         </div>
         {i.notes_dispatch && (
           <div>
