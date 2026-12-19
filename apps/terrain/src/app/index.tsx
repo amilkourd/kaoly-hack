@@ -832,7 +832,7 @@ const st = StyleSheet.create({
   thumbTime: { fontFamily: F.mono, fontSize: 13, color: C.ink },
   thumbType: { fontSize: 10, color: C.inkSoft, marginTop: 3 },
   thumbTest: { position: 'absolute', bottom: 4, fontFamily: F.mono, fontSize: 8, color: C.alert },
-  thumbDone: { position: 'absolute', top: 5, right: 5, width: 16, height: 16, borderRadius: 8, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
+  thumbDone: { position: 'absolute', top: -5, right: -5, width: 16, height: 16, borderRadius: 8, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
   panel: { backgroundColor: C.panel, borderRadius: R.panel, padding: 6, paddingBottom: 18, marginBottom: 12 },
   media: { borderRadius: R.media, overflow: 'hidden', backgroundColor: C.viewfinder },
   viewfinderEmpty: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: C.viewfinder },
