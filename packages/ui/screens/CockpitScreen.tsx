@@ -15,6 +15,7 @@ import { IconArrowRight, IconClose, IconCockpit, IconMoney } from "../icons";
 import { AskAnswer, AskField, AskSuggestions, type AskSource, type AskStatus } from "../components/AskBar";
 import { MoneyFlow, type MoneyFlowLink, type MoneyFlowTone } from "../components/MoneyFlow";
 import { cx } from "../components/cx";
+import { useBoxSize } from "../components/mapGeo";
 import { EmptyState } from "./ScreenShell";
 
 export type CockpitMetric = {
@@ -110,6 +111,7 @@ function SiteCard({ s, onOpen }: { s: CockpitSite; onOpen?: (id: string) => void
 
 export function CockpitScreen({ sites, onOpenSite, flow, flowTitle = "Where the money goes", highlight, ask, children, className }: CockpitScreenProps) {
   const asking = !!ask && ask.status !== "idle";
+  const [flowRef, flowBox] = useBoxSize<HTMLDivElement>(8);
   return (
     <div className={cx("flex min-h-full flex-col gap-4 p-5 pl-0", className)}>
       {ask && (
@@ -124,32 +126,36 @@ export function CockpitScreen({ sites, onOpenSite, flow, flowTitle = "Where the 
           {ask!.onClose && <button type="button" aria-label="Close" onClick={ask!.onClose} className={ROUND}><IconClose size={20} /></button>}
         </section>
       )}
-      {sites.length > 0 && (
-        <div className={cx("grid gap-4", sites.length > 1 && "md:grid-cols-2")}>
-          {sites.map((s) => <SiteCard key={s.id} s={s} onOpen={onOpenSite} />)}
-        </div>
-      )}
-      <div className={cx("grid flex-1 gap-4", highlight && "lg:grid-cols-[minmax(0,3fr)_minmax(250px,1fr)]")}>
-        <section aria-label={flowTitle} className={cx(CARD, "flex flex-col")}>
-          <h2 className="font-display text-[26px]! leading-none font-bold tracking-[-0.015em]">{flowTitle}</h2>
-          {flow && flow.links.length > 0 ? (
-            <div className="flex flex-1 flex-col justify-center pt-7">
-              <MoneyFlow bare columns={flow.columns} links={flow.links} formatValue={flow.formatValue} alerts={flow.alerts} tones={flow.tones} height={Math.max(190, Math.max(...flow.columns.map((c) => c.length)) * 62)} />
-            </div>
-          ) : (
-            <EmptyState icon={<IconMoney size={28} />} label="No flow yet" tone="peach" />
-          )}
-        </section>
-        {highlight && (
-          <section aria-label={highlight.title} title={highlight.hint} className={cx(CARD, "flex flex-col")}>
-            <h2 className="font-display text-[26px]! leading-none font-bold tracking-[-0.015em]">{highlight.title}</h2>
-            <div className={cx(BIG, "mt-10")}>
-              {highlight.value ?? "–"}
-              {highlight.unit && highlight.value != null && <span className="ml-[0.18em]">{highlight.unit}</span>}
-            </div>
-            {highlight.caption && <div className="mt-4 text-[19px] leading-tight text-(--k-faint)">{highlight.caption}</div>}
-          </section>
+      <div className="grid min-h-[600px] flex-1 grid-rows-2 gap-4">
+        {sites.length > 0 && (
+          <div className={cx("grid gap-4", sites.length > 1 && "md:grid-cols-2")}>
+            {sites.map((s) => <SiteCard key={s.id} s={s} onOpen={onOpenSite} />)}
+          </div>
         )}
+        <div className={cx("grid min-h-0 gap-4", highlight && "lg:grid-cols-[minmax(0,3fr)_minmax(250px,1fr)]")}>
+          <section aria-label={flowTitle} className={cx(CARD, "flex min-h-0 flex-col")}>
+            <h2 className="font-display text-[26px]! leading-none font-bold tracking-[-0.015em]">{flowTitle}</h2>
+            <div ref={flowRef} className="mt-6 min-h-0 flex-1">
+              {flow && flow.links.length > 0 ? (
+                flowBox && <MoneyFlow bare columns={flow.columns} links={flow.links} formatValue={flow.formatValue} alerts={flow.alerts} tones={flow.tones} height={Math.max(160, flowBox.h - 8)} />
+              ) : (
+                <EmptyState icon={<IconMoney size={28} />} label="No flow yet" tone="peach" />
+              )}
+            </div>
+          </section>
+          {highlight && (
+            <section aria-label={highlight.title} title={highlight.hint} className="flex min-w-0 flex-col rounded-[32px] bg-(--k-peach) p-8 text-(--k-text)">
+              <h2 className="font-display text-[26px]! leading-none font-bold tracking-[-0.015em]">{highlight.title}</h2>
+              <div className="flex flex-1 flex-col justify-center">
+                <div className="font-display text-[80px] leading-[0.95] font-bold tracking-[-0.035em] tabular-nums">
+                  {highlight.value ?? "–"}
+                  {highlight.unit && highlight.value != null && <span className="ml-[0.18em]">{highlight.unit}</span>}
+                </div>
+                {highlight.caption && <div className="mt-4 text-[19px] leading-tight text-(--k-muted)">{highlight.caption}</div>}
+              </div>
+            </section>
+          )}
+        </div>
       </div>
       {children}
     </div>
