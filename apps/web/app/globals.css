@@ -37,7 +37,8 @@
     line-height: 1.45;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    background: var(--k-backdrop) fixed, var(--k-bg);
+    background: var(--k-backdrop), var(--k-bg);
+    background-attachment: fixed;
   }
 
   /* Balisage nu des pages (elles n'écrivent aucun style visuel) : titres, textes, listes de définitions. */
@@ -90,8 +91,11 @@
 /* R9 : la transparence des éléments. Toute surface en verre (--k-glass, --k-frame) floute ce qui est derrière. */
 [class*="bg-(--k-glass)"],
 [class*="bg-(--k-glass-strong)"],
-[class*="bg-(--k-frame)"],
 [class*="bg-(--k-peach)"] {
-  -webkit-backdrop-filter: blur(24px) saturate(140%);
-  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  backdrop-filter: blur(28px) saturate(140%);
+}
+[class*="bg-(--k-frame)"] {
+  -webkit-backdrop-filter: blur(8px) saturate(120%);
+  backdrop-filter: blur(8px) saturate(120%);
 }
