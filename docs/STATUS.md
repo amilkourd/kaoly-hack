@@ -2,19 +2,21 @@
 
 ## Vue d'ensemble (orchestrateur)
 
-- Heure : 14h15
-- Phase : P1 (design + backend + data) — contrainte annoncée par Amil à 13h53 : « on a une heure »
-- Portes : P0 ☑ (14h06) · BACKEND ☐ · DESIGN ☐ · validation Amil ☐ · PARCOURS ☐ · Gel ☐
-- En ligne : https://kaoly-hack.vercel.app (public, page vide) · repo https://github.com/amilkourd/kaoly-hack · Supabase `kaoly-hack` (ref `pqyybhhtsnodylnabfqv`, Paris)
-- Agents lancés à 14h07 (Opus, worktree) : `ui-designer`, `backend`, `ml-data`
-- Déploiement : Vercel n'est pas branché sur GitHub (pas de connexion GitHub sur l'équipe Vercel) → production déployée par l'orchestrateur en CLI, previews par les agents en CLI
-- Fusionné et en production (14h13) : `agent/ml-data` — `/api/predict` vu répondre sur https://kaoly-hack.vercel.app (modèle entraîné sur 4 078 interventions réelles IDF, 83,4 % sur 1 163 exemples de test ; Lyon sans code de panne)
-- Design : les 7 références d'Amil sont dans `design/references/` ; `ui-designer` rend d'abord les concepts de composants, puis les idées UI/UX par écran
+- Heure : 14h47
+- Phase : P1 → P2 — contrainte annoncée par Amil à 13h53 : « on a une heure »
+- Portes : P0 ☑ (14h06) · BACKEND ☑ (14h20) · DESIGN ◐ (concepts de composants + idées UI/UX par écran rendus ; Amil travaille en direct avec `ui-designer` : thème clair, nom, logo, typo à venir) · validation Amil ☐ · PARCOURS ☐ · Gel ☐
+- En ligne : https://kaoly-hack.vercel.app (public) · repo https://github.com/amilkourd/kaoly-hack · Supabase `kaoly-hack` (ref `pqyybhhtsnodylnabfqv`, Paris)
+- Fusionné et en production : `agent/ml-data` (×3) et `agent/backend` — vus en production : `/api/predict` (sert le dernier run enregistré), `/api/predict/runs` (2 runs réels : 80,1 % puis 83,4 %), `/api/predict/dataset` ; 30 tests verts
+- Correction : le réseau de diagnostic est 157→32→16→14 (et non 278→…)
+- Agents en cours : `ui-designer` (avec Amil), `backend` (vues cockpit + CLAIMS), `voice-agent` (identifiants LiveKit reçus à 14h36), `ml-laya` (Laya multilingue entraîné sur Modal, jeton validé à 14h37)
+- Interruption : un Stop sur le thread principal vers 14h30 a arrêté les 4 agents ; tous relancés à 14h32
+- Identifiants en place (`.env.local` + Vercel) : Supabase, Mapbox, Vonage, LiveKit (projet dédié `kaoly`, pas `warren`). Modal : profil `snakoffice`
+- Vonage : numéro US +1 201 875 1724 libre → celui de l'agent. Numéro GB déjà lié à une autre application → on n'y touche pas
+- Déploiement : Vercel n'est pas branché sur GitHub → production déployée par l'orchestrateur en CLI, previews par les agents en CLI
 - Blocages : aucun
-- Mapbox : token reçu, dans Vercel et `.env.local`
-- Manque côté Amil : identifiants LiveKit pour ce projet (la CLI `lk` pointe sur le projet `warren`) · numéro / Sandbox Vonage · nom du produit · thème du cofounder
-- Décisions qui attendent Amil : lancer `web-builder` dès la porte BACKEND sans attendre la validation des maquettes (recommandé vu le temps) ?
-- Prochaine action : fusionner `agent/backend` à la porte BACKEND, puis lancer `voice-agent`
+- Marque (14h45, `design/BRANDING.md`) : produit **Frost**, assistant **Kelvin**, fond glacier, Bricolage Grotesque, thème clair → `ui-designer` refait tout, logo SVG et icônes compris
+- Manque côté Amil : validation du design (signal pour lancer `web-builder` et `mobile-builder`)
+- Prochaine action : fusionner `voice-agent` dès que /call marche ; lancer les builders à la validation du design
 
 ## Réel / Pas encore
 
@@ -58,7 +60,7 @@
 
 - **Fait (14h10)** : contrat `packages/ml/types.ts` publié (`TrainingEvent`, `ModelRun`, `Dataset`, `DatasetItem`, `Prediction`, signatures `train` / `predict` / `anonymize` / `buildDataset`) + `mockTrainingEvents()` dans `packages/ml/mock.ts` — **FACTICE**, chaque événement porte `mock: true`, réservé à `/design` et aux tests, à étiqueter « données factices » à l'écran. Import : `import { mockTrainingEvents, type TrainingEvent } from "@kaoly/ml"`.
 - **Dataset : RÉEL (`demo: false`)** (14h12). `data/interventions/interventions_idf.csv` contient le symptôme déclaré (`symptome_client`) ET la panne constatée (`code_panne`, 14 classes : FROID-01..05, GLACE-01/02, ELEC-01, MECA-01/02, EAU-01/02, CHAUD-01, AUTRE) sur 29 120 interventions. Joint à `parc_equipements.csv` (type, âge) + historique de l'équipement + saison. Lyon : seulement « Panne signalée » + observations libres, pas de code panne → exclu du jeu étiqueté. Échantillon déterministe (hash de l'id) : 4 078 train / 1 163 test fixe → `packages/ml/data/dataset.json`. Aucun dictionnaire des codes panne dans `data/` : on affiche les codes bruts.
-- **Fait (14h20) — train()** (`@kaoly/ml/train`) : TF.js, entrée 278 (sac de mots 256 + type équipement + âge + historique + saison) → 32 → 16 → 14. Un `TrainingEvent` par époque avec vraies activations (exemple témoin = 1er item du test) et vrais poids (16 entrées visibles, `inputNames` / `outputNames`). Déterministe : 2 entraînements → poids identiques. **Précision réelle sur le jeu de test fixe : 83,4 %** (classe majoritaire : 15,7 %), 20 époques, 4 s en Node. Plafond ≈ 86 % : ~14 % des symptômes identiques finissent en AUTRE dans les données.
+- **Fait (14h20) — train()** (`@kaoly/ml/train`) : TF.js, entrée **157** → 32 → 16 → 14. L'entrée compte 157 valeurs : sac de mots de 138 mots (mots vus au moins 3 fois, plafond 256), 13 types d'équipement, l'âge, l'historique et 4 saisons. *Corrigé à 14h35 : « 278 » était une erreur de ma part.* Un `TrainingEvent` par époque avec vraies activations (exemple témoin = 1er item du test) et vrais poids (16 entrées visibles, `inputNames` / `outputNames`). Déterministe : 2 entraînements → poids identiques. **Précision réelle sur le jeu de test fixe : 83,4 %** (classe majoritaire : 15,7 %), 20 époques, 4 s en Node. Plafond ≈ 86 % : ~14 % des symptômes identiques finissent en AUTRE dans les données.
 - **Fait (14h22) — /api/predict** vu marcher sur la preview https://kaoly-hack-f8xg8ti3s-snak1.vercel.app/api/predict : `GET` → infos du modèle (précision, labels) ; `POST {symptom, equipmentType?, equipmentAgeYears?, priorHistory?, season?}` → `{label, confidence, top, modelRunId}`. Anonymise l'entrée avant prédiction. Modèle embarqué (`packages/ml/model/model.json`, 51 Ko), passe avant JS pur = même précision que TF.js (vérifié 83,4 % = 83,4 %).
 - **Fait (14h25) — `docs/AGENTS.md`** : 3 schémas Mermaid, avec ce qui existe en trait plein et ce qui est prévu en pointillés, plus les agents runtime. Aucun prompt. Les 3 schémas passent `@mermaid-js/mermaid-cli`.
 - **Fait (14h32) — anonymize()** : 0 fuite sur 20 textes pièges (`packages/ml/anonymize.test.ts`, 22 tests sur 22). La v1 en laissait passer 2, corrigées. Aucun faux positif sur les 5 241 symptômes du dataset.
@@ -66,9 +68,16 @@
 - **Lyon : modèle entraîné sur l'IDF, appliqué à Lyon en prédiction seulement.**
   - Lyon n'a pas de code panne, et les observations libres ne permettent pas d'en déduire un : en IDF, un même compte-rendu ne donne le même code que dans 48 % des cas. Aucune étiquette inventée.
   - Sur 7 965 dépannages Lyon : 98,1 % du vocabulaire est connu du modèle (même chiffre en IDF) et la confiance médiane est de 0,931 (0,937 en IDF). La précision sur Lyon n'est pas mesurable tant que l'app terrain n'a pas remonté de vraies pannes à Lyon.
+- **Fait (14h38) — runs enregistrés** : `POST /api/predict/runs` prend le modèle exporté par `trainFull()`, le valide, **recalcule la précision côté serveur sur le jeu de test fixe**, puis range les poids dans Storage `models/diagnostic/<id>.json` et écrit une ligne `model_runs`.
+  - Deux vrais runs enregistrés via la preview : v1 (2 148 interventions 2024-2025) **80,1 %** → v2 (4 078) **83,4 %**.
+  - `/api/predict` sert le dernier run Supabase avec une précision d'au moins 60 %, avec repli sur le modèle embarqué. Vu : `source: "supabase"`.
+  - Un modèle mal formé est rejeté.
+  - Helpers pour le Labo : `fetchLaboDataset()`, `saveModelRun()` et `fetchRuns()` dans `@kaoly/ml/client`.
+- **Fait (14h38) — dataset du Labo** : `GET /api/predict/dataset` = échantillon fixe réel + les `dataset_items` (diagnostic) écrits par `write_report`.
+  - Les exemples collectés sont anonymisés et ajoutés au train ; le jeu de test reste fixe.
+  - Compteurs réels `collected.total` et `collected.today` (jour de Paris). **Aujourd'hui : 0**, parce qu'aucun rapport n'a encore été écrit dans l'app (`rapports` = 0).
+  - Conversion des lignes testée (Vitest).
 - **Pas encore** :
-  - sauvegarde dans Storage `models/` et `model_runs` (attend le schéma backend) ;
-  - `dataset_items` alimenté par les nouvelles pannes ;
   - modèle de validation en mode ombre.
 
 ## voice-agent
