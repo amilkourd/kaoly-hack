@@ -2,10 +2,10 @@
 import { useState } from "react";
 import {
   AppShell,
-  BigNumber,
-  ContextChips,
+  AskBar,
+  DiagnosisStages,
+  FileCard,
   FrostLogo,
-  GlassPanel,
   IconCall,
   IconCheck,
   IconClock,
@@ -17,233 +17,181 @@ import {
   IconField,
   IconGuide,
   IconHistory,
+  IconInvoice,
   IconJob,
   IconLab,
   IconPin,
-  IconSnow,
   IconThermometer,
   IconUser,
+  IconVideo,
   IconWave,
+  InterventionRow,
   InterventionTimeline,
   KpiTile,
   MediaCard,
+  MoneyFlow,
   OpsMap,
   Page,
   PageHeader,
   Panel,
   ReadingBadge,
-  SectionHeader,
+  RouteCard,
+  RowList,
   SegmentedControl,
   StatBar,
   StatusPill,
   ValidationBar,
+  type AskStatus,
 } from "@kaoly/ui";
 import { DesignShell } from "../_components/DesignShell";
+import { MockBanner } from "../_components/MockBanner";
 import { RefPair } from "../_components/RefPair";
-import { FAKE_CONTEXT, FAKE_POINTS, FAKE_ROUTE, FAKE_TIMELINE } from "../_fixtures/fake-data";
+import { FAKE_ASK, fakeAsk, FAKE_INTERVENTIONS, FAKE_MONEY, FAKE_ON_THE_WAY, FAKE_POINTS, FAKE_ROUTE, FAKE_STAGES, FAKE_TIMELINE } from "../_fixtures/fake-data";
 
 const MAPBOX = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
-const POSTER = "/brand/glacier-1600.webp";
+const R8_BG = "#eef1f4";
 
 const RAIL = [
   { id: "bureau", label: "Office console", icon: <IconConsole size={22} /> },
-  { id: "ceo", label: "CEO cockpit", icon: <IconCockpit size={22} /> },
-  { id: "labo", label: "AI lab", icon: <IconLab size={22} /> },
+  { id: "ceo", label: "Cockpit", icon: <IconCockpit size={22} /> },
+  { id: "labo", label: "Brain", icon: <IconLab size={22} /> },
   { id: "terrain", label: "Field camera", icon: <IconField size={22} /> },
   { id: "call", label: "Call Kelvin", icon: <IconCall size={22} /> },
 ];
-const RAIL_FOOT = [
-  { id: "comp", label: "Components", icon: <IconComponents size={22} /> },
-  { id: "guide", label: "Guide", icon: <IconGuide size={22} /> },
-];
+const RAIL_FOOT = [{ id: "comp", label: "Components", icon: <IconComponents size={22} /> }];
 
 export default function ComponentsVsReferences() {
   const [rail, setRail] = useState("bureau");
   const [seg, setSeg] = useState("job");
+  const [open, setOpen] = useState("f1");
   const [last, setLast] = useState<string | null>(null);
+  const [question, setQuestion] = useState("");
+  const [status, setStatus] = useState<AskStatus>("idle");
+  const [asked, setAsked] = useState("");
+  const [f1, f2, f3] = FAKE_INTERVENTIONS;
 
   return (
-    <DesignShell active="composants" refs="R1, R2, R3, R4, R6">
+    <DesignShell active="composants" banner={false}>
       <Page>
-        <PageHeader title="Components next to their references" subtitle="Reference on the left, Frost on the right." />
+        <PageHeader title="Components next to their references" actions={<MockBanner />} />
 
-        <RefPair name="Shell" zone="R2" src="/design-refs/r2-coque.png" refWidth={300} refBg="#6b7b7b">
-          <div className="overflow-hidden rounded-[26px]">
-            <AppShell
-              className="h-[640px]!"
-              items={RAIL}
-              footerItems={RAIL_FOOT}
-              activeId={rail}
-              onSelect={setRail}
-              homeHref="/design/composants"
-              account={<span className="flex size-[30px] items-center justify-center rounded-full bg-(--k-ivory) text-[11px] font-semibold text-(--k-night)" title="Sample account">AK</span>}
-            >
-              <div className="flex flex-col items-end gap-4 p-8">
-                <div className="flex w-[250px] flex-col gap-4">
-                  <SectionHeader icon={<IconJob size={17} />} title="Request" />
-                  <GlassPanel>
-                    <div className="text-[17px] leading-tight">Chambre froide 6 m³</div>
-                                        <div className="mt-7 text-[14px] text-(--k-muted)">Setpoint</div>
-                    <div className="mt-1 text-[22px] leading-none font-medium tabular-nums">3 °C</div>
-                  </GlassPanel>
-                  <GlassPanel>
-                    <div className="text-[17px] leading-tight">Vitrine réfrigérée</div>
-                    <div className="mt-7 text-[14px] text-(--k-muted)">Reading</div>
-                    <div className="mt-1 text-[22px] leading-none font-medium tabular-nums">8 °C</div>
-                  </GlassPanel>
-                </div>
+        <RefPair name="Shell" zone="R8" src="/design-refs/r8-coque.png" refWidth={420} refBg={R8_BG}>
+          <div className="overflow-hidden rounded-[44px]">
+            <AppShell className="h-[620px]!" items={RAIL} footerItems={RAIL_FOOT} activeId={rail} onSelect={setRail} homeHref="/design/composants">
+              <div className="w-[380px] py-6">
+                <RowList>
+                  <InterventionRow {...f1} selected onSelect={() => setOpen("f1")} />
+                  <InterventionRow {...f3} onSelect={() => setOpen("f3")} />
+                </RowList>
               </div>
             </AppShell>
           </div>
         </RefPair>
 
-        <RefPair name="Glass panel" zone="R2" src="/design-refs/r2-carte-verre.png" refWidth={210} refBg="#8fa5a8">
-          <div className="flex flex-wrap items-start gap-5">
-            <div className="flex w-[250px] flex-col gap-3">
-              <SectionHeader icon={<IconEquipment size={17} />} title="Equipment" />
-              <GlassPanel>
-                <div className="text-[17px] leading-tight">Chambre froide 6 m³</div>
-                <div className="mt-2.5 flex items-center gap-2 text-[14px] text-(--k-muted)">
-                  <span className="flex size-6 items-center justify-center rounded-md bg-(--k-text)/[0.07]"><IconSnow size={15} /></span>
-                  <span className="font-mono text-[13px]">R-449A</span>
-                </div>
-                <div className="mt-7 text-[14px] text-(--k-muted)">Setpoint</div>
-                <div className="mt-1 text-[22px] leading-none font-medium tabular-nums">3 °C</div>
-              </GlassPanel>
-            </div>
-            <Panel tone="paper" className="w-[250px]">
-              <div className="text-[17px] leading-tight">Paper</div>
-            </Panel>
-            <Panel tone="night" className="w-[250px]">
-              <div className="text-[17px] leading-tight">Instrument</div>
-            </Panel>
-          </div>
+        <RefPair name="Request card" zone="R8" src="/design-refs/r8-cartes.png" refWidth={380} refBg={R8_BG}>
+          <RowList className="w-[400px] max-w-full">
+            <InterventionRow {...f1} selected={open === "f1"} onSelect={() => setOpen("f1")} />
+            <InterventionRow {...f3} selected={open === "f3"} onSelect={() => setOpen("f3")} progress={3 / 5} />
+          </RowList>
         </RefPair>
 
-        <RefPair name="KpiTile" zone="R3" src="/design-refs/r3-widget.png" refWidth={300} refBg="#3a3a3a">
-          <div className="flex flex-wrap items-start gap-5">
-            <KpiTile tone="night" className="w-[270px]" label="Average arrival" value="26" unit="h" delta="+2 h" higherIsBetter={false} period="7 days" alert="Above target" />
-            <KpiTile className="w-[230px]" label="To validate" value="4" />
-            <KpiTile className="w-[230px]" label="Confidence" value="82" unit="%" />
-            <Panel tone="night" className="w-[230px]">
-              <BigNumber label="Arrival" value="14:40" />
-            </Panel>
-          </div>
+        <RefPair name="Route card" zone="R8" src="/design-refs/r8-mini-carte.png" refWidth={380} refBg={R8_BG}>
+          <RowList className="w-[400px] max-w-full">
+            <InterventionRow {...f2} selected={open === "f2"} onSelect={() => setOpen("f2")} footer={<RouteCard {...FAKE_ON_THE_WAY} onRoute={() => setOpen("f2")} />} />
+          </RowList>
+        </RefPair>
+
+        <RefPair name="Ask the Brain" zone="R8" src="/design-refs/r8-recherche.png" refWidth={380} refBg={R8_BG}>
+          <AskBar
+            className="max-w-[820px]"
+            value={question}
+            onChange={(v) => { setQuestion(v); if (!v) setStatus("idle"); }}
+            onSubmit={(q) => { setAsked(q); setStatus(fakeAsk(q) ? "answered" : "unknown"); }}
+            status={status}
+            answer={fakeAsk(asked)?.answer}
+            sources={fakeAsk(asked)?.sources}
+            suggestions={FAKE_ASK.suggestions}
+            coverage={FAKE_ASK.coverage}
+          />
+        </RefPair>
+
+        <RefPair name="Detail panel" zone="R8" src="/design-refs/r8-fiche.png" refWidth={300} refBg={R8_BG}>
+          <Panel className="flex max-w-[560px] flex-col p-9!">
+            <StatusPill status="termine" className="self-start" />
+            <div className="mt-6 font-display text-[32px] leading-[1.1] font-semibold tracking-[-0.02em]">{f1.client}</div>
+            <p className="mt-2 text-[17px] text-(--k-muted)">{f1.equipment}, {f1.address}</p>
+            <DiagnosisStages className="mt-8" report={FAKE_STAGES.report} possibleCause={{ label: f1.predictedFault, confidence: f1.confidence }} confirmed={{ label: f1.predictedFault }} />
+            <div className="mt-8 flex flex-wrap gap-3">
+              <FileCard title="Field video" meta="8.5 MB" icon={<IconVideo size={22} />} />
+              <FileCard title="Report" meta="2 pages" icon={<IconInvoice size={22} />} />
+            </div>
+            <div className="mt-8 rounded-[24px] bg-(--k-surface) p-5">
+              <ValidationBar shortcuts model={null} onReject={() => setLast("Rejected")} onEdit={() => setLast("Edit by voice")} onValidate={() => setLast("Approved")} />
+              {last && <p role="status" className="mt-3 text-center">{last}</p>}
+            </div>
+          </Panel>
         </RefPair>
 
         <RefPair name="InterventionTimeline + OpsMap" zone="R1" src="/design-refs/r1-carte-trajet.png" refWidth={320} refBg="#383838">
-          <div className="flex flex-wrap items-start gap-5">
-            <InterventionTimeline
-              className="w-[420px] max-w-full"
-              steps={FAKE_TIMELINE}
-              eta={{ value: FAKE_ROUTE.eta.value, unit: FAKE_ROUTE.eta.unit }}
-              aside={<OpsMap variant="bare" focus="route" points={[]} route={FAKE_ROUTE} mapboxToken={MAPBOX} />}
-            />
-            <InterventionTimeline className="w-[330px] max-w-full" steps={FAKE_TIMELINE} />
-          </div>
+          <InterventionTimeline
+            className="w-[440px] max-w-full"
+            steps={FAKE_TIMELINE}
+            eta={{ value: FAKE_ROUTE.eta.value, unit: FAKE_ROUTE.eta.unit }}
+            aside={<OpsMap variant="bare" focus="route" points={[]} route={FAKE_ROUTE} mapboxToken={MAPBOX} />}
+          />
         </RefPair>
 
-        <RefPair name="OpsMap" zone="R3" src="/design-refs/r3-widget.png" refWidth={300} refBg="#3a3a3a">
-          <div className="flex flex-wrap items-start gap-5">
+        <RefPair name="OpsMap + KpiTile" zone="R3" src="/design-refs/r3-widget.png" refWidth={300} refBg="#3a3a3a">
+          <div className="flex flex-wrap items-start gap-3">
             <OpsMap className="w-[380px] max-w-full" sites={["paris"]} focus="route" points={[]} route={FAKE_ROUTE} mapboxToken={MAPBOX} height={400} />
-            <OpsMap className="min-w-[520px] flex-1" points={FAKE_POINTS} route={FAKE_ROUTE} mapboxToken={MAPBOX} selectedId="f1" height={300} />
+            <div className="flex w-[260px] flex-col gap-3">
+              <KpiTile label="To validate" value="4" />
+              <KpiTile label="Late on site" value="1" delta="+1" higherIsBetter={false} alert="Over 45 minutes late" />
+            </div>
+            <OpsMap className="min-w-[520px] flex-1" points={FAKE_POINTS} mapboxToken={MAPBOX} selectedId="f1" height={300} />
           </div>
         </RefPair>
 
-        <RefPair name="ValidationBar" zone="R6" src="/design-refs/r6-carte.png" refWidth={250} refBg="#000">
-          <div className="flex flex-wrap items-start gap-5">
-            <div className="relative w-[330px] overflow-hidden rounded-[28px] bg-(--k-night)">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={POSTER} alt="" className="absolute inset-0 size-full object-cover object-[left_bottom]" />
-              <div className="absolute inset-0 bg-linear-to-b from-transparent via-(--k-night)/45 to-(--k-night)/85" />
-              <div className="relative flex flex-col px-[22px] pt-[20px] pb-[22px] text-white">
-                <span className="inline-flex h-[32px] w-fit items-center rounded-full bg-(--k-night)/70 px-4 text-[13px] font-medium backdrop-blur-md">Request</span>
-                <div className="mt-[120px] text-[19px] leading-[1.25] font-medium">2 DEC:<br />Chambre froide bloquée à 8 °C</div>
-                <p className="mt-3 border-l-[1.5px] border-white/40 pl-3 text-[14px] leading-snug text-white/60">Possible cause · refrigerant leak</p>
-                <ValidationBar tone="glass" className="mt-5" model={{ decision: "valider", confidence: 0.82 }} onReject={() => setLast("Reject")} onEdit={() => setLast("Edit by voice")} onValidate={() => setLast("Approve")} />
-              </div>
-            </div>
-            <GlassPanel className="w-[330px]">
-              <ValidationBar shortcuts model={{ decision: "valider", confidence: 0.82 }} onReject={() => setLast("Reject")} onEdit={() => setLast("Edit by voice")} onValidate={() => setLast("Approve")} />
-              {last && <p role="status" className="mt-3 text-center">{last}</p>}
-            </GlassPanel>
-          </div>
+        <RefPair name="ValidationBar" zone="R6" src="/design-refs/r6-barre-validation.png" refWidth={320} refBg="#5b4a44">
+          <Panel className="w-[420px] max-w-full">
+            <ValidationBar shortcuts model={{ decision: "valider", confidence: 0.82 }} onReject={() => setLast("Rejected")} onEdit={() => setLast("Edit by voice")} onValidate={() => setLast("Approved")} />
+          </Panel>
         </RefPair>
 
         <RefPair name="MediaCard + reading badge" zone="R4" src="/design-refs/r4-carte-media.png" refWidth={330} refBg="#0b0e13">
           <div className="flex flex-wrap items-start gap-5">
-            <MediaCard
-              className="w-[400px] max-w-full"
-              title="Chambre froide 6 m³"
-              subtitle="Paris 11e"
-              poster={POSTER}
-              alt="Brand image used as a stand-in for field media"
-              badge={{ value: "−8°C", label: "Temperature", caption: "Measured on site" }}
-              overlay={<ContextChips overlay chips={[{ kind: "heure", label: "Recorded", value: "16:42" }]} />}
-              chips={FAKE_CONTEXT}
-            />
+            <MediaCard className="w-[360px] max-w-full" title="Chambre froide 6 m³" subtitle="Paris 11e" badge={{ value: "−8°C", label: "Temperature", caption: "Measured on site" }} chips={[]} />
             <div className="flex flex-col items-start gap-3">
               <ReadingBadge value="−8°C" label="Temperature" caption="Measured on site" />
-              <ReadingBadge value="3°C" label="Setpoint" caption="Customer report" />
-              <MediaCard className="w-[300px]" title="No media yet" chips={[]} />
-            </div>
-          </div>
-        </RefPair>
-
-        <RefPair name="StatBar" zone="R4" src="/design-refs/r4-barre-stats.png" refWidth={396} refBg="#e6e6e6" frostBg="paper">
-          <div className="flex w-[440px] max-w-full flex-col gap-3">
-            <StatBar items={[{ icon: <IconJob size={20} />, value: "26", label: "jobs" }, { icon: <IconPin size={20} />, value: "112", label: "km" }, { icon: <IconEquipment size={20} />, value: "8", label: "units" }]} />
-            <StatBar items={[{ icon: <IconHistory size={20} />, value: "2", label: "faults" }, { icon: <IconClock size={20} />, value: "16:42" }, { icon: <IconThermometer size={20} />, value: "6 °C", label: "outside" }]} />
-          </div>
-        </RefPair>
-
-        <RefPair name="SegmentedControl / Tabs / RoleSwitcher" zone="R4" src="/design-refs/r4-segmente.png" refWidth={266} refBg="#e6e6e6" frostBg="paper">
-          <div className="flex flex-col items-start gap-4">
-            <SegmentedControl aria-label="Sample view" iconOnly value={seg} onChange={setSeg} items={[{ id: "job", label: "Job", icon: <IconJob size={20} /> }, { id: "equipment", label: "Equipment", icon: <IconEquipment size={20} /> }, { id: "history", label: "History", icon: <IconHistory size={20} /> }]} />
-            <SegmentedControl aria-label="Sample role" value={seg} onChange={setSeg} items={[{ id: "job", label: "Paris office" }, { id: "equipment", label: "Lyon office" }, { id: "history", label: "CEO" }]} />
-            <div className="flex flex-wrap items-center gap-2">
-              <StatusPill status="nouveau" /> <StatusPill status="a_valider" /> <StatusPill status="planifie" /> <StatusPill status="en_cours" /> <StatusPill status="termine" /> <StatusPill status="probleme" />
+              <StatBar items={[{ icon: <IconJob size={20} />, value: "26", label: "jobs" }, { icon: <IconPin size={20} />, value: "112", label: "km" }, { icon: <IconEquipment size={20} />, value: "8", label: "units" }]} />
+              <SegmentedControl aria-label="Sample view" iconOnly value={seg} onChange={setSeg} items={[{ id: "job", label: "Job", icon: <IconJob size={20} /> }, { id: "equipment", label: "Equipment", icon: <IconEquipment size={20} /> }, { id: "history", label: "History", icon: <IconHistory size={20} /> }]} />
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusPill status="nouveau" /> <StatusPill status="a_valider" /> <StatusPill status="planifie" /> <StatusPill status="en_cours" /> <StatusPill status="termine" /> <StatusPill status="probleme" />
+              </div>
             </div>
           </div>
         </RefPair>
 
         <section className="flex flex-col gap-4">
-          <h2 className="font-display text-[24px] font-medium tracking-[-0.01em]">Logo and icons</h2>
-          <div className="flex flex-wrap items-stretch gap-4">
-            <div className="flex flex-col gap-2">
-              <div className="text-[15px] text-(--k-muted)">Reference</div>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/design-refs/logo-reference.png" alt="Logo zone of the brand image" className="block h-[120px] w-auto rounded-[20px]" />
-            </div>
-            <div className="flex flex-col gap-2">
-              <div className="text-[15px] text-(--k-muted)">Frost</div>
-              <div className="flex h-[120px] items-center rounded-[20px] bg-[#84a1a7] px-8 text-white"><FrostLogo size={72} /></div>
-            </div>
-            <div className="flex flex-col gap-2">
-              <div className="text-[15px] text-(--k-muted)">Ink</div>
-              <GlassPanel className="flex h-[120px] items-center gap-6"><FrostLogo size={40} /><FrostLogo variant="symbol" size={40} /></GlassPanel>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-start gap-4">
-            <figure className="flex flex-col gap-2">
-              <div className="text-[15px] text-(--k-muted)">Reference</div>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/design-refs/r2-rail-haut.png" alt="Reference crop: R2 rail icons" className="block h-[300px] w-auto rounded-[14px]" />
-            </figure>
-            <div className="flex flex-col gap-2">
-              <div className="text-[15px] text-(--k-muted)">Frost — Hugeicons</div>
-              <div className="flex flex-wrap gap-2 rounded-[20px] bg-black p-4 text-white" style={{ maxWidth: 420 }}>
-                {[IconConsole, IconCockpit, IconLab, IconField, IconCall, IconComponents, IconGuide, IconClose, IconWave, IconCheck, IconUser, IconJob, IconEquipment, IconHistory, IconClock, IconPin, IconThermometer, IconSnow].map((I, i) => (
-                  <span key={i} className="flex size-[42px] items-center justify-center rounded-full"><I size={22} /></span>
-                ))}
-              </div>
-            </div>
-          </div>
+          <h2 className="font-display text-[24px] font-medium tracking-[-0.01em]">Money flow</h2>
+          <MoneyFlow columns={FAKE_MONEY.columns} links={FAKE_MONEY.links} alerts={FAKE_MONEY.alerts} totalLabel="Invoiced" formatValue={(v) => `€${Math.round(v)}k`} height={340} />
         </section>
 
-        <section className="flex flex-col gap-2">
-          <h2 className="font-display text-[24px] font-medium tracking-[-0.01em]">Step 2</h2>
-          <p className="max-w-2xl text-[16px] text-(--k-muted)">Not rebuilt from a reference yet: transcript, upload, counters, network, money flow, charts, table, planning, camera and voice buttons.</p>
+        <section className="flex flex-col gap-4">
+          <h2 className="font-display text-[24px] font-medium tracking-[-0.01em]">Logo and icons</h2>
+          <div className="flex flex-wrap items-stretch gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/design-refs/logo-reference.png" alt="Reference: logo zone of the brand image" className="block h-[120px] w-auto rounded-[24px]" />
+            <div className="flex h-[120px] items-center rounded-[24px] bg-(--k-night) px-8 text-white"><FrostLogo size={64} /></div>
+            <Panel className="flex h-[120px] items-center gap-6"><FrostLogo size={40} /><FrostLogo variant="symbol" size={40} /></Panel>
+            <Panel className="flex flex-wrap items-center gap-1" padded={false}>
+              <div className="flex max-w-[460px] flex-wrap gap-1 p-5">
+                {[IconConsole, IconCockpit, IconLab, IconField, IconCall, IconComponents, IconGuide, IconClose, IconWave, IconCheck, IconUser, IconJob, IconEquipment, IconHistory, IconClock, IconPin, IconThermometer].map((I, i) => (
+                  <span key={i} className="flex size-[42px] items-center justify-center"><I size={22} /></span>
+                ))}
+              </div>
+            </Panel>
+          </div>
         </section>
       </Page>
     </DesignShell>

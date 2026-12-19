@@ -5,6 +5,8 @@
  */
 import type {
   AutomationTask,
+  ConsoleDetail,
+  ConsoleRequest,
   ContextChip,
   DatasetCounterItem,
   InterventionRowProps,
@@ -78,10 +80,10 @@ export const FAKE_DATASET: DatasetCounterItem[] = [
 ];
 
 export const FAKE_AUTOMATION: AutomationTask[] = [
-  { task: "Validation d'intervention", agreement: 0.93, samples: 120 },
-  { task: "Devis standard", agreement: 0.86, samples: 64 },
-  { task: "Facture", agreement: 0.78, samples: 41 },
-  { task: "Contrat de maintenance", agreement: 0.52, samples: 9 },
+  { task: "Request approval", agreement: 0.93, samples: 120 },
+  { task: "Standard quote", agreement: 0.86, samples: 64 },
+  { task: "Invoice", agreement: 0.78, samples: 41 },
+  { task: "Maintenance contract", agreement: 0.52, samples: 9 },
 ];
 
 export const FAKE_VERSIONS = [
@@ -145,27 +147,34 @@ export const FAKE_ROUTE = {
   eta: { value: "20", unit: "minutes", label: "Tech. P-03" },
 };
 
+/** Flux factice (en milliers d'euros) : site → nature → issue. Aucun lien avec les données du cas. */
 export const FAKE_MONEY = {
-  columns: [["Paris", "Lyon"], ["Main-d'œuvre", "Pièces", "Déplacements", "Admin"], ["Marge", "Pertes évitables"]],
+  columns: [["Paris", "Lyon"], ["Service calls", "Contracts", "Installations"], ["Collected", "Not yet due", "Overdue"]],
+  alerts: ["Overdue"],
   links: [
-    { source: "Paris", target: "Main-d'œuvre", value: 42 },
-    { source: "Paris", target: "Pièces", value: 30 },
-    { source: "Paris", target: "Déplacements", value: 12 },
-    { source: "Paris", target: "Admin", value: 9 },
-    { source: "Lyon", target: "Main-d'œuvre", value: 26 },
-    { source: "Lyon", target: "Pièces", value: 18 },
-    { source: "Lyon", target: "Déplacements", value: 14 },
-    { source: "Lyon", target: "Admin", value: 13 },
-    { source: "Main-d'œuvre", target: "Marge", value: 55 },
-    { source: "Main-d'œuvre", target: "Pertes évitables", value: 13 },
-    { source: "Pièces", target: "Marge", value: 40 },
-    { source: "Pièces", target: "Pertes évitables", value: 8 },
-    { source: "Déplacements", target: "Marge", value: 10 },
-    { source: "Déplacements", target: "Pertes évitables", value: 16 },
-    { source: "Admin", target: "Marge", value: 4 },
-    { source: "Admin", target: "Pertes évitables", value: 18 },
+    { source: "Paris", target: "Service calls", value: 420 },
+    { source: "Paris", target: "Contracts", value: 260 },
+    { source: "Paris", target: "Installations", value: 180 },
+    { source: "Lyon", target: "Service calls", value: 250 },
+    { source: "Lyon", target: "Contracts", value: 90 },
+    { source: "Lyon", target: "Installations", value: 110 },
+    { source: "Service calls", target: "Collected", value: 480 },
+    { source: "Service calls", target: "Not yet due", value: 90 },
+    { source: "Service calls", target: "Overdue", value: 100 },
+    { source: "Contracts", target: "Collected", value: 300 },
+    { source: "Contracts", target: "Not yet due", value: 50 },
+    { source: "Installations", target: "Collected", value: 190 },
+    { source: "Installations", target: "Not yet due", value: 40 },
+    { source: "Installations", target: "Overdue", value: 60 },
   ],
 };
+
+export const FAKE_CEO_TILES = [
+  { label: "Paris margin", value: "38", unit: "%" },
+  { label: "Lyon margin", value: "27", unit: "%", delta: "−3", alert: "Below target" },
+  { label: "Paris, days to invoice", value: "12" },
+  { label: "Lyon, days to invoice", value: "31" },
+];
 
 /** Fiche de la demande sélectionnée (maquette) : les trois étapes à ne pas confondre. */
 export const FAKE_STAGES = {
@@ -189,14 +198,46 @@ export const FAKE_FILES = [
   { id: "r1", title: "Report", meta: "2 pages", kind: "report" as const },
 ];
 
-/** Réponse factice du Cerveau pour la maquette (aucun appel réseau). */
+/** Réponses factices du Cerveau pour les maquettes (aucun appel réseau). Toute autre question reçoit « I don't know ». */
 export const FAKE_ASK = {
   suggestions: ["Last job on this cold room?", "Why is Lyon's margin lower?"],
-  answer: "Last visit was on 18 November: the technician found a refrigerant leak on the evaporator and recharged the circuit.",
-  sources: [
-    { id: "s1", type: "report", title: "Technician report", date: "2026-11-18", site: "paris", snippet: "Fuite au niveau de l'évaporateur, recharge du circuit, contrôle à prévoir sous 30 jours." },
-    { id: "s2", type: "call", title: "Customer call", date: "2026-11-17", site: "paris", snippet: "La chambre froide ne descend plus en dessous de 8 °C depuis ce matin." },
-    { id: "s3", type: "decision", title: "Office decision", date: "2026-11-17", site: "paris", snippet: "Demande validée, technicien envoyé le lendemain matin." },
-  ],
   coverage: { indexed: 1240, total: 1300 },
+  answers: {
+    "Last job on this cold room?": {
+      answer: "Last visit was on 18 November: the technician found a refrigerant leak on the evaporator and recharged the circuit.",
+      sources: [
+        { id: "s1", type: "report", title: "Technician report", date: "2026-11-18", site: "paris", snippet: "Fuite au niveau de l'évaporateur, recharge du circuit, contrôle à prévoir sous 30 jours." },
+        { id: "s2", type: "call", title: "Customer call", date: "2026-11-17", site: "paris", snippet: "La chambre froide ne descend plus en dessous de 8 °C depuis ce matin." },
+        { id: "s3", type: "decision", title: "Office decision", date: "2026-11-17", site: "paris", snippet: "Demande validée, technicien envoyé le lendemain matin." },
+      ],
+    },
+    "Why is Lyon's margin lower?": {
+      answer: "Lyon invoices later and spends more per field hour: 31 days to invoice against 12 in Paris.",
+      sources: [
+        { id: "g1", type: "figure", title: "Days to invoice", site: "lyon", snippet: "31 days in Lyon, 12 days in Paris." },
+        { id: "g2", type: "figure", title: "Margin by site", snippet: "27 % in Lyon, 38 % in Paris." },
+      ],
+    },
+  } as Record<string, { answer: string; sources: { id: string; type: string; title: string; date?: string; site?: string; snippet: string }[] }>,
+};
+
+export const fakeAsk = (q: string) => FAKE_ASK.answers[q.trim()] ?? null;
+
+// ───────── Console (concept du 19 déc.) : demandes et fiches FACTICES, rien ne vient des fichiers Brévane ─────────
+export const FAKE_USER = { id: "demo-office", name: "Demo office" };
+
+export const FAKE_CONSOLE_REQUESTS: ConsoleRequest[] = [
+  { id: "c1", title: "Cold room not cooling", slot: "08:00 – 10:00", technician: { id: "tech-demo-1", name: "Technician One" }, client: { name: "Sample Bakery", place: "Paris 10e" }, site: "paris", fault: "cooling", status: "en_cours", route: { distance: { value: "7.5", unit: "km" }, eta: { value: "20", unit: "min" } } },
+  { id: "c2", title: "Ice machine stopped", slot: "08:00 – 10:00", technician: { id: "tech-demo-2", name: "Technician Two" }, client: { name: "Sample Brasserie", place: "Paris 11e" }, site: "paris", fault: "ice", status: "planifie" },
+  { id: "c3", title: "Water leak under counter", slot: "10:00 – 12:00", technician: { id: "tech-demo-3", name: "Technician Three" }, client: { name: "Sample Café", place: "Paris 3e" }, site: "paris", fault: "leak", status: "en_cours", progress: 0.86 },
+  { id: "c4", title: "Display fridge icing up", slot: "14:00 – 16:00", technician: { id: "tech-demo-4", name: "Technician Four" }, client: { name: "Sample Grocery", place: "Paris 18e" }, site: "paris", fault: "cooling", status: "planifie" },
+  { id: "c5", title: "Oven door not closing", slot: "16:00 – 18:00", client: { name: "Sample Canteen", place: "Paris 12e" }, site: "paris", fault: "door", status: "a_valider" },
+];
+
+export const FAKE_CONSOLE_DETAILS: Record<string, ConsoleDetail> = {
+  c1: { quote: "My cold room won't go below 8 °C since this morning.", cause: "refrigerant leak", attachments: [{ id: "a1", kind: "video", title: "Field video", meta: "0:42" }] },
+  c2: { quote: "The ice machine stopped during the night.", cause: "water inlet valve" },
+  c3: { quote: "There is water under the counter every morning.", cause: "blocked drain", causeConfirmed: true, attachments: [{ id: "a3", kind: "photo", title: "Field photo", meta: "10:12" }] },
+  c4: { quote: "The display fridge is covered in ice.", cause: "defrost heater" },
+  c5: { quote: "The oven door no longer closes properly." },
 };

@@ -11,24 +11,27 @@ export type DatasetCounterProps = {
   className?: string;
 };
 
-const fmt = (n: number) => n.toLocaleString("fr-FR");
+const fmt = (n: number) => n.toLocaleString("en-GB");
 
+/** Exemples collectés : le total en grand, le détail par source en une ligne. `tag` = mention d'honnêteté (ex. « demo set »). */
 export function DatasetCounter({ title = "Examples collected today", total, items, tag, className }: DatasetCounterProps) {
   return (
-    <div className={cx("rounded-(--k-radius-card) border border-(--k-border) bg-(--k-surface) p-4", className)}>
-      <div className="flex items-center justify-between text-xs text-(--k-muted)">
-        <span>{title}</span>
-        {tag && <span className="rounded bg-(--k-warning-soft) px-1.5 py-0.5 text-[10px] font-semibold text-(--k-warning) uppercase">{tag}</span>}
+    <div className={cx("flex h-full min-w-0 flex-col rounded-[32px] bg-(--k-glass) p-7 text-(--k-text) shadow-(--k-shadow)", className)}>
+      <div className="flex items-baseline justify-between gap-4 text-[17px] leading-tight text-(--k-muted)">
+        <span className="truncate">{title}</span>
+        {tag && <span className="shrink-0 text-[14px] text-(--k-faint)">{tag}</span>}
       </div>
-      <div className="mt-1 font-mono text-3xl font-semibold text-(--k-text) tabular-nums">{fmt(total)}</div>
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        {items.map((it) => (
-          <div key={it.label} className="rounded-lg bg-(--k-surface2) px-2 py-1.5">
-            <div className="text-[11px] text-(--k-muted)">{it.icon ? `${it.icon} ` : ""}{it.label}</div>
-            <div className="font-mono text-sm text-(--k-text) tabular-nums">{fmt(it.count)}</div>
-          </div>
-        ))}
-      </div>
+      <div className="mt-3.5 text-[46px] leading-[0.9] font-medium tracking-[-0.03em] tabular-nums">{fmt(total)}</div>
+      {items.length > 0 && (
+        <div className="mt-6 flex flex-wrap gap-x-8 gap-y-3">
+          {items.map((it) => (
+            <div key={it.label} className="flex items-baseline gap-2">
+              <span className="text-[17px] font-semibold tabular-nums">{fmt(it.count)}</span>
+              <span className="text-[15px] text-(--k-muted)">{it.label}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
