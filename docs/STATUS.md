@@ -176,8 +176,9 @@
 
 ## web-builder
 
-_branche `agent/web-builder` · preview https://kaoly-hack-7s06uot6v-snak1.vercel.app_
+_branche `agent/web-builder` · preview https://kaoly-hack-qsw39uwfd-snak1.vercel.app_
 
+- **Fait (19/12 ~16:05)** : couche de données des nouveaux écrans dans `apps/web/lib/frost/` (sans rien de visuel) : `useConsole` / `useRecord` / `useApprovals`, `useCockpit`, `useDiagnosticModel` + `useAsk` + `useBrainCoverage`, `useMapData`, table panne / machine → clé d'icône (`cooling | ice | leak | electrical | heating | door | mechanical | other`) + libellé anglais court (`labels.ts`). Typés et compilés ; `useMapData` vu marcher sur `/map` (nouvelle route : 30 interventions géolocalisées, un point par agence, distance « from the agency »). Carte et frise sombre retirées de `/bureau`. Constat : tous les techniciens ont les coordonnées de leur agence (65 Paris, 26 Lyon) : la position affichée est l'agence, dite comme telle.
 - **Fait (vu marcher sur preview, 19/12 ~15:45)** :
   - Style R8 de `main` fusionné ; `/bureau` calqué sur `/design/bureau` : champ « Ask the Brain » (`AskField`) en haut de la colonne, pile de cartes (`RowList` / `InterventionRow`), fiche à droite. Une question (champ ou pastilles de la fiche) affiche la réponse et ses sources **à la place de la fiche** (`AskAnswer`), bouton rond de retour à la fiche. Sources cliquables vers les fiches (`?intervention=`), titres en mots (« Repair · Condensing unit · Boulangerie… »), références retirées.
   - Cartes : titre = panne en mots (constatée, sinon « Possible cause · … »), sinon machine en anglais (« Condensing unit », marque en info-bulle) ; `progress` = étapes réellement atteintes / total ; `RouteCard` seulement pour une intervention « en cours » avec position du technicien (aucune le 2 déc. : rien n'est affiché).
