@@ -197,7 +197,7 @@ function slotHours(slot?: string | null): [number, number] | null {
   return b > a && b <= 24 ? [a, b] : null;
 }
 
-/** Barre de journée : piste 08 → 18 (élargie si le créneau en sort), segment noir sur le créneau réel. */
+/** Barre de journée, fine comme la barre de progression du lecteur de la référence : piste 08 → 18 (élargie si le créneau en sort), segment noir sur le créneau réel, les heures dessous. */
 function DayBar({ from, to }: { from: number; to: number }) {
   const lo = Math.min(8, Math.floor(from));
   const hi = Math.max(18, Math.ceil(to));
@@ -205,10 +205,9 @@ function DayBar({ from, to }: { from: number; to: number }) {
   for (let h = lo; h <= hi; h += 2) marks.push(h);
   const pct = (h: number) => ((h - lo) / (hi - lo)) * 100;
   return (
-    <div className="flex min-h-[56px] flex-1 flex-col gap-2" aria-hidden>
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-[16px] bg-[rgba(17,17,17,0.05)]">
-        {marks.slice(1, -1).map((h) => <span key={h} className="absolute inset-y-0 w-px bg-[rgba(17,17,17,0.07)]" style={{ left: `${pct(h)}%` }} />)}
-        <span className="absolute inset-y-0 rounded-[16px] bg-[#111]" style={{ left: `${pct(from)}%`, width: `${pct(to) - pct(from)}%` }} />
+    <div className="mt-auto flex shrink-0 flex-col gap-2.5" aria-hidden>
+      <div className="relative h-[11px] overflow-hidden rounded-full bg-[rgba(17,17,17,0.08)]">
+        <span className="absolute inset-y-0 rounded-full bg-[#111]" style={{ left: `${pct(from)}%`, width: `${pct(to) - pct(from)}%` }} />
       </div>
       <div className="relative h-3 text-[11px] leading-none text-[rgba(17,17,17,0.6)] tabular-nums">
         {marks.map((h, k) => <span key={h} className={cx("absolute top-0", k === 0 ? "" : k === marks.length - 1 ? "-translate-x-full" : "-translate-x-1/2")} style={{ left: `${pct(h)}%` }}>{String(h).padStart(2, "0")}</span>)}
@@ -249,11 +248,11 @@ export function ConsoleScreen({ requests, selectedId, onSelect, onOpen, detail, 
     <section aria-label="Visit" className={cx(GLASS_CARD, "flex flex-col gap-3.5", hours ? "min-h-[186px] flex-1" : "shrink-0")}>
       {tech && (
         <div className="flex shrink-0 items-center gap-3">
-          <Avatar seed={tech.id} name={tech.name} src={tech.src} size={44} />
+          <Avatar seed={tech.id} name={tech.name} src={tech.src} size={56} />
           <span className="min-w-0 flex-1 truncate text-[16px] leading-tight font-medium text-[#111]">{tech.name}</span>
         </div>
       )}
-      {slot && <p className="shrink-0 text-[22px] leading-tight font-light text-[#111] tabular-nums">{slot}</p>}
+      {slot && <p className={cx("flex items-center text-[clamp(22px,1.9vw,28px)] leading-tight font-light text-[#111] tabular-nums", hours ? "min-h-0 flex-1" : "shrink-0")}>{slot}</p>}
       {hours && <DayBar from={hours[0]} to={hours[1]} />}
     </section>
   );
