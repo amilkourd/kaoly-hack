@@ -1,6 +1,5 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button } from "@heroui/react";
 import {
   AccuracyChart,
   AutomationGauge,
@@ -243,9 +242,14 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
               icon={<IconLab size={17} />}
               title="Diagnostic model"
               aside={
-                <Button isDisabled={busy || !dataset} onPress={() => void retrain()}>
+                <button
+                  type="button"
+                  disabled={busy || !dataset}
+                  onClick={() => void retrain()}
+                  className="h-[40px] rounded-full bg-(--k-rail) px-5 text-[15px] font-medium text-white outline-none focus-visible:ring-2 focus-visible:ring-(--k-text)/40 focus-visible:ring-offset-2 disabled:opacity-40"
+                >
                   {busy ? "Training…" : "Retrain"}
-                </Button>
+                </button>
               }
             />
             <GlassPanel radius="xl">

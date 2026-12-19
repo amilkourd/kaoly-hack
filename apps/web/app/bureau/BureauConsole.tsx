@@ -423,7 +423,7 @@ function DetailPanel({ item: i, role, prediction, realtimeLost, detail, error, s
           <RecordExtras detail={detail} />
           <div className="mt-8 flex flex-wrap gap-2.5">
             {suggestions.map((q) => (
-              <button key={q} type="button" onClick={() => onAsk(q)} className="h-[38px] max-w-full truncate rounded-full border border-(--k-border) bg-(--k-glass) px-4 text-[14px] font-medium text-(--k-text) outline-none hover:bg-(--k-surface) focus-visible:ring-2 focus-visible:ring-(--k-text)/40">
+              <button key={q} type="button" onClick={() => onAsk(q)} className="min-h-[38px] max-w-full rounded-full border border-(--k-border) bg-(--k-glass) px-4 py-2 text-left text-[14px] leading-snug font-medium text-(--k-text) outline-none hover:bg-(--k-surface) focus-visible:ring-2 focus-visible:ring-(--k-text)/40">
                 {q}
               </button>
             ))}

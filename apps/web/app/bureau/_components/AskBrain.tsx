@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AskBar, type AskSource, type AskStatus } from "@kaoly/ui";
 import { db } from "../_lib/supabase";
+import { machineName } from "../_lib/faults";
 
 /** Contract: docs/PRODUCT.md §3 bis (POST /api/ask, implemented by ml-data). */
 export type BrainSource = {
@@ -47,12 +48,34 @@ function hrefOf(s: BrainSource, role: string): string | null {
   return null;
 }
 
+const JOB_TYPES: Record<string, string> = {
+  depannage: "Repair",
+  "dépannage": "Repair",
+  revisite: "Return visit",
+  maintenance: "Maintenance",
+  entretien: "Maintenance",
+  installation: "Installation",
+  contrat: "Contract visit",
+};
+const CODE = /\b[A-Z]{2,}\d*(?:-[A-Z0-9/]+)+\b/g;
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}/;
+
+/** Source titles come as "Intervention INT-… — depannage — Groupe de condensation — Client — 2026-11-30": words only, the date goes to the card meta. */
+function cleanTitle(title: string): string {
+  const parts = title
+    .split(/\s+[—–]\s+/)
+    .map((x) => x.replace(CODE, "").replace(/^(Intervention|Rapport|Appel|Report|Call)\s*$/i, "").trim())
+    .filter((x) => x && !ISO_DAY.test(x))
+    .map((x) => JOB_TYPES[x.toLowerCase()] ?? machineName(x) ?? x);
+  return parts.join(" · ") || title.replace(CODE, "").trim() || "Record";
+}
+
 function toAskSource(s: BrainSource, role: string, k: number): AskSource {
   const figure = s.type === "figure";
   return {
     id: `${s.type}-${s.id}-${k}`,
     type: s.type,
-    title: figure ? FIGURE_TITLES[s.title] ?? FIGURE_TITLES[s.id] ?? "Cockpit figure" : s.title,
+    title: figure ? FIGURE_TITLES[s.title] ?? FIGURE_TITLES[s.id] ?? "Cockpit figure" : cleanTitle(s.title),
     date: s.date ?? null,
     site: s.site ?? null,
     // Figures cite raw view columns: kept out of the card.
