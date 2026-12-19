@@ -9,8 +9,14 @@ dotenv.config({ path: fileURLToPath(new URL('../../../.env.local', import.meta.u
 const be = await import('./backend.ts');
 
 const site = process.argv[2] ?? 'https://kaoly-hack.vercel.app';
-const tok = await (await fetch(`${site}/call/token`, { method: 'POST' })).json();
-if (!tok.participantToken) throw new Error(JSON.stringify(tok));
+// Room « test-… » : l'agent écrit 'Kelvin test' (lignes marquées est_test, exclues du cockpit, purgeables).
+// Jeton signé localement (mêmes clés que la route /call/token, qui elle crée des rooms « appel-… »).
+const { AccessToken } = await import('livekit-server-sdk');
+const id = Math.random().toString(36).slice(2, 10);
+const at = new AccessToken(process.env.LIVEKIT_API_KEY!, process.env.LIVEKIT_API_SECRET!, { identity: `testeur-${id}`, ttl: '15m' });
+at.addGrant({ room: `test-${id}`, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true });
+const tok = { serverUrl: process.env.LIVEKIT_URL!, roomName: `test-${id}`, identity: `testeur-${id}`, participantToken: await at.toJwt() };
+void site;
 const room = new Room();
 const t0 = Date.now();
 const log = (s: string) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)}s] ${s}`);

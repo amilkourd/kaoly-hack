@@ -59,3 +59,23 @@ export const RPC_ERRORS = {
   P0001: 'slot_unavailable', // créneau déjà pris, ou aucun créneau libre
   '22023': 'invalid_value',  // valeur invalide (resultat, type de média, proposition absente)
 } as const;
+
+/** Statuts de facture (factures.statut) et libellés anglais à afficher. */
+export const FACTURE_STATUT_LABELS = {
+  brouillon: 'Draft, awaiting office validation',
+  emise: 'Issued',
+  annulee: 'Cancelled',
+} as const;
+
+/** Une ligne de factures.lignes (facture brouillon calculée par write_report). */
+export type LigneFacture = {
+  code: 'deplacement' | 'main_oeuvre' | 'piece' | 'controle_etancheite';
+  label: string;            // anglais, prêt à afficher : 'Travel (flat fee)', 'Labour', nom de la pièce…
+  ref?: string;             // pièces
+  quantite: number;
+  unite?: 'h';
+  prix_unitaire_ht: number;
+  montant_ht: number;
+  note?: string;            // anglais : 'Included in contract', 'Return visit: travel not re-billed', '62 min on site, billed per started half-hour, 1 h minimum'
+  minutes_sur_site?: number;
+};

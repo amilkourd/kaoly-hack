@@ -4,13 +4,17 @@ import { z } from 'zod';
 import * as be from './backend.ts';
 
 export type CallState = {
+  /** 'Kelvin' pour un vrai appel, 'Kelvin test' pour les essais automatisés (room test-…). */
+  agent: string;
   appelId: string | null;
   canal: 'voix' | 'telephone';
   clientId: string | null;
   interventionId: string | null;
   symptome: string | null;
+  /** Dernier résultat de /api/predict pendant l'appel : transmis à create_intervention (la Console affiche cette prédiction). */
+  diagnostic: { code: string; confiance: number } | null;
   /** Prévient la page /call (attributs du participant agent) et la table `appels`. */
-  onEvent: (e: { type: 'client' | 'intervention' | 'planifiee'; data: Record<string, unknown> }) => void;
+  onEvent: (e: { type: 'client' | 'intervention' | 'proposition'; data: Record<string, unknown> }) => void;
 };
 
 export const INSTRUCTIONS = dedent`
@@ -29,6 +33,7 @@ export const INSTRUCTIONS = dedent`
   - Texte brut uniquement : jamais de listes, de markdown, d'emojis ni de symboles.
   - Ne lis jamais d'identifiant technique (codes client, EQ-..., INT-..., codes panne). Dis plutôt « votre chambre froide », « le technicien ».
   - Dates en toutes lettres (« mercredi 2 décembre »), créneaux en heures (« entre dix heures et midi »).
+    Ne dis jamais « aujourd'hui », « demain » ni « cette semaine » : donne toujours le jour et la date.
 
   # Déroulé d'un appel de dépannage
   1. Laisse le client décrire le problème. Reformule le symptôme.
@@ -42,9 +47,11 @@ export const INSTRUCTIONS = dedent`
   6. Priorité : P1 si de la marchandise est en danger (froid qui ne tient plus, alarme de température), si l'établissement
      ne peut plus travailler, ou s'il y a une fuite importante ; sinon P2 ; P3 pour un entretien ou un bruit sans urgence.
   7. Appelle create_intervention, puis dis : « J'ai transmis votre demande à notre équipe de Lyon » (ou de Paris).
-  8. Appelle propose_slot et propose le premier créneau (jour, plage horaire, prénom du technicien) ; si le client refuse, le suivant.
-  9. Quand le client accepte, répète le créneau et l'adresse, appelle assign_tech, puis précise que c'est un créneau
-     proposé : « Notre équipe de Lyon confirmera le rendez-vous. » Tu ne confirmes jamais toi-même un rendez-vous ferme.
+  8. Appelle propose_slot : il enregistre une PROPOSITION de créneau pour l'équipe. Annonce-la comme telle (jour, plage horaire) :
+     « Je peux vous proposer mercredi 2 décembre entre 8 heures et 10 heures ; notre équipe de Lyon vous le confirmera. »
+     Si le client ne peut pas, demande à partir de quel jour il est disponible et rappelle propose_slot avec date_debut.
+  9. Tu ne réserves jamais et tu ne confirmes jamais un rendez-vous ferme : c'est l'équipe (Paris ou Lyon) qui valide
+     et confirme. Dis-le clairement.
   10. Récapitule en une phrase et termine poliment.
 
   # Règles
@@ -74,7 +81,7 @@ export function createAgent(state: CallState) {
         }),
         execute: async ({ query, telephone }) => {
           try {
-            const rows = await be.findClient({ query, telephone });
+            const rows = await be.findClient(state.agent, { query, telephone });
             if (!rows.length) return { trouve: false, message: 'Aucun client correspondant.' };
             const candidats = rows.map((c) => ({
               client_id: c.id,
@@ -114,13 +121,15 @@ export function createAgent(state: CallState) {
         description:
           'Prédit la panne probable à partir du symptôme décrit par le client (modèle entraîné sur l’historique des interventions Brévane). Renvoie un code, un libellé et une confiance entre 0 et 1.',
         parameters: z.object({
-          symptome: z.string().describe('Symptôme reformulé simplement, ex. « la chambre froide ne descend plus en dessous de 8 °C »'),
+          symptome: z.string().describe('Symptôme reformulé simplement EN FRANÇAIS (traduis si l’appelant parle anglais : le modèle est entraîné sur des textes français), ex. « la chambre froide ne descend plus en dessous de 8 °C »'),
           type_equipement: z.string().optional().describe('Type d’équipement si connu, ex. « chambre froide positive »'),
         }),
         execute: async ({ symptome, type_equipement }) => {
           state.symptome = symptome;
           try {
-            return await be.predict(symptome, type_equipement);
+            const d = await be.predict(symptome, type_equipement);
+            state.diagnostic = { code: d.code, confiance: d.confiance };
+            return d;
           } catch (e) {
             return { erreur: errMsg(e) };
           }
@@ -142,15 +151,15 @@ export function createAgent(state: CallState) {
         execute: async (a) => {
           if (state.interventionId) return { deja_creee: true, intervention_id: state.interventionId };
           try {
-            const it = await be.createIntervention({
+            const it = await be.createIntervention(state.agent, {
               clientId: a.client_id, symptome: a.symptome, priorite: a.priorite, equipementId: a.equipement_id,
-              pannePredite: a.panne_predite, confiance: a.confiance, notes: a.notes, appelId: state.appelId, canal: state.canal,
+              pannePredite: a.panne_predite ?? state.diagnostic?.code, confiance: a.confiance ?? state.diagnostic?.confiance, notes: a.notes, appelId: state.appelId, canal: state.canal,
             });
             state.interventionId = it.id;
             state.clientId = a.client_id;
             state.onEvent({
               type: 'intervention',
-              data: { intervention_id: it.id, site: it.site, priorite: a.priorite, panne_predite: a.panne_predite ?? null, confiance: a.confiance ?? null },
+              data: { intervention_id: it.id, site: it.site, priorite: a.priorite, panne_predite: a.panne_predite ?? state.diagnostic?.code ?? null, confiance: a.confiance ?? state.diagnostic?.confiance ?? null },
             });
             return { ok: true, intervention_id: it.id, agence: it.site, statut: it.statut };
           } catch (e) {
@@ -160,35 +169,23 @@ export function createAgent(state: CallState) {
       }),
       llm.tool({
         name: 'propose_slot',
-        description: 'Propose les meilleurs créneaux (technicien disponible le plus proche, bonne spécialité) pour une intervention créée.',
-        parameters: z.object({ intervention_id: z.string() }),
-        execute: async ({ intervention_id }) => {
-          try {
-            const slots = await be.proposeSlot(intervention_id);
-            return {
-              creneaux: slots.map((s) => ({
-                technicien_id: s.technicien_id, technicien: s.technicien_nom, date: s.date, creneau: s.creneau,
-              })),
-            };
-          } catch (e) {
-            return { erreur: errMsg(e) };
-          }
-        },
-      }),
-      llm.tool({
-        name: 'assign_tech',
-        description: 'Réserve le créneau choisi et confirmé par le client : affecte le technicien à l’intervention.',
+        description:
+          'Calcule le meilleur créneau (technicien disponible le plus proche, bonne spécialité) et l’enregistre comme PROPOSITION sur l’intervention. Ne réserve rien : l’équipe confirme.',
         parameters: z.object({
           intervention_id: z.string(),
-          technicien_id: z.string(),
-          date: z.string().describe('AAAA-MM-JJ, tel que renvoyé par propose_slot'),
-          creneau: z.string().describe('ex. 10:00-12:00, tel que renvoyé par propose_slot'),
+          date_debut: z.string().optional().describe('AAAA-MM-JJ, seulement si le client demande un autre jour'),
         }),
-        execute: async (a) => {
+        execute: async ({ intervention_id, date_debut }) => {
           try {
-            const it = await be.assignTech(a.intervention_id, a.technicien_id, a.date, a.creneau);
-            state.onEvent({ type: 'planifiee', data: { intervention_id: it.id, date: it.date_prevue, creneau: it.creneau } });
-            return { ok: true, statut: it.statut, date: it.date_prevue, creneau: it.creneau };
+            const p = await be.proposeAndStore(state.agent, intervention_id, date_debut);
+            state.onEvent({
+              type: 'proposition',
+              data: { intervention_id, technicien: p.technicien_nom, date: p.date, creneau: p.creneau },
+            });
+            return {
+              proposition: { technicien: p.technicien_nom, date: p.date, creneau: p.creneau },
+              statut: 'proposition enregistrée, à confirmer par l’équipe',
+            };
           } catch (e) {
             return { erreur: errMsg(e) };
           }

@@ -12,7 +12,7 @@ const CLAIMS = [
     phrase: 'Entre l’intervention et la facture : 3 jours (médiane) à Paris, 15 jours à Lyon.',
     sql: `with x as (
   select i.site, min(f.date_facture) - coalesce(i.debut::date, i.date_prevue) as jours
-  from interventions i join factures f on f.intervention_id = i.id
+  from interventions i join factures f on f.intervention_id = i.id and f.source = 'import'
   where i.${HIST}
   group by i.id, i.site, i.debut, i.date_prevue
 )
@@ -74,7 +74,7 @@ group by v.site order by v.site;`,
     sql: `select site, count(*) as factures_intervention,
   count(*) filter (where intervention_id is null) as sans_reference,
   round(sum(montant_ht) filter (where intervention_id is null), 2) as montant_ht_sans_reference
-from factures where nature = 'intervention' group by site order by site;`,
+from factures where nature = 'intervention' and source = 'import' group by site order by site;`,
     note: 'Colonne « Réf. bon » vide dans finance/factures_lyon_ebp.csv (nature INTERVENTION). Côté Paris, toutes les factures d’intervention portent un intervention_id.',
   },
   {
@@ -84,7 +84,7 @@ from factures where nature = 'intervention' group by site order by site;`,
   round(sum(montant_ht) filter (where date_reglement is null and date_echeance < date '2026-12-01'), 2) as impaye_echu_ht,
   round(sum(montant_ttc) filter (where date_reglement is null and date_echeance < date '2026-12-01'), 2) as impaye_echu_ttc,
   round(avg(nb_relances) filter (where date_reglement is null and date_echeance < date '2026-12-01'), 2) as relances_moyennes
-from factures group by rollup (site) order by site nulls last;`,
+from factures where source = 'import' group by rollup (site) order by site nulls last;`,
     note: 'Date de règlement vide = non réglée. Toutes dates de facture confondues (historique 01/12/2024 → 08/12/2026).',
   },
   {
