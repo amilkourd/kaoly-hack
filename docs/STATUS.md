@@ -174,7 +174,7 @@
 
 ## web-builder
 
-_branche `agent/web-builder` · preview https://kaoly-hack-34vnwffq4-snak1.vercel.app (rebuild en cours avec le dernier correctif)_
+_branche `agent/web-builder` · preview https://kaoly-hack-lhrvnm755-snak1.vercel.app_
 
 - **Fait (vu marcher sur preview, 19/12 ~15:30)** :
   - Les quatre pages (`/`, `/bureau`, `/ceo`, `/labo`) dans une seule coque partagée (`apps/web/app/bureau/_components/FrostShell.tsx` = `AppShell` sans fond, rail Console / Cockpit / Brain / Call) + `Page` / `PageHeader` / `SectionHeader` / `GlassPanel` / `PageGrid` / `Stack` / `RowList` / `Notice` / `BigNumber`. Thème blanc de `main` fusionné.
