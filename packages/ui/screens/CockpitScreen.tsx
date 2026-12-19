@@ -11,9 +11,10 @@
  * `highlight` absent → la carte étroite disparaît, un site sans `href` ni `onOpen` n'a pas de bouton →. États vides : une icône seule ; aucune phrase d'explication dans l'écran.
  */
 import type { ReactNode } from "react";
-import { IconArrowRight, IconClose, IconCockpit, IconMoney, IconPin } from "../icons";
+import { IconArrowRight, IconClose, IconCockpit, IconMoney } from "../icons";
 import { ArcGauge } from "../components/ArcGauge";
-import { AskAnswer, AskField, AskSuggestions, type AskSource, type AskStatus } from "../components/AskBar";
+import { AskAnswer, AskField, type AskSource, type AskStatus } from "../components/AskBar";
+import { BIG_FIGURE, CARD_LABEL, CARD_TITLE, GLASS_CARD, GLASS_ROUND, GLASS_TILE } from "../components/glass";
 import { MoneyFlow, type MoneyFlowLink, type MoneyFlowTone } from "../components/MoneyFlow";
 import { cx } from "../components/cx";
 import { useBoxSize } from "../components/mapGeo";
@@ -89,44 +90,34 @@ export type CockpitScreenProps = {
   className?: string;
 };
 
-const CARD = "min-w-0 rounded-[32px] bg-(--k-glass) p-8 text-(--k-text) shadow-(--k-shadow)";
-const ROUND = "flex size-[46px] shrink-0 items-center justify-center rounded-full border border-(--k-border) bg-(--k-glass) text-(--k-text) outline-none transition-colors hover:bg-(--k-surface) focus-visible:ring-2 focus-visible:ring-(--k-text)/40 focus-visible:ring-offset-2";
-const DISC = "flex size-[40px] shrink-0 items-center justify-center rounded-full border border-(--k-border) bg-(--k-glass-strong) text-(--k-text)";
+const ROUND = cx(GLASS_ROUND, "size-[34px]!");
 
-function SiteCard({ s, onOpen }: { s: CockpitSite; onOpen?: (id: string) => void }) {
-  const metrics = (s.metrics ?? []).slice(0, 2);
+/** Colonne A de la référence (carte « Thermostat ») : un site, sa marge en jauge circulaire graduée. */
+function SiteCard({ s, onOpen, className }: { s: CockpitSite; onOpen?: (id: string) => void; className?: string }) {
+  const m = (s.metrics ?? []).find((x) => x.ratio !== undefined) ?? (s.metrics ?? [])[0];
   return (
-    <section aria-label={s.name} className={cx(CARD, "flex flex-col")}>
-      <header className="flex h-[46px] items-center gap-3">
-        <span className={DISC}><IconPin size={20} /></span>
-        <h2 className="min-w-0 flex-1 truncate text-[16px]! leading-none font-medium">{s.name}</h2>
-        {!!s.alerts && <span role="img" aria-label={`${s.alerts} alert${s.alerts === 1 ? "" : "s"}`} title={`${s.alerts} alert${s.alerts === 1 ? "" : "s"}`} className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-(--k-rail) text-[14px] font-medium text-white tabular-nums">{s.alerts}</span>}
+    <section aria-label={s.name} className={cx(GLASS_CARD, "flex min-h-[230px] flex-col", className)}>
+      <header className="flex h-[34px] items-center gap-2.5">
+        <h2 className={cx(CARD_TITLE, "min-w-0 flex-1 truncate")}>{s.name}</h2>
+        {!!s.alerts && <span role="img" aria-label={`${s.alerts} alert${s.alerts === 1 ? "" : "s"}`} title={`${s.alerts} alert${s.alerts === 1 ? "" : "s"}`} className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-[#111] text-[12px] font-medium text-white tabular-nums">{s.alerts}</span>}
         {s.href ? (
-          <a href={s.href} aria-label={`Open ${s.name}`} className={ROUND}><IconArrowRight size={19} /></a>
+          <a href={s.href} aria-label={`Open ${s.name}`} className={ROUND}><IconArrowRight size={16} /></a>
         ) : onOpen ? (
-          <button type="button" onClick={() => onOpen(s.id)} aria-label={`Open ${s.name}`} className={ROUND}><IconArrowRight size={19} /></button>
+          <button type="button" onClick={() => onOpen(s.id)} aria-label={`Open ${s.name}`} className={ROUND}><IconArrowRight size={16} /></button>
         ) : null}
       </header>
-      {metrics.length === 0 ? (
-        <EmptyState icon={<IconCockpit size={28} />} label="No figures yet" className="min-h-[150px]!" />
-      ) : (
-        <div className="mt-2 grid min-h-0 flex-1 grid-cols-2 items-stretch">
-          {metrics.map((m, i) => (
-            <div key={m.label} title={m.hint} className={cx("flex min-w-0 flex-col items-center justify-end gap-3", i > 0 && "border-l border-(--k-border) pl-6")}>
-              {m.ratio !== undefined ? (
-                <ArcGauge value={m.ratio} display={m.value != null ? `${m.value}${m.unit ?? ""}` : null} label={m.label} size={210} />
-              ) : m.compare?.length ? (
-                <CompareBars items={m.compare} label={m.label} />
-              ) : (
-                <>
-                  <div className="font-display text-[44px] leading-none font-light tracking-[-0.02em] tabular-nums">{m.value ?? "–"}{m.unit && m.value != null && <span className="ml-1 text-[18px] text-(--k-muted)">{m.unit}</span>}</div>
-                  <div className="text-[13px] text-(--k-muted)">{m.label}</div>
-                </>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
+      <div title={m?.hint} className="flex min-h-0 flex-1 flex-col items-center justify-end">
+        {!m ? (
+          <EmptyState icon={<IconCockpit size={24} />} label="No figures yet" className="min-h-[120px]!" />
+        ) : m.ratio !== undefined ? (
+          <ArcGauge value={m.ratio} display={m.value != null ? `${m.value}${m.unit ?? ""}` : null} label={m.label} size={190} />
+        ) : (
+          <>
+            <div className={BIG_FIGURE}>{m.value ?? "–"}{m.unit && m.value != null && <span className="ml-1 text-[16px] text-[rgba(17,17,17,0.6)]">{m.unit}</span>}</div>
+            <div className={cx(CARD_LABEL, "mt-2")}>{m.label}</div>
+          </>
+        )}
+      </div>
     </section>
   );
 }
@@ -134,18 +125,19 @@ function SiteCard({ s, onOpen }: { s: CockpitSite; onOpen?: (id: string) => void
 /** Barres verticales comparées, comme les barres d'énergie des références : la courante en noir, l'autre en gris. */
 function CompareBars({ items, label }: { items: { label: string; value: number; display: string; current?: boolean }[]; label: string }) {
   const max = Math.max(...items.map((x) => x.value)) || 1;
+  const top = items.reduce((a, x) => (x.value > a.value ? x : a), items[0]);
   return (
-    <div className="flex w-full flex-col items-center gap-3" role="img" aria-label={`${label}: ${items.map((x) => `${x.label} ${x.display}`).join(", ")}`}>
-      <div className="flex h-[150px] items-end gap-5">
-        {items.map((x) => (
-          <div key={x.label} title={`${x.label}: ${x.display}`} className="flex h-full flex-col items-center justify-end gap-2">
-            {x.current && <span className="text-[13px] font-light tabular-nums">{x.display}</span>}
-            <div className={cx("w-[38px] rounded-[12px]", x.current ? "bg-[#111]" : "bg-[rgba(17,17,17,0.12)]")} style={{ height: `${Math.max(8, (x.value / max) * 112)}px` }} />
-            <span className="text-[12px] text-(--k-muted)">{x.label}</span>
+    <div className="flex h-full min-h-[130px] w-full items-end justify-center gap-6 border-b border-[rgba(17,17,17,0.06)]" role="img" aria-label={`${label}: ${items.map((x) => `${x.label} ${x.display}`).join(", ")}`}>
+      {items.map((x) => {
+        const on = x === top;
+        return (
+          <div key={x.label} title={`${x.label}: ${x.display}`} className="flex h-full flex-col items-center justify-end gap-1.5">
+            <span className={cx("rounded-[7px] px-2 py-1 text-[11px] leading-none tabular-nums", on ? "bg-[#111] text-white" : "text-[rgba(17,17,17,0.6)]")}>{x.display}</span>
+            <div className={cx("w-[52px] rounded-t-[12px]", on ? "bg-[#111]" : "bg-[rgba(17,17,17,0.12)]")} style={{ height: `${Math.max(6, (x.value / max) * 70)}%` }} />
+            <span className="pb-1.5 text-[11px] leading-none text-[rgba(17,17,17,0.6)]">{x.label}</span>
           </div>
-        ))}
-      </div>
-      <span className="text-[13px] text-(--k-muted)">{label}</span>
+        );
+      })}
     </div>
   );
 }
@@ -179,57 +171,65 @@ function Ring({ parts, total, unit }: { parts: { label: string; value: number; d
 export function CockpitScreen({ sites, onOpenSite, flow, flowTitle = "Where the money goes", highlight, ask, children, className }: CockpitScreenProps) {
   const asking = !!ask && ask.status !== "idle";
   const [flowRef, flowBox] = useBoxSize<HTMLDivElement>(8);
+  const compare = sites.flatMap((x) => x.metrics ?? []).find((m) => m.compare?.length);
+  const two = sites.slice(0, 2);
   return (
-    <div className={cx("flex min-h-full flex-col gap-4 p-5 pl-0", className)}>
-      {ask && (
-        <div className="flex w-full max-w-[680px] flex-col gap-3">
-          <AskField value={ask.value} onChange={ask.onChange} onSubmit={ask.onSubmit} loading={ask.status === "loading"} />
-          {!asking && !!ask.suggestions?.length && <AskSuggestions suggestions={ask.suggestions} onPick={(q) => { ask.onChange(q); ask.onSubmit(q); }} />}
-        </div>
-      )}
+    <div className={cx("flex min-h-full flex-col gap-4", className)}>
       {asking && (
-        <section aria-label="Answer" className={cx(CARD, "flex items-start gap-6")}>
+        <section aria-label="Answer" className={cx(GLASS_CARD, "flex items-start gap-4")}>
           <AskAnswer status={ask!.status} answer={ask!.answer} sources={ask!.sources} error={ask!.error} onSourceSelect={ask!.onSourceSelect} className="flex-1" />
-          {ask!.onClose && <button type="button" aria-label="Close" onClick={ask!.onClose} className={ROUND}><IconClose size={20} /></button>}
+          {ask!.onClose && <button type="button" aria-label="Close" onClick={ask!.onClose} className={ROUND}><IconClose size={16} /></button>}
         </section>
       )}
-      <div className="grid min-h-[600px] flex-1 grid-rows-2 gap-4">
-        {sites.length > 0 && (
-          <div className={cx("grid gap-4", sites.length > 1 && "md:grid-cols-2")}>
-            {sites.map((s) => <SiteCard key={s.id} s={s} onOpen={onOpenSite} />)}
+      {/* Grille de la référence : trois colonnes 226 / 322 / 268, deux rangées de même hauteur, écart 16. */}
+      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[1fr_1.42fr_1.19fr] lg:grid-rows-2">
+        {two.map((s, i) => <SiteCard key={s.id} s={s} onOpen={onOpenSite} className={cx("lg:col-start-1", i === 0 ? "lg:row-start-1" : "lg:row-start-2")} />)}
+
+        <section aria-label={flowTitle} className={cx(GLASS_CARD, "flex min-h-[230px] flex-col lg:col-start-2 lg:row-start-1", !compare && "lg:row-span-2")}>
+          <h2 className={cx(CARD_TITLE, "flex h-[34px] items-center")}>{flowTitle}</h2>
+          <div ref={flowRef} className="mt-1 min-h-0 flex-1">
+            {flow && flow.links.length > 0 ? (
+              flowBox && <MoneyFlow bare columns={flow.columns} links={flow.links} formatValue={flow.formatValue} alerts={flow.alerts} tones={flow.tones} height={Math.max(140, flowBox.h - 8)} />
+            ) : (
+              <EmptyState icon={<IconMoney size={24} />} label="No flow yet" tone="peach" className="min-h-[120px]!" />
+            )}
           </div>
-        )}
-        <div className={cx("grid min-h-0 gap-4", highlight && "lg:grid-cols-[minmax(0,3fr)_minmax(250px,1fr)]")}>
-          <section aria-label={flowTitle} className={cx(CARD, "flex min-h-0 flex-col")}>
-            <div className="flex items-center gap-3"><span className={DISC}><IconMoney size={20} /></span><h2 className="text-[16px]! leading-none font-medium">{flowTitle}</h2></div>
-            <div ref={flowRef} className="mt-6 min-h-0 flex-1">
-              {flow && flow.links.length > 0 ? (
-                flowBox && <MoneyFlow bare columns={flow.columns} links={flow.links} formatValue={flow.formatValue} alerts={flow.alerts} tones={flow.tones} height={Math.max(160, flowBox.h - 8)} />
-              ) : (
-                <EmptyState icon={<IconMoney size={28} />} label="No flow yet" tone="peach" />
-              )}
-            </div>
+        </section>
+
+        {compare && (
+          <section aria-label={compare.label} className={cx(GLASS_CARD, "flex min-h-[230px] flex-col lg:col-start-2 lg:row-start-2")}>
+            <h2 className={cx(CARD_TITLE, "flex h-[34px] items-center")}>{compare.label}</h2>
+            <div className="min-h-0 flex-1 pt-1"><CompareBars items={compare.compare!} label={compare.label} /></div>
           </section>
+        )}
+
+        <div className="flex min-h-0 flex-col gap-4 lg:col-start-3 lg:row-span-2 lg:row-start-1">
+          {ask && (
+            <div className="flex shrink-0 flex-col gap-2">
+              <AskField value={ask.value} onChange={ask.onChange} onSubmit={ask.onSubmit} loading={ask.status === "loading"} className="h-[46px]! border border-white/80 bg-white/[0.55]! pl-5! shadow-none! [&_input]:text-[14px]!" />
+            </div>
+          )}
           {highlight && (
-            <section aria-label={highlight.title} title={highlight.hint} className="flex min-w-0 flex-col rounded-[32px] bg-(--k-peach) p-7 text-(--k-text) shadow-(--k-shadow)">
-              <div className="flex items-center gap-3">
-                {highlight.icon && <span className={DISC}>{highlight.icon}</span>}
-                <h2 className="text-[16px]! leading-none font-medium">{highlight.title}</h2>
-              </div>
-              <div className="flex flex-1 flex-col items-center justify-center gap-5 pt-4">
+            <section aria-label={highlight.title} title={highlight.hint} className={cx(GLASS_CARD, "flex min-h-0 flex-1 flex-col from-[rgba(252,239,231,0.78)]! to-[rgba(252,239,231,0.46)]!")}>
+              <h2 className={cx(CARD_TITLE, "flex h-[34px] items-center")}>{highlight.title}</h2>
+              <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 py-2">
                 {highlight.parts?.length ? (
-                  <>
-                    <Ring parts={highlight.parts} total={highlight.value ?? "–"} unit={highlight.unit} />
-                    <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-[13px] text-(--k-muted)">
-                      {highlight.parts.map((p, k) => (
-                        <span key={p.label} title={`${p.label}: ${p.display}`} className="flex items-center gap-2"><span aria-hidden className={cx("size-[10px] rounded-full", k % 2 ? "bg-[#f3a77f]" : "bg-[#111]")} />{p.label}</span>
-                      ))}
-                    </div>
-                  </>
+                  <Ring parts={highlight.parts} total={highlight.value ?? "–"} unit={highlight.unit} />
                 ) : (
-                  <span className="font-display text-[44px] leading-none font-light tabular-nums">{highlight.value ?? "–"}{highlight.unit && <span className="ml-1 text-[18px] text-(--k-muted)">{highlight.unit}</span>}</span>
+                  <span className={BIG_FIGURE}>{highlight.value ?? "–"}{highlight.unit && <span className="ml-1 text-[16px] text-[rgba(17,17,17,0.6)]">{highlight.unit}</span>}</span>
                 )}
               </div>
+              {!!highlight.parts?.length && (
+                <div className="grid grid-cols-2 gap-2.5">
+                  {highlight.parts.map((p, k) => (
+                    <div key={p.label} title={`${p.label}: ${p.display}`} className={cx(GLASS_TILE, "flex flex-col gap-2.5")}>
+                      <span className="flex items-center justify-between text-[#111]">{p.icon ?? <span />}<span aria-hidden className={cx("size-[9px] rounded-full", k % 2 ? "bg-[#f3a77f]" : "bg-[#111]")} /></span>
+                      <span className="text-[17px] leading-none tabular-nums">{p.display}</span>
+                      <span className={cx(CARD_LABEL, "truncate")}>{p.label}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </section>
           )}
         </div>

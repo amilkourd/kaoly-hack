@@ -143,7 +143,7 @@ export function MapScreen({ jobs, technicians, agencies, routes, sites, selected
   const tech = job?.technicianId ? technicians.find((t) => t.id === job.technicianId) ?? null : null;
   const empty = !loading && jobs.length === 0;
   return (
-    <div className={cx("h-full min-h-[480px] p-5 pl-0", className)}>
+    <div className={cx("h-full min-h-[420px]", className)}>
       <div className="relative flex h-full gap-[3px] overflow-hidden rounded-[34px] bg-(--k-glass) shadow-(--k-shadow)">
         {list.map((s, i) => (
           <Pane key={s} site={s} jobs={jobs.filter((j) => j.site === s)} agencies={bases.filter((t) => t.site === s)} route={route && job?.site === s ? route : null} selectedId={selectedId} onSelect={onSelect} token={mapboxToken} shiftForCard={!!job && i === 0} />

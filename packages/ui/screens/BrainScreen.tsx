@@ -73,7 +73,7 @@ const ROUND = "flex size-[46px] shrink-0 items-center justify-center rounded-ful
 export function BrainScreen({ ask, model, assistant = { name: "Kelvin", role: "AI assistant" }, children, className }: BrainScreenProps) {
   const idle = ask.status === "idle";
   return (
-    <div className={cx("flex min-h-full flex-col gap-5 p-5 pl-0", className)}>
+    <div className={cx("flex min-h-full flex-col gap-4", className)}>
       <div className="flex w-full max-w-[680px] flex-col gap-3">
         <AskField value={ask.value} onChange={ask.onChange} onSubmit={ask.onSubmit} loading={ask.status === "loading"} />
         {(ask.status === "unknown" || ask.status === "error") && !!ask.suggestions?.length && <AskSuggestions suggestions={ask.suggestions} onPick={(q) => { ask.onChange(q); ask.onSubmit(q); }} />}

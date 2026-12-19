@@ -170,7 +170,7 @@ export function ConsoleScreen({ requests, selectedId, onSelect, onOpen, detail, 
   const asking = !!ask && ask.status !== "idle";
   const decide = !!(onReject || onVoice || onApprove);
   return (
-    <div className={cx("grid h-full min-h-0 gap-5 p-5 pl-0 max-lg:h-auto lg:grid-cols-[minmax(330px,36%)_minmax(0,1fr)]", className)}>
+    <div className={cx("grid h-full min-h-0 gap-5 max-lg:h-auto lg:grid-cols-[minmax(330px,36%)_minmax(0,1fr)]", className)}>
       <div className="flex min-h-0 min-w-0 flex-col gap-4">
         {ask && <AskField value={ask.value} onChange={ask.onChange} onSubmit={ask.onSubmit} loading={ask.status === "loading"} />}
         {requests.length === 0 ? (

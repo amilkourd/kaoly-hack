@@ -6,12 +6,12 @@
  *  - `active`       écran courant (rond noir dans le rail) ;
  *  - `hrefs`        lien de chaque entrée ; une entrée sans lien (et sans `onNavigate`) n'est PAS affichée (pas de bouton mort) ;
  *  - `onNavigate`   navigation côté client, à la place des liens ;
- *  - `user`         personne connectée : avatar illustré en bas du rail (ou sa photo si `src`) ;
- *  - `roles`, `role`, `onRoleChange`  sélecteur de rôle discret : un menu natif ouvert par l'avatar ;
+ *  - `user`         personne connectée : avatar illustré à droite de l'en-tête (ou sa photo si `src`) ;
+ *  - `roles`, `role`, `onRoleChange`  les onglets en texte de l'en-tête (un vrai filtre : les bureaux) ;
  *  - `note`         mention au-dessus du cadre (les maquettes y écrivent « Mockup — sample data »).
  */
 import type { ReactNode } from "react";
-import { IconBrain, IconCall, IconCockpit, IconInbox, IconMap } from "../icons";
+import { IconCall, IconCockpit, IconHome, IconMap, IconSearch } from "../icons";
 import { AppShell, type ShellItem } from "../components/AppShell";
 import { Avatar } from "../components/Avatar";
 
@@ -33,28 +33,24 @@ export type ScreenShellProps = {
 };
 
 const NAV: { id: ScreenId; label: string; icon: ReactNode }[] = [
-  { id: "console", label: "Console", icon: <IconInbox size={23} /> },
-  { id: "cockpit", label: "Cockpit", icon: <IconCockpit size={23} /> },
-  { id: "brain", label: "Brain", icon: <IconBrain size={23} /> },
-  { id: "map", label: "Map", icon: <IconMap size={23} /> },
-  { id: "call", label: "Call Kelvin", icon: <IconCall size={23} /> },
+  { id: "console", label: "Console", icon: <IconHome size={22} /> },
+  { id: "cockpit", label: "Cockpit", icon: <IconCockpit size={22} /> },
+  { id: "brain", label: "Brain", icon: <IconSearch size={22} /> },
+  { id: "map", label: "Map", icon: <IconMap size={22} /> },
+  { id: "call", label: "Call Kelvin", icon: <IconCall size={22} /> },
 ];
 
 export function ScreenShell({ active, hrefs, onNavigate, homeHref, user, roles, role, onRoleChange, footerItems, note, children }: ScreenShellProps) {
-  const items: ShellItem[] = NAV.filter((n) => hrefs?.[n.id] || onNavigate).map((n) => ({ ...n, href: hrefs?.[n.id] }));
-  const current = roles?.find((r) => r.id === role);
-  const account = user ? (
-    <span className="relative flex size-[62px] items-center justify-center rounded-full bg-(--k-glass) shadow-(--k-shadow)" title={current ? `${user.name} · ${current.label}` : user.name}>
-      <Avatar seed={user.id} name={user.name} src={user.src} size={52} />
-      {roles && roles.length > 1 && onRoleChange && (
-        <select aria-label="Role" value={role} onChange={(e) => onRoleChange(e.target.value)} className="absolute inset-0 size-full cursor-pointer rounded-full opacity-0">
-          {roles.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-        </select>
-      )}
-    </span>
-  ) : undefined;
+  const all: ShellItem[] = NAV.filter((n) => hrefs?.[n.id] || onNavigate).map((n) => ({ ...n, href: hrefs?.[n.id] }));
+  // Référence : les entrées groupées en haut, UNE icône isolée en bas (ici le téléphone).
+  const items = all.filter((i) => i.id !== "call");
+  const foot = [...all.filter((i) => i.id === "call"), ...(footerItems ?? [])];
+  // Les onglets de l'en-tête sont un vrai filtre : les bureaux (rôles). Sans rôles : le titre de l'écran seul.
+  const switchable = !!roles && roles.length > 1 && !!onRoleChange;
+  const tabs = switchable ? roles! : [{ id: active, label: NAV.find((n) => n.id === active)?.label ?? "" }];
+  const account = user ? <Avatar seed={user.id} name={user.name} src={user.src} size={40} className="border border-white/80" /> : undefined;
   return (
-    <AppShell items={items} activeId={active} onSelect={(id) => onNavigate?.(id as ScreenId)} footerItems={footerItems} account={account} homeHref={homeHref} note={note}>
+    <AppShell items={items} activeId={active} onSelect={(id) => onNavigate?.(id as ScreenId)} footerItems={foot} account={account} homeHref={homeHref} note={note} tabs={tabs} activeTab={switchable ? role : active} onTab={switchable ? onRoleChange : undefined}>
       {children}
     </AppShell>
   );
