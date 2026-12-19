@@ -80,7 +80,7 @@ describe.skipIf(!HAS_DB)('réconciliation import ↔ data/ (par site)', () => {
 
   it('planning, salariés, pièces utilisées, appels', async () => {
     const [r] = await q(`select (select count(*) from planning) planning, (select count(*) from employes) employes,
-      (select count(*) from pieces_utilisees) pu, (select sum(quantite) from pieces_utilisees) pu_qte,
+      (select count(*) from pieces_utilisees where source = 'import') pu, (select sum(quantite) from pieces_utilisees where source = 'import') pu_qte,
       (select count(*) from appels_aircall) appels, (select count(*) from pieces) pieces`);
     expect(Number(r.planning)).toBe(csv('rh/planning_techniciens.csv').length);
     expect(Number(r.employes)).toBe(csv('rh/salaries.csv').length);
