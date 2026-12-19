@@ -25,6 +25,7 @@ let devisSnapshot = null;
 let factureId = null;
 const planIds = [];
 let nextId = null;
+const planFactures = [];
 const kpi = async () => (await anon.from('v_admin_hours').select('indicateur, nombre, heures').eq('section', 'realised_since_go_live')).data ?? [];
 const pick = (rows, k) => rows.find((r) => r.indicateur === k) ?? {};
 
@@ -173,6 +174,14 @@ try {
     step(n, `planning ${kind} (${m.id} copié en ${pid})`, ok, r.error ? err(r) : kind === 'revisite'
       ? `entrée « ${di?.entree} » reprise de ${di?.features?.intervention_origine} (code d'origine ${di?.features?.code_panne_origine ?? '—'})`
       : `pas de symptôme dans les données : entree=${di?.entree}, contexte ${di?.features?.equipement_type}, ${di?.features?.equipement_age_ans} ans, ${di?.features?.historique_interventions} interventions passées, ${di?.features?.saison}`);
+    // décision du bureau (rôle neutre « bureau ») sur la facture d'un objet de test → la décision hérite de est_test
+    const fid = (await anon.from('rapports').select('facture_id').eq('intervention_id', pid).single()).data?.facture_id;
+    if (fid) {
+      planFactures.push(fid);
+      const lv = await anon.rpc('log_validation', { p_objet_type: 'facture', p_objet_id: fid, p_decision: 'valide', p_duree_sec: 3, p_role: 'bureau' });
+      const vt = (await anon.from('validations').select('est_test').eq('objet_id', fid)).data?.[0];
+      step(`${n}b`, `décision sur facture de test (${fid}, rôle bureau)`, !lv.error && vt?.est_test === true, lv.error ? err(lv) : `validations.est_test = ${vt?.est_test}`);
+    }
   }
 } catch (e) {
   if (e.message !== 'stop') step('!', 'exception', false, e.message);
@@ -196,6 +205,7 @@ try {
     await admin.from('agent_actions').delete().eq('objet_id', nextId);
     await admin.from('interventions').delete().eq('id', nextId).eq('source_site', 'app');
   }
+  for (const fid of planFactures) { await admin.from('validations').delete().eq('objet_id', fid); await admin.from('agent_actions').delete().eq('objet_id', fid); }
   for (const pid of planIds) {
     await admin.from('rapports').update({ facture_id: null }).eq('intervention_id', pid);
     await admin.from('factures').delete().eq('intervention_id', pid).eq('source', 'app');
