@@ -17,6 +17,7 @@ import { countVideos, loadDemoToday, loadJobContext, loadJobs, loadTechnicians, 
 import { loadLatestVideos } from '@/lib/media';
 import { addMedia, uploadClip, writeReport, type Clip } from '@/lib/send';
 import { faultOf, lastVisit, shortDay, type Fault } from '@/lib/words';
+import { loadLastVisit, type BrainVisit } from '@/lib/brain';
 import type { Json } from '@/lib/database.types';
 
 type Stage = 'today' | 'film' | 'find' | 'sending' | 'sent';
@@ -70,6 +71,8 @@ export default function Terrain() {
   const [videos, setVideos] = useState<Record<string, string>>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [ctx, setCtx] = useState<JobContext | null>(null);
+  // Dernière intervention sur la machine, d'après le Cerveau Brévane ; `id` = le job auquel la réponse appartient.
+  const [brain, setBrain] = useState<{ id: string; last: BrainVisit | null } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const tech = techs.find((t) => t.site === site) ?? null;
   const jobIndex = jobs?.findIndex((j) => j.id === selectedId) ?? -1;
@@ -158,6 +161,8 @@ export default function Terrain() {
     loadJobContext(job)
       .then((c) => alive && setCtx(c))
       .catch((e) => alive && setLoadError(e instanceof Error ? e.message : String(e)));
+    const id = job.id;
+    loadLastVisit(id).then((last) => alive && setBrain({ id, last }));
     return () => {
       alive = false;
     };
@@ -385,10 +390,9 @@ export default function Terrain() {
     return f?.guess ? f : null;
   })();
   const reported = faultOf(ctx?.report?.code_panne);
-  // Une phrase sur la machine, seulement à partir d'une intervention réellement passée (datée avant le jour de démo,
-  // avec une panne ou un compte rendu) ; « first visit » seulement si la base ne connaît aucune autre intervention.
-  const lastDone = ctx?.history.find((h) => !!h.date && !!demoDay && h.date < demoDay && (!!h.code_panne || !!h.compte_rendu));
-  const past = lastVisit(lastDone) ?? (ctx && ctx.history.length === 0 && job?.equipement_id ? { when: null, sentence: 'First visit on this machine' } : null);
+  // Une phrase sur la machine : la dernière intervention renvoyée par le Cerveau Brévane, dite en mots. Rien si la réponse est vide.
+  const lastSeen = brain && job && brain.id === job.id ? brain.last : null;
+  const past = lastSeen ? lastVisit({ date: lastSeen.date, code_panne: lastSeen.codePanne }) : null;
   const level = Math.max(0, Math.min(1, (volume + 2) / 12));
 
   // Mise en page mesurée sur R6 (écran de 402 × 874 pt) : chiffres, carte 350 × 439, ligne d'aide, barre à 22 pt du bas.
@@ -545,7 +549,7 @@ export default function Terrain() {
         action={{ icon: Info, label: 'About this app', onPress: () => setSheet('info') }}
       />
 
-      <JobSheet open={sheet === 'job'} onClose={() => setSheet(null)} job={job} ctx={ctx} filmedAt={capturedAt} located={located} />
+      <JobSheet open={sheet === 'job'} onClose={() => setSheet(null)} job={job} ctx={ctx} lastSeen={lastSeen} filmedAt={capturedAt} located={located} />
       <ProfileSheet open={sheet === 'who'} onClose={() => setSheet(null)} techs={techs} current={tech} onPick={pickTech} />
       <InfoSheet open={sheet === 'info'} onClose={() => setSheet(null)} day={demoDay} showTests={SHOW_TESTS} />
       <FaultSheet open={sheet === 'faults'} onClose={() => setSheet(null)} onPick={send} suggested={job?.panne_predite} />

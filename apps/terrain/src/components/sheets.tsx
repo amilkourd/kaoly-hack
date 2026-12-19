@@ -6,7 +6,8 @@ import { Check, Clock, History, Image as ImageIcon, MapPin, MessageCircle, Phone
 import { C, F, R } from '@/lib/theme';
 import type { Job, JobContext, Technician } from '@/lib/data';
 import { Press } from './press';
-import { FAULTS, customerWords, faultOf, machineWords, type Fault } from '@/lib/words';
+import { FAULTS, customerWords, faultOf, machineWords, plainReport, type Fault } from '@/lib/words';
+import type { BrainVisit } from '@/lib/brain';
 
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const insets = useSafeAreaInsets();
@@ -80,6 +81,7 @@ export function JobSheet({
   onClose,
   job,
   ctx,
+  lastSeen,
   filmedAt,
   located,
 }: {
@@ -87,6 +89,8 @@ export function JobSheet({
   onClose: () => void;
   job: Job | null;
   ctx: JobContext | null;
+  /** Dernière intervention sur la machine d'après le Cerveau Brévane (rien si la réponse est vide). */
+  lastSeen: BrainVisit | null;
   filmedAt: Date | null;
   located: 'yes' | 'no' | 'pending' | null;
 }) {
@@ -118,9 +122,15 @@ export function JobSheet({
           {confirmed.label}
         </Row>
       ) : null}
-      <Row icon={History} sub={last ? [lastFault?.label, niceDate(last.date)].filter(Boolean).join(' · ') || null : null}>
-        {!ctx ? 'Loading past visits' : ctx.history.length === 0 ? 'First visit on this machine' : `${ctx.history.length} past visit${ctx.history.length > 1 ? 's' : ''}`}
-      </Row>
+      {lastSeen ? (
+        <Row icon={History} sub={['Last visit', faultOf(lastSeen.codePanne)?.label, lastSeen.date ? niceDate(lastSeen.date) : null].filter(Boolean).join(' · ')}>
+          {plainReport(lastSeen.summary) ?? 'No report on file'}
+        </Row>
+      ) : (
+        <Row icon={History} sub={last ? [lastFault?.label, niceDate(last.date)].filter(Boolean).join(' · ') || null : null}>
+          {!ctx ? 'Loading past visits' : ctx.history.length === 0 ? 'First visit on this machine' : `${ctx.history.length} past visit${ctx.history.length > 1 ? 's' : ''}`}
+        </Row>
+      )}
       <Row icon={Phone} sub={ctx?.call?.resume ?? null}>
         {ctx?.call ? 'Customer call attached' : 'No call for this job'}
       </Row>

@@ -112,6 +112,18 @@ export function lastVisit(last: { date: string | null; code_panne: string | null
   return { when: shortDay(last.date), sentence: what ? `Last visit, ${what.charAt(0).toLowerCase()}${what.slice(1)}` : 'Last visit on this machine' };
 }
 
+/** Le compte rendu d'un technicien sans ses références (pièces, identifiants) : les mots restent, les codes partent. */
+export function plainReport(s: string | null | undefined): string | null {
+  if (!s) return null;
+  const t = s
+    .replace(/\b[A-Z]{2,}(?:-[A-Z0-9]+)+\b/g, '')
+    .replace(/\(\s*\)/g, '')
+    .replace(/\s+([.,;:])/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  return t || null;
+}
+
 /** « Dec 2 », comme le « AUG 10 » de R6. */
 export function shortDay(iso: string | null | undefined): string | null {
   if (!iso) return null;
