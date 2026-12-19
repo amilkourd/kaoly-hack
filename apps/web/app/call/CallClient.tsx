@@ -11,6 +11,7 @@ type Line = { id: string; who: "agent" | "client" | "action"; text: string; fina
 type InterventionRow = {
   id: string; site: string; statut: string; priorite: string | null; panne_predite: string | null;
   confiance: number | null; date_prevue: string | null; creneau: string | null; symptome: string | null;
+  proposition: { technicien_nom?: string; date?: string; creneau?: string } | null;
 };
 
 const AGENT_STATE: Record<string, string> = {
@@ -110,7 +111,7 @@ export default function CallClient({ configured }: { configured: boolean }) {
     const load = async () => {
       const { data } = await sb
         .from("interventions")
-        .select("id,site,statut,priorite,panne_predite,confiance,date_prevue,creneau,symptome")
+        .select("id,site,statut,priorite,panne_predite,confiance,date_prevue,creneau,symptome,proposition")
         .eq("id", interventionId)
         .maybeSingle();
       if (alive && data) setIntervention(data as InterventionRow);
@@ -301,10 +302,11 @@ export default function CallClient({ configured }: { configured: boolean }) {
                   <p><span style={{ color: V.muted }}>Status · </span>{STATUS_EN[intervention.statut] ?? intervention.statut}</p>
                   {intervention.date_prevue ? (
                     <p><span style={{ color: V.muted }}>Scheduled · </span>{intervention.date_prevue} · {intervention.creneau}</p>
-                  ) : proposal ? (
+                  ) : intervention.proposition?.date || proposal ? (
                     <p>
                       <span style={{ color: V.muted }}>Proposed slot · </span>
-                      {proposal.date} · {proposal.creneau} · {proposal.technicien.split(" ")[0]} · the office will confirm
+                      {intervention.proposition?.date ?? proposal?.date} · {intervention.proposition?.creneau ?? proposal?.creneau} ·{" "}
+                      {(intervention.proposition?.technicien_nom ?? proposal?.technicien ?? "").split(" ")[0]} · the office will confirm
                     </p>
                   ) : null}
                 </>

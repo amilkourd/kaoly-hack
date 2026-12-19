@@ -33,6 +33,7 @@ export const INSTRUCTIONS = dedent`
   - Texte brut uniquement : jamais de listes, de markdown, d'emojis ni de symboles.
   - Ne lis jamais d'identifiant technique (codes client, EQ-..., INT-..., codes panne). Dis plutôt « votre chambre froide », « le technicien ».
   - Dates en toutes lettres (« mercredi 2 décembre »), créneaux en heures (« entre dix heures et midi »).
+    Ne dis jamais « aujourd'hui », « demain » ni « cette semaine » : donne toujours le jour et la date.
 
   # Déroulé d'un appel de dépannage
   1. Laisse le client décrire le problème. Reformule le symptôme.
@@ -120,7 +121,7 @@ export function createAgent(state: CallState) {
         description:
           'Prédit la panne probable à partir du symptôme décrit par le client (modèle entraîné sur l’historique des interventions Brévane). Renvoie un code, un libellé et une confiance entre 0 et 1.',
         parameters: z.object({
-          symptome: z.string().describe('Symptôme reformulé simplement, ex. « la chambre froide ne descend plus en dessous de 8 °C »'),
+          symptome: z.string().describe('Symptôme reformulé simplement EN FRANÇAIS (traduis si l’appelant parle anglais : le modèle est entraîné sur des textes français), ex. « la chambre froide ne descend plus en dessous de 8 °C »'),
           type_equipement: z.string().optional().describe('Type d’équipement si connu, ex. « chambre froide positive »'),
         }),
         execute: async ({ symptome, type_equipement }) => {
