@@ -27,7 +27,7 @@ export function AutomationGauge({ tasks, threshold, className }: AutomationGauge
           <div key={t.task} title={`${t.samples} decisions`}>
             <div className="flex items-baseline justify-between gap-4">
               <span className="truncate text-[16px] leading-tight">{t.task}</span>
-              <span className={cx("shrink-0 text-[16px] leading-tight font-semibold tabular-nums", !ok && "text-(--k-muted)")}>{pct} %</span>
+              <span className={cx("shrink-0 text-[16px] leading-tight font-medium tabular-nums", !ok && "text-(--k-muted)")}>{pct} %</span>
             </div>
             <div className="relative mt-2.5 h-[8px] rounded-full bg-(--k-surface2)">
               <div className={cx("h-full rounded-full", ok ? "bg-(--k-text)" : "bg-(--k-faint)")} style={{ width: `${pct}%` }} />

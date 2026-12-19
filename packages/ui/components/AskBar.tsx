@@ -116,10 +116,10 @@ export function AskAnswer({ status, answer, sources, error, onSourceSelect, cove
       )}
       {status === "loading" && <span role="status" aria-label="Searching" className="flex size-[58px] animate-pulse items-center justify-center rounded-full bg-(--k-blue-soft) text-(--k-blue-ink)"><IconSearch size={24} /></span>}
       {status === "error" && <p role="alert" className="text-[20px] leading-snug text-(--k-danger)">{error || "The Brain did not answer. Try again."}</p>}
-      {status === "unknown" && <p className="max-w-[60ch] font-display text-[clamp(24px,2.3vw,32px)] leading-[1.25] font-bold tracking-[-0.015em] text-(--k-text)">{answer || "I don't know: no source found."}</p>}
+      {status === "unknown" && <p className="max-w-[60ch] font-display text-[clamp(24px,2.3vw,32px)] leading-[1.25] font-medium tracking-[-0.015em] text-(--k-text)">{answer || "I don't know: no source found."}</p>}
       {status === "answered" && (
         <>
-          {title && <h2 className="font-display text-[clamp(24px,2.3vw,34px)]! leading-[1.2] font-bold tracking-[-0.015em]">{title}</h2>}
+          {title && <h2 className="font-display text-[clamp(24px,2.3vw,34px)]! leading-[1.2] font-medium tracking-[-0.015em]">{title}</h2>}
           {answer && <p className={cx("max-w-[64ch] text-[clamp(19px,1.85vw,27px)] leading-[1.4] whitespace-pre-line text-(--k-text)", title && "mt-4")}>{answer}</p>}
           {!!sources?.length && (
             <div className="mt-9 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -145,7 +145,7 @@ export function AskAnswer({ status, answer, sources, error, onSourceSelect, cove
                         <button type="button" onClick={() => onSourceSelect(s)} aria-label={`Open ${s.title}`} className={OPEN}><IconArrowUpRight size={18} /></button>
                       ) : null}
                     </div>
-                    <div className="mt-5 truncate font-display text-[19px] leading-tight font-semibold">{s.title}</div>
+                    <div className="mt-5 truncate font-display text-[19px] leading-tight font-medium">{s.title}</div>
                     {meta && <div className="mt-2 truncate text-[16px] leading-none text-(--k-faint)">{meta}</div>}
                   </article>
                 );

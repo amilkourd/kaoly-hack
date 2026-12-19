@@ -98,9 +98,9 @@ export const tokens = {
   radiusInstrument: "32px",
   radiusMedia: "36px",
   // Polices : variables posées par next/font dans apps/web/app/layout.tsx.
-  fontSans: "var(--font-geist), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
-  fontDisplay: "var(--font-bricolage), var(--font-geist), ui-sans-serif, system-ui, sans-serif",
-  fontMono: "var(--font-geist-mono), ui-monospace, 'SF Mono', Menlo, monospace",
+  fontSans: "var(--font-urbanist), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
+  fontDisplay: "var(--font-urbanist), ui-sans-serif, system-ui, sans-serif",
+  fontMono: "var(--font-urbanist), var(--font-geist-mono), ui-monospace, 'SF Mono', Menlo, monospace",
   fontDot: "var(--font-doto), var(--font-geist-mono), ui-monospace, monospace",
 } as const;
 

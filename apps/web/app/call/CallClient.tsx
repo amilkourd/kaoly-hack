@@ -232,7 +232,7 @@ export default function CallClient({ configured }: { configured: boolean }) {
         <section className="flex flex-col items-center gap-6 rounded-3xl border p-8 text-center" style={{ background: V.panel, borderColor: V.border }}>
           <div className="flex flex-col gap-1">
             <p className="text-xs uppercase tracking-[0.2em]" style={{ color: V.muted }}>Frost · service line</p>
-            <h1 className="text-3xl font-semibold">Call Kelvin</h1>
+            <h1 className="text-3xl font-medium">Call Kelvin</h1>
             <p className="text-sm" style={{ color: V.muted }}>Kelvin is Frost&apos;s AI assistant. Describe an equipment problem as a customer would, in English or French.</p>
           </div>
 
@@ -245,7 +245,7 @@ export default function CallClient({ configured }: { configured: boolean }) {
               <button
                 onClick={live ? hangUp : start}
                 aria-label={live ? "Hang up" : "Call Kelvin"}
-                className="flex h-40 w-40 items-center justify-center rounded-full text-lg font-semibold shadow-lg transition-transform hover:scale-105 focus-visible:outline-4"
+                className="flex h-40 w-40 items-center justify-center rounded-full text-lg font-medium shadow-lg transition-transform hover:scale-105 focus-visible:outline-4"
                 style={live ? { background: V.danger, color: V.dangerFg } : { background: V.accent, color: V.accentFg }}
               >
                 {live ? "Hang up" : phase === "ended" || phase === "error" ? "Call again" : "Call Kelvin"}
@@ -288,7 +288,7 @@ export default function CallClient({ configured }: { configured: boolean }) {
                 <p style={{ color: V.muted }}>{interventionId} · loading…</p>
               ) : (
                 <>
-                  <p className="text-base font-semibold">
+                  <p className="text-base font-medium">
                     {intervention.id} · {intervention.site === "paris" ? "Paris team" : "Lyon team"} · {intervention.priorite ?? "—"}
                   </p>
                   {intervention.symptome && <p><span style={{ color: V.muted }}>Customer report · </span>{intervention.symptome}</p>}

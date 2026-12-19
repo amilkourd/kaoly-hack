@@ -55,7 +55,7 @@ export function KpiTile({ label, value, unit, delta, higherIsBetter = true, peri
         <span
           role="img"
           aria-label={`Alert: ${alert}`}
-          className="absolute top-[18px] right-[18px] flex size-[44px] items-center justify-center rounded-full border-[3px] border-(--k-danger) bg-black text-[12px] leading-none font-bold text-white tabular-nums"
+          className="absolute top-[18px] right-[18px] flex size-[44px] items-center justify-center rounded-full border-[3px] border-(--k-danger) bg-black text-[12px] leading-none font-medium text-white tabular-nums"
         >
           {delta ? delta.replace(/\s/g, "") : ""}
         </span>

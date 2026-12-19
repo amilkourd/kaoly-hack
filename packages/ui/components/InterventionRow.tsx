@@ -108,7 +108,7 @@ export function InterventionRow(p: InterventionRowProps) {
       </div>
       <div className="mt-3 flex items-center gap-4">
         <div className="min-w-0 flex-1">
-          <div className="font-display text-[20px] leading-[1.25] font-semibold tracking-[-0.01em]">{p.predictedFault || p.equipment || "Request"}</div>
+          <div className="font-display text-[20px] leading-[1.25] font-medium tracking-[-0.01em]">{p.predictedFault || p.equipment || "Request"}</div>
           {(p.time || p.status === "termine" || p.status === "probleme") && (
             <div className="mt-1.5 flex items-center gap-2 text-[15px] leading-none text-(--k-faint)">
               {p.time && <span className="tabular-nums">{p.time}</span>}

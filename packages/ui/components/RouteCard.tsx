@@ -22,7 +22,7 @@ export type RouteCardProps = {
 function Disc({ f }: { f: Figure }) {
   return (
     <span className="flex size-[48px] shrink-0 flex-col items-center justify-center rounded-full bg-(--k-disc) leading-none text-white">
-      <span className="text-[15px] font-semibold tabular-nums">{f.value}</span>
+      <span className="text-[15px] font-medium tabular-nums">{f.value}</span>
       <span className="mt-0.5 text-[11px] text-white/65">{f.unit}</span>
     </span>
   );
@@ -37,7 +37,7 @@ export function RouteCard({ title, subtitle, distance, eta, routeHref, onRoute, 
   const inner = (
     <>
       <span className="flex flex-col leading-none">
-        <span className="text-[14px] font-semibold">{routeLabel}</span>
+        <span className="text-[14px] font-medium">{routeLabel}</span>
         {routeHint && <span className="mt-1 text-[11px] text-white/65">{routeHint}</span>}
       </span>
       <IconArrowUpRight size={16} />
@@ -49,7 +49,7 @@ export function RouteCard({ title, subtitle, distance, eta, routeHref, onRoute, 
       <div className="relative flex items-center gap-3">
         {distance && <Disc f={distance} />}
         <div className="min-w-0">
-          <div className="truncate text-[16px] leading-tight font-semibold">{title}</div>
+          <div className="truncate text-[16px] leading-tight font-medium">{title}</div>
           {subtitle && <div className="mt-1 truncate text-[14px] leading-tight text-(--k-muted)">{subtitle}</div>}
         </div>
       </div>

@@ -26,7 +26,7 @@ export function DatasetCounter({ title = "Examples collected today", total, item
         <div className="mt-6 flex flex-wrap gap-x-8 gap-y-3">
           {items.map((it) => (
             <div key={it.label} className="flex items-baseline gap-2">
-              <span className="text-[17px] font-semibold tabular-nums">{fmt(it.count)}</span>
+              <span className="text-[17px] font-medium tabular-nums">{fmt(it.count)}</span>
               <span className="text-[15px] text-(--k-muted)">{it.label}</span>
             </div>
           ))}
