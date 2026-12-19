@@ -94,6 +94,30 @@ Les permissions + le journal de chaque action d'agent + l'anonymisation = la ré
 
 ---
 
+## 3 bis. Le Cerveau Brévane (second brain) — priorité depuis 15h12
+
+Décision d'Amil (19 déc., 15h12) : le Cerveau passe **avant** le modèle de validation. C'est la mémoire de l'entreprise : tous les textes anonymisés de Paris et de Lyon, interrogeables en langage naturel, avec les sources.
+
+**Ce qu'il contient** (texte anonymisé uniquement, lignes de test exclues) : appels, rapports et comptes rendus, transcriptions terrain (dictées, contexte des vidéos), interventions (symptôme, panne constatée), décisions du bureau (`validations`). Paris + Lyon, Lyon ne se saute pas.
+
+**Ce qu'il fait**
+- `POST /api/ask` `{ question, role, site?, interventionId?, equipementId?, clientId? }` → `{ known, answer, lang, sources[] }`.
+  - `sources[]` : `{ id, type, title, date, site, snippet, interventionId?, equipementId?, mediaUrl?, href? }`. `type` ∈ `intervention | report | call | field_media | decision | figure`. `figure` = un chiffre lu dans une vue du cockpit (`href` = l'écran, `title` = le nom de la vue).
+  - Répond dans la langue de la question (français par défaut). Chaque affirmation s'appuie sur une source renvoyée. **Sans source suffisante : `known: false` et « Je ne sais pas »**, jamais une réponse inventée.
+  - Selon le rôle : bureau Paris → Paris ; bureau Lyon → Lyon ; CEO → les deux sites + les chiffres du cockpit. Un bureau ne reçoit pas les chiffres de marge.
+- `GET /api/ask/context?interventionId=…` (et `contextFor(interventionId)` dans `@kaoly/ml/server`) → `{ lastIntervention, summary, sources[] }` : ce qu'on sait de la machine avant d'y aller (« dernière intervention sur cette machine : … »). Lecture SQL directe d'abord (même équipement, puis même client), recherche vectorielle en complément.
+- Une vidéo filmée et son rapport sont cherchables **tout de suite** : ce qui n'est pas encore indexé l'est au moment de la question.
+
+**Comment** : index pgvector dans Supabase (table `brain_chunks`, `vector(1536)`, index HNSW, fonction `match_brain_chunks`). Embeddings `openai/text-embedding-3-small` et réponse `alibaba/qwen4-35b-a3b`, par la passerelle Vercel AI Gateway (`AI_GATEWAY_API_KEY`, `BRAIN_EMBEDDING_MODEL`, `BRAIN_LLM_MODEL` : déjà dans Vercel et dans `.env.local`, jamais dans le repo).
+
+**Où on le voit** : barre « Ask the Brain » en haut de `/labo` (l'écran s'appelle « Brain » dans l'interface ; le réseau animé reste, sous la barre), dans `/bureau` et dans `/ceo`, avec des sources cliquables. Kelvin a un outil `ask_memory`. La page caméra de l'app terrain affiche la dernière intervention sur la machine.
+
+**Deux questions doivent marcher en démo**
+1. « Dernière intervention sur ce groupe froid ? » : la vidéo qu'on vient de filmer sort en source.
+2. « Pourquoi la marge de Lyon est plus basse ? » : réponse appuyée sur les vues du cockpit et les chiffres de `docs/CLAIMS.md`, sources `figure`.
+
+Honnêteté : la couverture de l'index (N textes indexés sur M) est affichée ; rien n'est codé en dur ; une question hors périmètre reçoit « Je ne sais pas ».
+
 ## 4. Stack
 
 | Couche | Choix |

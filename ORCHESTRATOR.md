@@ -70,6 +70,20 @@ Un agent qui a besoin d'un changement hors de son périmètre (schéma, type par
 
 **Si la porte PARCOURS n'est pas franchie à 15h35**, mets en pause tout ce qui n'est pas sur le parcours et concentre les agents dessus. Ce qui n'est pas fini sort de la démo.
 
+## Priorité depuis 15h12 : le Cerveau Brévane
+
+Décision d'Amil. Contrat dans `docs/PRODUCT.md` §3 bis. Rien d'autre de nouveau n'est lancé.
+
+| Agent | Ce qu'il fait pour le Cerveau |
+|---|---|
+| `ml-data` | index + `/api/ask` + `contextFor` (`packages/ml/brain/`, `apps/web/app/api/ask/`), avant le modèle de validation |
+| `backend` | migration pgvector, table `brain_chunks`, fonction `match_brain_chunks`, priorité haute |
+| `web-builder` | barre « Ask the Brain » en haut de `/labo` (« Brain » dans l'interface), dans `/bureau` et `/ceo`, sources cliquables |
+| `voice-agent` | outil `ask_memory` (via `/api/ask`) |
+| `terrain-redesign` (remplace `mobile-builder`) | la page caméra affiche `contextFor(intervention)` |
+
+Si le Cerveau menace la porte PARCOURS, le gel est décalé de 15 minutes au plus.
+
 ## Boucle de coordination (toutes les 20 min)
 
 1. Lire `docs/STATUS.md`, `docs/REQUESTS.md` et l'état de chaque thread (`task_status`). Fusionner les branches prêtes.
