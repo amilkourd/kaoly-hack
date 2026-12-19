@@ -2,7 +2,7 @@
 
 ## Vue d'ensemble (orchestrateur)
 
-- Heure : 14h40
+- Heure : 14h47
 - Phase : P1 → P2 — contrainte annoncée par Amil à 13h53 : « on a une heure »
 - Portes : P0 ☑ (14h06) · BACKEND ☑ (14h20) · DESIGN ◐ (concepts de composants + idées UI/UX par écran rendus ; Amil travaille en direct avec `ui-designer` : thème clair, nom, logo, typo à venir) · validation Amil ☐ · PARCOURS ☐ · Gel ☐
 - En ligne : https://kaoly-hack.vercel.app (public) · repo https://github.com/amilkourd/kaoly-hack · Supabase `kaoly-hack` (ref `pqyybhhtsnodylnabfqv`, Paris)
@@ -14,7 +14,8 @@
 - Vonage : numéro US +1 201 875 1724 libre → celui de l'agent. Numéro GB déjà lié à une autre application → on n'y touche pas
 - Déploiement : Vercel n'est pas branché sur GitHub → production déployée par l'orchestrateur en CLI, previews par les agents en CLI
 - Blocages : aucun
-- Manque côté Amil : validation du design (signal pour lancer `web-builder` et `mobile-builder`) · nom du produit
+- Marque (14h45, `design/BRANDING.md`) : produit **Frost**, assistant **Kelvin**, fond glacier, Bricolage Grotesque, thème clair → `ui-designer` refait tout, logo SVG et icônes compris
+- Manque côté Amil : validation du design (signal pour lancer `web-builder` et `mobile-builder`)
 - Prochaine action : fusionner `voice-agent` dès que /call marche ; lancer les builders à la validation du design
 
 ## Réel / Pas encore
