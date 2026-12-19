@@ -19,6 +19,8 @@ const it = must(await anon.rpc('create_intervention', {
   p_equipement_id: eq[0]?.id ?? null, p_priorite: 'P1', p_panne_predite: 'FROID-01', p_confiance: 0.7, p_cree_par: 'smoke_test',
 }), 'create_intervention');
 console.log('  →', it.id, it.site, it.statut, it.equipement_id);
+const flag = must(await anon.from('interventions').select('est_test').eq('id', it.id).single(), 'lecture est_test');
+console.log(flag.est_test ? 'ok intervention marquée est_test (cree_par contient « test »)' : 'ÉCHEC : intervention de test non marquée !');
 const slots = must(await anon.rpc('propose_slot', { p_intervention_id: it.id, p_agent: 'smoke_test' }), 'propose_slot');
 console.table(slots);
 must(await anon.rpc('assign_tech', { p_intervention_id: it.id, p_technicien_id: slots[0].technicien_id, p_date: slots[0].date, p_creneau: slots[0].creneau, p_par: 'smoke_test' }), 'assign_tech');
@@ -55,6 +57,10 @@ console.log(badRes.error ? 'ok resultat invalide refusé' : 'ÉCHEC : resultat i
 const ins = await anon.from('interventions').insert({ id: 'HACK', site: 'paris', source_site: 'x', statut: 'x' });
 console.log(ins.error ? 'ok écriture directe anon refusée (RLS)' : 'ÉCHEC : écriture directe anon acceptée !');
 
+const inCockpit = must(await anon.from('v_interventions_finance').select('id').eq('id', it.id), 'lecture cockpit');
+console.log(inCockpit.length === 0 ? 'ok intervention de test absente des vues cockpit' : 'ÉCHEC : test visible dans le cockpit !');
+
+if (process.argv.includes('--keep')) { console.log('--keep : lignes de test conservées (purge : node supabase/seed/purge-tests.mjs --yes)'); process.exit(0); }
 // nettoyage
 await admin.storage.from('medias').remove([videoPath]);
 await admin.from('dataset_items').delete().eq('source_id', it.id);
