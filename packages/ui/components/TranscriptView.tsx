@@ -9,7 +9,7 @@ export type TranscriptViewProps = { items: TranscriptItem[]; className?: string 
 /** Conversation + actions de Kelvin intercalées. Sobre : bulles sur verre clair, actions en ligne fine. (Refonte d'après R6/R7 : étape 2.) */
 export function TranscriptView({ items, className }: TranscriptViewProps) {
   return (
-    <div className={cx("flex flex-col gap-3 rounded-[20px] border border-(--k-border) bg-(--k-glass) p-5 text-(--k-text) shadow-(--k-shadow)", className)}>
+    <div className={cx("flex flex-col gap-3 rounded-[32px] bg-(--k-glass) p-5 text-(--k-text) shadow-(--k-shadow)", className)}>
       {items.map((it, i) => {
         if (it.kind === "action") {
           return (
@@ -25,7 +25,7 @@ export function TranscriptView({ items, className }: TranscriptViewProps) {
           <div key={i} className={cx("flex flex-col", client ? "items-start" : "items-end")}>
             <div
               title={`${client ? "Customer" : "Kelvin"} · ${it.channel === "appel" ? "Call" : "WhatsApp"}${it.at ? ` · ${it.at}` : ""}`}
-              className={cx("max-w-[82%] rounded-[20px] px-4 py-2.5 text-[15px] leading-snug", client ? "bg-white/75 text-(--k-text)" : "bg-(--k-night) text-white")}
+              className={cx("max-w-[82%] rounded-[32px] px-4 py-2.5 text-[15px] leading-snug", client ? "bg-white/75 text-(--k-text)" : "bg-(--k-night) text-white")}
             >
               {it.text}
             </div>
