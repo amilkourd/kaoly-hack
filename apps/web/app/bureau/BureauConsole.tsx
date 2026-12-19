@@ -32,7 +32,8 @@ function requestOf(c: ConsoleCard): ConsoleRequest {
     fault: c.issue.icon,
     status: c.status,
     progress: c.progress,
-    route: c.route
+    // The peach route card only while the technician is on the job (en_cours): a planned visit is not a trip.
+    route: c.route && c.onSite
       ? { distance: { value: c.route.distanceKm.toFixed(1), unit: "km" }, eta: c.route.etaMin != null ? { value: String(c.route.etaMin), unit: "min" } : null }
       : null,
   };
