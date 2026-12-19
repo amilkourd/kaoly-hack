@@ -155,37 +155,66 @@ function Row({ r, selected, onSelect }: { r: ConsoleRequest; selected: boolean; 
 }
 
 function Attachment({ a, onOpen }: { a: ConsoleAttachment; onOpen?: (a: ConsoleAttachment) => void }) {
-  const thumbCls = "h-[52px] w-[64px] shrink-0 rounded-[12px] bg-white/60 object-cover";
+  const media = "absolute inset-0 size-full object-cover";
   const body = (
     <>
       {a.thumb || a.videoSrc ? (
-        <span className="relative block shrink-0">
+        <span className="relative block min-h-[56px] w-full flex-1 overflow-hidden rounded-[12px] bg-white/60">
           {a.thumb ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={a.thumb} alt="" className={thumbCls} />
+            <img src={a.thumb} alt="" className={media} />
           ) : (
-            <video src={`${a.videoSrc}#t=0.1`} preload="metadata" muted playsInline className={thumbCls} />
+            <video src={`${a.videoSrc}#t=0.1`} preload="metadata" muted playsInline className={media} />
           )}
           {a.kind !== "photo" && a.kind !== "file" && (
-            <span className="absolute top-1/2 left-1/2 flex size-[26px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-[#111]"><IconPlay size={13} /></span>
+            <span className="absolute top-1/2 left-1/2 flex size-[34px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-[#111]"><IconPlay size={15} /></span>
           )}
         </span>
       ) : (
-        <IconDisc tone={a.kind === "file" ? "blue" : "peach"} size={40}>
-          {a.kind === "file" ? <IconFile size={18} /> : a.kind === "photo" ? <IconField size={18} /> : <IconPlay size={18} />}
+        <IconDisc tone={a.kind === "file" ? "blue" : "peach"} size={44}>
+          {a.kind === "file" ? <IconFile size={20} /> : a.kind === "photo" ? <IconField size={20} /> : <IconPlay size={20} />}
         </IconDisc>
       )}
-      <span className="min-w-0 flex-1 text-left">
-        <span className="block truncate text-[14px] leading-tight font-medium text-[#111]">{a.title}</span>
-        {a.meta && <span className="mt-1 block truncate text-[12px] leading-tight text-[rgba(17,17,17,0.6)] tabular-nums">{a.meta}</span>}
+      <span className="mt-auto block w-full min-w-0 text-left">
+        <span className="block truncate text-[15px] leading-tight font-medium text-[#111]">{a.title}</span>
+        {a.meta && <span className="mt-1.5 block truncate text-[12px] leading-tight text-[rgba(17,17,17,0.6)] tabular-nums">{a.meta}</span>}
       </span>
     </>
   );
-  const cls = cx(GLASS_TILE, "flex w-full shrink-0 items-center gap-3 p-2.5! outline-none");
+  const cls = cx(GLASS_TILE, "flex min-h-[96px] w-full flex-1 flex-col items-start gap-3 outline-none");
   const live = "transition-colors hover:bg-white/70 focus-visible:ring-2 focus-visible:ring-[#111]/40";
   if (a.href) return <a href={a.href} target="_blank" rel="noreferrer" className={cx(cls, live)}>{body}</a>;
   if (onOpen) return <button type="button" onClick={() => onOpen(a)} className={cx(cls, live)}>{body}</button>;
   return <div className={cls}>{body}</div>;
+}
+
+/** Créneau réel lu dans le texte déjà mis en forme (« 08:00 – 10:00 ») : heures décimales, ou null. */
+function slotHours(slot?: string | null): [number, number] | null {
+  const m = slot?.match(/(\d{1,2})[:h](\d{2})\s*[–—-]\s*(\d{1,2})[:h](\d{2})/);
+  if (!m) return null;
+  const a = +m[1] + +m[2] / 60;
+  const b = +m[3] + +m[4] / 60;
+  return b > a && b <= 24 ? [a, b] : null;
+}
+
+/** Barre de journée : piste 08 → 18 (élargie si le créneau en sort), segment noir sur le créneau réel. */
+function DayBar({ from, to }: { from: number; to: number }) {
+  const lo = Math.min(8, Math.floor(from));
+  const hi = Math.max(18, Math.ceil(to));
+  const marks: number[] = [];
+  for (let h = lo; h <= hi; h += 2) marks.push(h);
+  const pct = (h: number) => ((h - lo) / (hi - lo)) * 100;
+  return (
+    <div className="flex min-h-[56px] flex-1 flex-col gap-2" aria-hidden>
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-[16px] bg-[rgba(17,17,17,0.05)]">
+        {marks.slice(1, -1).map((h) => <span key={h} className="absolute inset-y-0 w-px bg-[rgba(17,17,17,0.07)]" style={{ left: `${pct(h)}%` }} />)}
+        <span className="absolute inset-y-0 rounded-[16px] bg-[#111]" style={{ left: `${pct(from)}%`, width: `${pct(to) - pct(from)}%` }} />
+      </div>
+      <div className="relative h-3 text-[11px] leading-none text-[rgba(17,17,17,0.6)] tabular-nums">
+        {marks.map((h, k) => <span key={h} className={cx("absolute top-0", k === 0 ? "" : k === marks.length - 1 ? "-translate-x-full" : "-translate-x-1/2")} style={{ left: `${pct(h)}%` }}>{String(h).padStart(2, "0")}</span>)}
+      </div>
+    </div>
+  );
 }
 
 export function ConsoleScreen({ requests, selectedId, onSelect, onOpen, detail, onCallBack, onReject, onVoice, onApprove, decisionDisabled, onRoute, onAttachmentOpen, ask, aside, className }: ConsoleScreenProps) {
@@ -199,16 +228,33 @@ export function ConsoleScreen({ requests, selectedId, onSelect, onOpen, detail, 
   const route = !place && cur?.route ? cur.route : null;
   const files = detail?.attachments ?? [];
   const causeCard = !!(detail?.cause || decide);
-  const side = !!((causeCard && (tech || slot)) || place || route || files.length);
+  const hours = slotHours(slot);
+  // Colonne de droite seulement si une carte peut s'y étirer (pièces jointes) ; sinon l'adresse passe au milieu : jamais de trou.
+  const side = files.length > 0;
+  // Avec une carte « cause », le technicien et son créneau passent à droite ; la carte client s'étire si rien d'autre ne le fait.
+  const visitSide = causeCard && side;
+  const stretchRequest = conf === null && (visitSide || !hours);
+  const where = (place || route) && (
+    <RouteCard
+      className="shrink-0"
+      title={place ? place.title : cur!.client.name}
+      subtitle={(place ? place.subtitle : cur!.client.place) ?? undefined}
+      distance={place ? (place.distance && place.eta ? place.distance : null) : route!.distance}
+      eta={place ? (place.distance && place.eta ? place.eta : null) : route!.eta}
+      routeHref={(place ? place.href : route!.href) ?? undefined}
+      onRoute={!place && !route!.href && onRoute ? () => onRoute(cur!.id) : undefined}
+    />
+  );
   const visit = (tech || slot) && (
-    <section aria-label="Visit" className={cx(GLASS_CARD, "flex shrink-0 flex-col gap-3.5")}>
+    <section aria-label="Visit" className={cx(GLASS_CARD, "flex flex-col gap-3.5", hours ? "min-h-[186px] flex-1" : "shrink-0")}>
       {tech && (
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           <Avatar seed={tech.id} name={tech.name} src={tech.src} size={44} />
           <span className="min-w-0 flex-1 truncate text-[16px] leading-tight font-medium text-[#111]">{tech.name}</span>
         </div>
       )}
-      {slot && <p className="text-[22px] leading-tight font-light text-[#111] tabular-nums">{slot}</p>}
+      {slot && <p className="shrink-0 text-[22px] leading-tight font-light text-[#111] tabular-nums">{slot}</p>}
+      {hours && <DayBar from={hours[0]} to={hours[1]} />}
     </section>
   );
   return (
@@ -236,7 +282,7 @@ export function ConsoleScreen({ requests, selectedId, onSelect, onOpen, detail, 
       ) : (
         <>
           <div className={cx(COL, !side && "lg:col-span-2")}>
-            <section aria-label="Request" className={cx(GLASS_CARD, "flex shrink-0 flex-col gap-4")}>
+            <section aria-label="Request" className={cx(GLASS_CARD, "flex flex-col gap-4", stretchRequest ? "min-h-[150px] flex-1" : "shrink-0")}>
               <header className="flex items-center gap-3">
                 <InitialsDisc name={cur.client.name} src={cur.client.src} size={52} tone="peach" />
                 <h2 className="min-w-0 flex-1 text-[17px]! leading-tight font-medium text-[#111]">{cur.client.name}</h2>
@@ -248,7 +294,7 @@ export function ConsoleScreen({ requests, selectedId, onSelect, onOpen, detail, 
                 ) : null}
                 {onOpen && <button type="button" aria-label="Open the full record" title="Open the full record" onClick={() => onOpen(cur.id)} className={GLASS_ROUND}><IconArrowUpRight size={19} /></button>}
               </header>
-              <div className="flex items-center gap-3.5">
+              <div className={cx("flex items-center gap-3.5", stretchRequest && "min-h-0 flex-1")}>
                 {cur.fault && <FaultIcon kind={cur.fault} size={46} />}
                 <p className="min-w-0 flex-1 text-[clamp(20px,1.75vw,26px)] leading-[1.2] font-light tracking-[-0.01em] text-balance text-[#111]">
                   {detail?.quote ? `“${detail.quote.replace(/^["“”«\s]+|["“”»\s]+$/g, "")}”` : cur.title}
@@ -256,7 +302,6 @@ export function ConsoleScreen({ requests, selectedId, onSelect, onOpen, detail, 
               </div>
             </section>
 
-            {!causeCard && visit}
             {causeCard && (
               <section aria-label={detail?.causeConfirmed ? "Confirmed on site" : "Likely cause"} title={detail?.hint ?? undefined} className={cx(GLASS_CARD, "flex min-h-0 flex-col gap-3.5", conf !== null ? "min-h-[250px] flex-1" : "shrink-0")}>
                 {detail?.cause && <h2 className={cx(CARD_TITLE, "flex h-[24px] shrink-0 items-center")}>{detail.causeConfirmed ? "Confirmed on site" : "Likely cause"}</h2>}
@@ -269,37 +314,17 @@ export function ConsoleScreen({ requests, selectedId, onSelect, onOpen, detail, 
                 {decide && <ValidationBar className="shrink-0" onReject={onReject} onEdit={onVoice} onValidate={onApprove} isDisabled={decisionDisabled} model={null} />}
               </section>
             )}
+            {!side && where}
+            {!visitSide && visit}
           </div>
 
           {side && (
             <div className={COL}>
-              {causeCard && visit}
-              {place && (
-                <RouteCard
-                  className="shrink-0"
-                  title={place.title}
-                  subtitle={place.subtitle ?? undefined}
-                  distance={place.distance && place.eta ? place.distance : null}
-                  eta={place.distance && place.eta ? place.eta : null}
-                  routeHref={place.href ?? undefined}
-                />
-              )}
-              {route && (
-                <RouteCard
-                  className="shrink-0"
-                  title={cur.client.name}
-                  subtitle={cur.client.place ?? undefined}
-                  distance={route.distance}
-                  eta={route.eta}
-                  routeHref={route.href ?? undefined}
-                  onRoute={!route.href && onRoute ? () => onRoute(cur.id) : undefined}
-                />
-              )}
-              {files.length > 0 && (
-                <section aria-label="Attachments" className={cx(GLASS_CARD, "flex shrink-0 flex-col gap-2.5 p-3!")}>
-                  {files.map((a) => <Attachment key={a.id} a={a} onOpen={onAttachmentOpen} />)}
-                </section>
-              )}
+              {where}
+              {visitSide && visit}
+              <section aria-label="Attachments" className={cx(GLASS_CARD, "flex min-h-0 flex-1 flex-col gap-2.5 p-3!")}>
+                {files.map((a) => <Attachment key={a.id} a={a} onOpen={onAttachmentOpen} />)}
+              </section>
             </div>
           )}
         </>
