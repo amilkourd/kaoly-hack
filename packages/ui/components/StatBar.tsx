@@ -10,7 +10,7 @@ export function StatBar({ items, tone = "paper", className }: StatBarProps) {
   return (
     <ul
       className={cx(
-        "flex min-h-[50px] flex-wrap items-center justify-center gap-x-7 gap-y-2 rounded-[25px] px-6 py-[13px] text-[16px] leading-[22px]",
+        "flex min-h-[50px] flex-wrap items-center justify-center gap-x-6 gap-y-2 rounded-[25px] px-5 py-[13px] text-[15.5px] leading-[22px]",
         tone === "glass" ? "bg-(--k-text)/[0.07] text-(--k-muted)" : "bg-(--k-surface2) text-(--k-muted)",
         className,
       )}

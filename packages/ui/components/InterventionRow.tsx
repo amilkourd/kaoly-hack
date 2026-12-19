@@ -38,19 +38,19 @@ export function InterventionRow(p: InterventionRowProps) {
           )}
         </div>
         <div className="mt-1 truncate text-[13px] leading-tight text-(--k-muted)">
-          {p.equipment ? `${p.equipment} · ` : ""}
           {p.predictedFault}
+          {p.equipment ? ` · ${p.equipment}` : ""}
         </div>
       </div>
       {pct !== null && (
-        <div className="flex w-[52px] shrink-0 flex-col items-end gap-1.5" title="Diagnostic model confidence">
+        <div className="flex w-[44px] shrink-0 flex-col items-end gap-1.5" title="Diagnostic model confidence">
           <span className="text-[13px] leading-none text-(--k-text) tabular-nums">{pct} %</span>
           <span className="block h-[3px] w-full overflow-hidden rounded-full bg-(--k-text)/10">
             <span className="block h-full rounded-full bg-(--k-text)" style={{ width: `${pct}%` }} />
           </span>
         </div>
       )}
-      <div className="flex w-[104px] shrink-0 flex-col items-end gap-1">
+      <div className="flex min-w-[88px] shrink-0 flex-col items-end gap-1">
         <StatusPill status={p.status} />
         {p.technician && <span className="max-w-full truncate text-[12px] leading-none text-(--k-muted)">{p.technician}</span>}
       </div>

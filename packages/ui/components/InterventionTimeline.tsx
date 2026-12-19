@@ -29,8 +29,8 @@ function Node({ state }: { state: TimelineStep["state"] }) {
   }
   return (
     <span
-      className={cx("relative z-10 flex size-[30px] shrink-0 items-center justify-center rounded-full border-[2.5px] bg-(--k-night)", state === "current" ? "border-white/55" : "border-white/30")}
-      style={state === "current" ? { boxShadow: "0 0 16px rgba(255,255,255,0.38), inset 0 0 6px rgba(255,255,255,0.18)" } : undefined}
+      className={cx("relative z-10 flex size-[30px] shrink-0 items-center justify-center rounded-full border-2 bg-(--k-night)", state === "current" ? "border-white/50" : "border-white/25")}
+      style={state === "current" ? { boxShadow: "0 0 14px rgba(255,255,255,0.32), inset 0 0 6px rgba(255,255,255,0.16)" } : undefined}
     >
       <span className="size-[13px] rounded-full bg-white" />
     </span>
@@ -45,11 +45,11 @@ export function InterventionTimeline({ steps, eta, aside, className }: Intervent
   return (
     <div className={cx("relative overflow-hidden rounded-[32px] bg-(--k-night) text-(--k-night-text)", className)}>
       {aside && (
-        <div className="absolute inset-y-0 right-0 w-[56%]" style={{ maskImage: "linear-gradient(to right, transparent 0, black 42%)", WebkitMaskImage: "linear-gradient(to right, transparent 0, black 42%)" }}>
+        <div className="absolute inset-y-0 right-0 w-[54%]" style={{ maskImage: "linear-gradient(to right, transparent 0, black 58%)", WebkitMaskImage: "linear-gradient(to right, transparent 0, black 58%)" }}>
           {aside}
         </div>
       )}
-      <ol className={cx("relative flex flex-col py-[34px] pr-6 pl-[38px]", !!aside && "max-w-[62%]")}>
+      <ol className={cx("relative flex flex-col py-[34px] pr-6 pl-[38px]", !!aside && "max-w-[74%]")}>
         {steps.map((s, i) => {
           const last = i === steps.length - 1;
           const lit = s.state === "done";
@@ -59,9 +59,14 @@ export function InterventionTimeline({ steps, eta, aside, className }: Intervent
               <Node state={s.state} />
               <div className="min-w-0 flex-1 pt-[4px]">
                 <div className={cx("text-[17px] leading-[22px]", s.state === "todo" ? "text-white/40" : "text-(--k-night-text)")}>{s.label}</div>
-                {s.detail && <div className={cx("mt-0.5 text-[13px] leading-[18px]", s.state === "todo" ? "text-white/25" : "text-(--k-night-muted)")}>{s.detail}</div>}
+                {(s.detail || (aside && s.at)) && (
+                  <div className={cx("mt-0.5 text-[13px] leading-[18px]", s.state === "todo" ? "text-white/25" : "text-(--k-night-muted)")}>
+                    {aside && s.at && <span className="tabular-nums">{s.at}{s.detail ? " · " : ""}</span>}
+                    {s.detail}
+                  </div>
+                )}
               </div>
-              {s.at && <span className="pt-[6px] text-[13px] leading-[18px] text-(--k-night-muted) tabular-nums">{s.at}</span>}
+              {!aside && s.at && <span className="pt-[6px] text-[13px] leading-[18px] text-(--k-night-muted) tabular-nums">{s.at}</span>}
             </li>
           );
         })}

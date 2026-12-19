@@ -42,8 +42,8 @@ export type MediaCardProps = {
  */
 export function MediaCard({ title, subtitle, videoSrc, poster, chips, footer, badge, overlay, alt, className }: MediaCardProps) {
   return (
-    <div className={cx("rounded-[36px] bg-(--k-surface) text-(--k-text)", className)}>
-      <div className="relative aspect-[4/3] overflow-hidden rounded-[36px] bg-(--k-surface3) shadow-[0_14px_28px_-18px_rgba(17,26,30,0.55)]">
+    <div className={cx("rounded-[40px] bg-(--k-surface) p-[5px] text-(--k-text)", className)}>
+      <div className="relative aspect-[4/3] overflow-hidden rounded-[35px] bg-(--k-surface3) shadow-[0_14px_26px_-16px_rgba(17,26,30,0.5)]">
         {videoSrc ? (
           <video src={videoSrc} poster={poster} controls playsInline className="size-full object-cover" />
         ) : poster ? (
@@ -58,8 +58,8 @@ export function MediaCard({ title, subtitle, videoSrc, poster, chips, footer, ba
         {badge && <ReadingBadge {...badge} className="absolute top-[14px] left-1/2 -translate-x-1/2" />}
         {overlay && <div className="absolute right-[22px] bottom-[20px] max-w-[80%]">{overlay}</div>}
       </div>
-      <div className="flex flex-col items-center px-[26px] pt-[22px] pb-[24px] text-center">
-        <div className="font-display text-[24px] leading-[1.15] font-medium tracking-[-0.01em]">{title}</div>
+      <div className="flex flex-col items-center px-[21px] pt-[22px] pb-[19px] text-center">
+        <div className="font-display text-[22px] leading-[1.15] font-medium tracking-[-0.01em]">{title}</div>
         {subtitle && <div className="mt-1.5 text-[16px] leading-tight text-(--k-muted)">{subtitle}</div>}
         {chips.length > 0 && <ContextChips chips={chips} className="mt-[18px] w-full" />}
         {footer && <div className="mt-4 w-full">{footer}</div>}

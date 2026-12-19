@@ -135,7 +135,7 @@ export default function ComponentsVsReferences() {
           </div>
         </RefPair>
 
-        <RefPair name="InterventionTimeline + OpsMap" zone="R1 — dashed line with nodes, map bleeding off the right edge, one teal route" src="/design-refs/r1-carte-trajet.png" refWidth={320} refBg="#383838" taken="Taken literally: near-black card (32 px radius), 1.5 px dashed line, white dot in a grey ring (30 px), unlit rings for what is still to come, 17 px labels with a 13 px grey sub-label, one thick route with a halo, white cursor, “20 / minutes” bottom right. Changed: the route is glacier turquoise; the map is Mapbox dark-v11, desaturated and darkened.">
+        <RefPair name="InterventionTimeline + OpsMap" zone="R1 — dashed line with nodes, map bleeding off the right edge, one teal route" src="/design-refs/r1-carte-trajet.png" refWidth={320} refBg="#383838" taken="Taken literally: near-black card (32 px radius), 1.5 px dashed line, white dot in a grey ring (30 px), unlit rings for what is still to come, 17 px labels with a 13 px grey sub-label, one thick route with a halo, white cursor, “20 / minutes” bottom right. Changed: the route is glacier turquoise; the map is a Mapbox style, desaturated and darkened.">
           <div className="flex flex-wrap items-start gap-4 p-4">
             <InterventionTimeline
               className="w-[420px] max-w-full"
@@ -148,8 +148,9 @@ export default function ComponentsVsReferences() {
         </RefPair>
 
         <RefPair name="OpsMap" zone="R3 — dark map, barely visible roads, thick route, white triangle, big figure, corner captions" src="/design-refs/r3-widget.png" refWidth={300} refBg="#3a3a3a" taken="Taken: the dark instrument card (32 px), the white triangle for a technician, the big arrival figure bottom left, tiny spaced capitals for the legend. Paris and Lyon share one card; a job is a white dot, turquoise when in progress, red for an issue.">
-          <div className="p-4">
-            <OpsMap points={FAKE_POINTS} route={FAKE_ROUTE} mapboxToken={MAPBOX} selectedId="f1" height={300} />
+          <div className="flex flex-wrap items-start gap-4 p-4">
+            <OpsMap className="w-[380px] max-w-full" sites={["paris"]} focus="route" points={[]} route={FAKE_ROUTE} mapboxToken={MAPBOX} height={400} />
+            <OpsMap className="min-w-[520px] flex-1" points={FAKE_POINTS} route={FAKE_ROUTE} mapboxToken={MAPBOX} selectedId="f1" height={300} />
           </div>
         </RefPair>
 

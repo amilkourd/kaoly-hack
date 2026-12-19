@@ -36,8 +36,8 @@ export const FAKE_TRANSCRIPT: TranscriptItem[] = [
 ];
 
 export const FAKE_CONTEXT: ContextChip[] = [
-  { kind: "machine", label: "Equipment", value: "Chambre froide 6 m³" },
-  { kind: "historique", label: "History", value: "2 faults / 12 months" },
+  { kind: "machine", label: "Equipment", value: "6 m³" },
+  { kind: "historique", label: "History, last 12 months", value: "2 faults" },
   { kind: "lieu", label: "Place", value: "Paris 11e" },
 ];
 
@@ -131,7 +131,7 @@ export const FAKE_TODAY_JOBS = [
 ];
 
 export const FAKE_TIMELINE = [
-  { label: "Call received", detail: "« ne descend plus sous 8 °C »", state: "done" as const, at: "14:00" },
+  { label: "Call received", detail: "« bloquée à 8 °C »", state: "done" as const, at: "14:00" },
   { label: "Possible cause", detail: "Fuite de fluide · 82 %", state: "done" as const, at: "14:01" },
   { label: "Validated by the office", detail: "1 click", state: "done" as const, at: "14:03" },
   { label: "Technician on the way", detail: "Tech. P-03 · part loaded", state: "current" as const, at: "14:20" },

@@ -78,10 +78,10 @@ export function DenseTable<T>({ columns, rows, rowKey, onRowActivate, filterPlac
               <tr
                 key={rowKey(row)}
                 onClick={() => { setActive(i); onRowActivate?.(row); }}
-                className={cx("h-9 border-b border-(--k-border)/60", i === active ? "bg-white/45" : "hover:bg-white/25", onRowActivate && "cursor-pointer")}
+                className={cx("h-10 border-b border-(--k-border)/60", i === active ? "bg-white/45" : "hover:bg-white/25", onRowActivate && "cursor-pointer")}
               >
                 {columns.map((c) => (
-                  <td key={c.key} className={cx("px-3 text-(--k-text)", c.align === "right" ? "text-right tabular-nums" : "")}>
+                  <td key={c.key} className={cx("max-w-[230px] truncate px-3 whitespace-nowrap text-(--k-text) tabular-nums", c.align === "right" ? "text-right" : "")}>
                     {c.render ? c.render(row) : c.value(row)}
                   </td>
                 ))}

@@ -52,37 +52,47 @@ const invY = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) 
 
 type View = { lng: number; lat: number; zoom: number; cx: number; cy: number; scale: number };
 
-function fit(box: { w: number; s: number; e: number; n: number }, W: number, H: number, pad: number, maxZoom: number): View {
+type Pad = { l: number; r: number; t: number; b: number };
+
+/** Cadre `box` dans la zone utile (image W×H moins les marges), marges éventuellement asymétriques. */
+function fit(box: { w: number; s: number; e: number; n: number }, W: number, H: number, pad: Pad, maxZoom: number): View {
   const dx = Math.max(mx(box.e) - mx(box.w), 1e-6);
   const dy = Math.max(my(box.s) - my(box.n), 1e-6);
-  const zoom = Math.round(Math.min(maxZoom, Math.log2((W - 2 * pad) / (dx * 512)), Math.log2((H - 2 * pad) / (dy * 512))) * 100) / 100;
-  const cx = (mx(box.w) + mx(box.e)) / 2;
-  const cy = (my(box.n) + my(box.s)) / 2;
-  return { lng: cx * 360 - 180, lat: invY(cy), zoom, cx, cy, scale: 512 * 2 ** zoom };
+  const zoom = Math.round(Math.min(maxZoom, Math.log2((W - pad.l - pad.r) / (dx * 512)), Math.log2((H - pad.t - pad.b) / (dy * 512))) * 100) / 100;
+  const scale = 512 * 2 ** zoom;
+  const cx = (mx(box.w) + mx(box.e)) / 2 - (pad.l - pad.r) / (2 * scale);
+  const cy = (my(box.n) + my(box.s)) / 2 - (pad.t - pad.b) / (2 * scale);
+  return { lng: cx * 360 - 180, lat: invY(cy), zoom, cx, cy, scale };
 }
+
+const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
 
 const ROUTE = "#46cdd6";
 
 function Pane({ site, points, token, selectedId, onSelect, route, focus, bare, single }: { site: Site; points: OpsMapPoint[]; token?: string; selectedId?: string; onSelect?: (id: string) => void; route?: OpsMapRoute; focus: "site" | "route"; bare: boolean; single: boolean }) {
   const b = BOX[site];
-  const [W, H] = bare ? [520, 640] : single ? [1040, 520] : [640, 520];
+  const [W, H] = bare ? [320, 640] : single ? [1040, 520] : [640, 520];
   let box: { w: number; s: number; e: number; n: number } = b;
   if (focus === "route" && route && route.path.length > 1) {
     const lngs = route.path.map((p) => p[0]);
     const lats = route.path.map((p) => p[1]);
     box = { w: Math.min(...lngs), e: Math.max(...lngs), s: Math.min(...lats), n: Math.max(...lats) };
   }
-  const v = fit(box, W, H, focus === "route" ? (bare ? 90 : 110) : 24, focus === "route" ? 14.5 : 13);
+  // bare : la moitié gauche se fond dans la carte (R1) et le chiffre occupe le bas → le trajet est cadré à droite, en haut.
+  const pad: Pad = focus !== "route" ? { l: 24, r: 24, t: 24, b: 24 } : bare ? { l: 168, r: 40, t: 70, b: 130 } : { l: 90, r: 90, t: 70, b: 150 };
+  const v = fit(box, W, H, pad, focus === "route" ? 14.5 : 13);
   const px = (lng: number) => W / 2 + (mx(lng) - v.cx) * v.scale;
   const py = (lat: number) => H / 2 + (my(lat) - v.cy) * v.scale;
+  // Échelle de rue : navigation-night (routes larges gris foncé, R1). Vue d'ensemble : dark-v11 (routes à peine visibles, R3).
+  const street = focus === "route" && !!route;
   const bg = token
-    ? `https://api.mapbox.com/styles/v1/mapbox/dark-v11/static/${v.lng.toFixed(5)},${v.lat.toFixed(5)},${v.zoom},0/${W}x${H}@2x?access_token=${encodeURIComponent(token)}&attribution=false&logo=false`
+    ? `https://api.mapbox.com/styles/v1/mapbox/${street ? "navigation-night-v1" : "dark-v11"}/static/${v.lng.toFixed(5)},${v.lat.toFixed(5)},${v.zoom},0/${W}x${H}@2x?access_token=${encodeURIComponent(token)}&attribution=false&logo=false`
     : undefined;
   const line = route?.path.map(([lng, lat]) => `${px(lng).toFixed(1)},${py(lat).toFixed(1)}`).join(" ");
   const start = route?.path[0];
   const next = route?.path[1];
   const end = route?.path[route.path.length - 1];
-  const heading = start && next ? (Math.atan2(py(next[1]) - py(start[1]), px(next[0]) - px(start[0])) * 180) / Math.PI + 90 : 0;
+  const heading = start && next ? Math.round((Math.atan2(py(next[1]) - py(start[1]), px(next[0]) - px(start[0])) * 180) / Math.PI + 90) : 0;
   const cover: CSSProperties = { aspectRatio: `${W} / ${H}`, width: `max(100cqw, calc(100cqh * ${W} / ${H}))` };
 
   return (
@@ -90,7 +100,7 @@ function Pane({ site, points, token, selectedId, onSelect, route, focus, bare, s
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" style={cover}>
         {bg && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={bg} alt={`Map of ${b.name}`} className="absolute inset-0 size-full opacity-80" style={{ filter: "grayscale(1) brightness(0.82) contrast(1.25)" }} />
+          <img src={bg} alt={`Map of ${b.name}`} className={cx("absolute inset-0 size-full", street ? "opacity-50" : "opacity-75")} style={{ filter: street ? "grayscale(1) contrast(1.15)" : "grayscale(1) brightness(0.8) contrast(1.25)" }} />
         )}
         {route && line && (
           <svg viewBox={`0 0 ${W} ${H}`} className="pointer-events-none absolute inset-0 size-full" aria-hidden>
@@ -99,12 +109,12 @@ function Pane({ site, points, token, selectedId, onSelect, route, focus, bare, s
           </svg>
         )}
         {route && end && (
-          <span className="pointer-events-none absolute flex size-[26px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[2.5px] border-white/45 bg-(--k-night)/60" style={{ left: `${(px(end[0]) / W) * 100}%`, top: `${(py(end[1]) / H) * 100}%` }}>
+          <span className="pointer-events-none absolute flex size-[26px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[2.5px] border-white/45 bg-(--k-night)/60" style={{ left: pct(px(end[0]), W), top: pct(py(end[1]), H) }}>
             <span className="size-[11px] rounded-full bg-white" />
           </span>
         )}
         {route && start && (
-          <svg viewBox="0 0 24 24" className="pointer-events-none absolute size-[26px] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]" style={{ left: `${(px(start[0]) / W) * 100}%`, top: `${(py(start[1]) / H) * 100}%`, rotate: `${heading}deg` }} aria-hidden>
+          <svg viewBox="0 0 24 24" className="pointer-events-none absolute size-[26px] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]" style={{ left: pct(px(start[0]), W), top: pct(py(start[1]), H), rotate: `${heading}deg` }} aria-hidden>
             <path d="M12 3.2 19.4 20.2 12 16.4 4.6 20.2Z" fill="#fff" stroke="#fff" strokeWidth={1.4} strokeLinejoin="round" />
           </svg>
         )}
@@ -121,7 +131,7 @@ function Pane({ site, points, token, selectedId, onSelect, route, focus, bare, s
               <span className={cx("block size-[8px] rounded-full", tone)} />
             );
           const inner = <span className={cx("flex size-[22px] items-center justify-center rounded-full", sel && "border-2 border-white/60 bg-(--k-night)/50")}>{mark}</span>;
-          const style = { left: `${left}%`, top: `${top}%` };
+          const style = { left: `${left.toFixed(3)}%`, top: `${top.toFixed(3)}%` };
           const cls = cx("absolute -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white/80", sel && "z-10");
           return onSelect ? (
             <button key={p.id} type="button" onClick={() => onSelect(p.id)} title={p.label} aria-label={p.label} aria-pressed={sel} className={cls} style={style}>{inner}</button>
@@ -147,7 +157,7 @@ function Pane({ site, points, token, selectedId, onSelect, route, focus, bare, s
 /**
  * Carte des opérations, d'après R1/R3 : instrument sombre, routes à peine visibles, UN tracé turquoise épais avec halo,
  * curseur blanc du technicien, arrivée en nœud blanc cerclé, gros chiffre en bas, minuscule légende en capitales.
- * Fond : Mapbox dark-v11 désaturé et assombri (image statique, projection Mercator calculée ici).
+ * Fond : styles Mapbox désaturés et assombris (dark-v11 en vue d'ensemble, navigation-night à l'échelle de la rue), image statique, projection Mercator calculée ici.
  */
 export function OpsMap({ points, route, mapboxToken, selectedId, onSelect, height = 280, sites, variant = "card", focus = "site", className }: OpsMapProps) {
   if (variant === "bare") {

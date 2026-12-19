@@ -49,17 +49,17 @@ export function ValidationBar({ onValidate, onEdit, onReject, model, shortcuts, 
       <div className="flex items-center gap-[10px]">
         {onReject && (
           <Button aria-label="Reject (R)" className={cx(pill, "flex-1")} isDisabled={isDisabled} onPress={onReject}>
-            <IconClose size={22} />
+            <IconClose size={24} />
           </Button>
         )}
         {onEdit && (
           <Button aria-label="Edit by voice (M)" className={cx(pill, "w-[62px] shrink-0")} isDisabled={isDisabled} onPress={onEdit}>
-            <IconWave size={22} />
+            <IconWave size={24} />
           </Button>
         )}
         {onValidate && (
           <Button aria-label="Approve (V)" className={cx(pill, "flex-1")} isDisabled={isDisabled} onPress={onValidate}>
-            <IconCheck size={22} />
+            <IconCheck size={24} />
           </Button>
         )}
       </div>
