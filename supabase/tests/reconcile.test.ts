@@ -31,13 +31,20 @@ describe.skipIf(!HAS_DB)('réconciliation import ↔ data/ (par site)', () => {
   it('factures : nombre, total HT et TTC au centime', async () => {
     const idf = csv('finance/factures_idf_sage.csv');
     const ly = csv('finance/factures_lyon_ebp.csv', ';');
-    const base = await bySite(`select site, count(*) n, sum(montant_ht) ht, sum(montant_ttc) ttc from factures group by site`);
+    const base = await bySite(`select site, count(*) n, sum(montant_ht) ht, sum(montant_ttc) ttc from factures where source = 'import' group by site`);
     expect(Number(base.paris.n)).toBe(idf.length);
     expect(Number(base.lyon.n)).toBe(ly.length);
     expect(cents(Number(base.paris.ht))).toBe(cents(idf.reduce((a, r) => a + num(r.montant_ht), 0)));
     expect(cents(Number(base.lyon.ht))).toBe(cents(ly.reduce((a, r) => a + num(r['Total HT']), 0)));
     expect(cents(Number(base.paris.ttc))).toBe(cents(idf.reduce((a, r) => a + num(r.montant_ttc), 0)));
     expect(cents(Number(base.lyon.ttc))).toBe(cents(ly.reduce((a, r) => a + num(r['Total TTC']), 0)));
+  });
+
+  it('factures de l’app (brouillons Frost) : jamais mélangées à l’import', async () => {
+    const [r] = await q(`select count(*) filter (where source = 'import' and statut <> 'emise') imp_non_emise,
+      count(*) filter (where source = 'app' and id not like 'FB-%') app_mal_nommee from factures`);
+    expect(Number(r.imp_non_emise)).toBe(0);
+    expect(Number(r.app_mal_nommee)).toBe(0);
   });
 
   it('interventions historiques : une ligne par identifiant (doublons exacts Paris fusionnés) + planifiées', async () => {
