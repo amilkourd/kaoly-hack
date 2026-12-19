@@ -156,3 +156,20 @@ _16h05 · branche `agent/web-builder` · preview https://kaoly-hack-c4qg5b9hp-sn
 - **Bloqué** : rien. Libellés internes des composants encore en français (REQUESTS).
 
 ## mobile-builder
+
+**Fait (vu marcher sur le simulateur iPhone 18 Pro, iOS 27.2, build de développement)** — 15h25
+- App `apps/terrain` : Expo SDK 58.1 (stable du jour ; le brief disait 57) + Expo Router, une seule page, interface en anglais. Build de dev (`npx expo run:ios`) car la dictée utilise `expo-speech-recognition` (module natif absent d'Expo Go).
+- Choix du technicien sans mot de passe (comptes démo `users` : Maxime Dupuis Paris / Lucas Maillard Lyon), journée `app_config.demo_today` = 2 déc. 2026, interventions du jour lues dans Supabase (filtre `est_test = false` ; `EXPO_PUBLIC_SHOW_TESTS=1` dans `.env.development.local` pour voir les tests en dev seulement).
+- Vidéo : enregistrement `expo-camera` (téléphone) + choix dans la photothèque (`expo-image-picker`). Sur simulateur : photothèque.
+- Contexte joint et affiché en puces : intervention, client, machine, historique de la machine, appel lié (ou « No call linked »), « Possible cause · code · % », symptôme, heure, position GPS. Tout est enregistré dans `medias.contexte`.
+- Envoi : upload Storage `medias` (clé anon, `interventions/<id>/<ts>.mp4`, vraie progression `UploadTask`) → RPC `add_media` → RPC `write_report` (code panne obligatoire) → « Confirmed on site · CODE ». Deux passages de bout en bout sur des interventions de test (`INT-PAR-261219-0010`, `INT-PAR-261219-0023`) : medias + rapports + dataset_items créés, tous `est_test = true`.
+- Pastille température (R4) : seulement si une température figure dans le symptôme (« Customer report »), sinon le créneau. Aucune température inventée.
+
+**Pas encore / à vérifier sur un vrai téléphone**
+- Dictée : le simulateur n'a pas d'entrée audio (`audio-capture: The audio input is busy`) → l'app l'affiche et propose la saisie texte. La reconnaissance (fr-FR, sur l'appareil) n'a pas été vue marcher.
+- Caméra : pas de caméra sur le simulateur → enregistrement `expo-camera` non vérifié.
+- Installer sur le téléphone d'Amil : build de dev via Xcode (câble) ou `eas build --profile development` ; pas de QR Expo Go (module natif).
+- Export web (`npx expo export --platform web`) : il compile, mais n'est ni déployé ni testé dans un navigateur.
+- Jetons de couleur : à aligner sur `packages/ui` quand ui-redesign les publie (actuellement `apps/terrain/src/lib/theme.ts`).
+
+**Bloqué** : rien. Demande backend dans REQUESTS (symptôme NULL des interventions planifiées → rien dans dataset_items).
