@@ -15,6 +15,7 @@ export type Database = {
           output: Json | null
           ok: boolean
           created_at: string
+          est_test: boolean
         }
         Insert: {
           id?: string
@@ -26,6 +27,7 @@ export type Database = {
           output?: Json | null
           ok?: boolean
           created_at?: string
+          est_test?: boolean
         }
         Update: {
           id?: string
@@ -37,6 +39,7 @@ export type Database = {
           output?: Json | null
           ok?: boolean
           created_at?: string
+          est_test?: boolean
         }
         Relationships: []
       }
@@ -70,6 +73,7 @@ export type Database = {
           intervention_id: string | null
           meta: Json
           created_at: string
+          est_test: boolean
         }
         Insert: {
           id?: string
@@ -85,6 +89,7 @@ export type Database = {
           intervention_id?: string | null
           meta?: Json
           created_at?: string
+          est_test?: boolean
         }
         Update: {
           id?: string
@@ -100,6 +105,7 @@ export type Database = {
           intervention_id?: string | null
           meta?: Json
           created_at?: string
+          est_test?: boolean
         }
         Relationships: []
       }
@@ -287,6 +293,7 @@ export type Database = {
           features: Json
           split: string
           created_at: string
+          est_test: boolean
         }
         Insert: {
           id?: string
@@ -300,6 +307,7 @@ export type Database = {
           features?: Json
           split?: string
           created_at?: string
+          est_test?: boolean
         }
         Update: {
           id?: string
@@ -313,6 +321,7 @@ export type Database = {
           features?: Json
           split?: string
           created_at?: string
+          est_test?: boolean
         }
         Relationships: []
       }
@@ -539,6 +548,7 @@ export type Database = {
           validee_par: string | null
           created_at: string
           updated_at: string
+          est_test: boolean
         }
         Insert: {
           id: string
@@ -579,6 +589,7 @@ export type Database = {
           validee_par?: string | null
           created_at?: string
           updated_at?: string
+          est_test?: boolean
         }
         Update: {
           id?: string
@@ -619,6 +630,7 @@ export type Database = {
           validee_par?: string | null
           created_at?: string
           updated_at?: string
+          est_test?: boolean
         }
         Relationships: []
       }
@@ -633,6 +645,7 @@ export type Database = {
           contexte: Json
           created_by: string | null
           created_at: string
+          est_test: boolean
         }
         Insert: {
           id?: string
@@ -644,6 +657,7 @@ export type Database = {
           contexte?: Json
           created_by?: string | null
           created_at?: string
+          est_test?: boolean
         }
         Update: {
           id?: string
@@ -655,6 +669,7 @@ export type Database = {
           contexte?: Json
           created_by?: string | null
           created_at?: string
+          est_test?: boolean
         }
         Relationships: []
       }
@@ -671,6 +686,7 @@ export type Database = {
           appel_id: string | null
           meta: Json
           created_at: string
+          est_test: boolean
         }
         Insert: {
           id?: string
@@ -684,6 +700,7 @@ export type Database = {
           appel_id?: string | null
           meta?: Json
           created_at?: string
+          est_test?: boolean
         }
         Update: {
           id?: string
@@ -697,6 +714,7 @@ export type Database = {
           appel_id?: string | null
           meta?: Json
           created_at?: string
+          est_test?: boolean
         }
         Relationships: []
       }
@@ -833,6 +851,7 @@ export type Database = {
           dicte: boolean
           duree_min: number | null
           created_at: string
+          est_test: boolean
         }
         Insert: {
           id?: string
@@ -846,6 +865,7 @@ export type Database = {
           dicte?: boolean
           duree_min?: number | null
           created_at?: string
+          est_test?: boolean
         }
         Update: {
           id?: string
@@ -859,6 +879,7 @@ export type Database = {
           dicte?: boolean
           duree_min?: number | null
           created_at?: string
+          est_test?: boolean
         }
         Relationships: []
       }
@@ -955,6 +976,7 @@ export type Database = {
           commentaire: string | null
           prediction_modele: Json | null
           created_at: string
+          est_test: boolean
         }
         Insert: {
           id?: string
@@ -970,6 +992,7 @@ export type Database = {
           commentaire?: string | null
           prediction_modele?: Json | null
           created_at?: string
+          est_test?: boolean
         }
         Update: {
           id?: string
@@ -985,6 +1008,7 @@ export type Database = {
           commentaire?: string | null
           prediction_modele?: Json | null
           created_at?: string
+          est_test?: boolean
         }
         Relationships: []
       }
@@ -1261,6 +1285,12 @@ export type Database = {
           p_bucket?: string | null
         }
         Returns: Database['public']['Tables']['medias']['Row']
+      }
+      anonymize_text: {
+        Args: {
+          p_text: string
+        }
+        Returns: string
       }
       assign_tech: {
         Args: {
