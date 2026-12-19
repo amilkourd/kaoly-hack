@@ -67,6 +67,9 @@
 - **15h20** : garde-fou des tests de build. Colonne `est_test` sur `interventions`, `appels`, `messages`, `medias`, `rapports`, `validations`, `dataset_items`, `agent_actions`, posée automatiquement par trigger. **Convention : un `cree_par` / `p_agent` / `p_created_by` / `p_role` qui contient « test », ou un symptôme qui commence par « [TEST] », marque la ligne comme test** ; tout ce qui est rattaché à une intervention de test suit. Les vues cockpit (`v_interventions_finance` et tout ce qui en dépend, `v_kpi_ceo`) excluent les tests. Purge : `node supabase/seed/purge-tests.mjs` (aperçu) puis `--yes` (fichiers du bucket + `purge_tests()`, réservée à service_role) ; `mark_test(id, bool)` pour marquer à la main (service_role). Les essais du voice-agent de 14h26-14h39 sont marqués test (1 intervention, 5 appels, 7 actions), pas supprimés. Les 12 chiffres de CLAIMS ont été régénérés avec des lignes de test présentes : identiques.
 - **15h20** : réconciliation automatisée `supabase/tests/reconcile.test.ts` (dans `npm test`), 5/5 verts, détail dans `docs/DATA_INVENTORY.md`. Suite complète : 35 tests verts.
 - À savoir pour l'UI en anglais : les RPC lèvent des erreurs en français (« intervention inconnue: … », « créneau déjà pris: … », « fichier absent du bucket medias: … », « resultat invalide: … », « type invalide: … », « client inconnu: … »). Ne pas les afficher telles quelles ; s'appuyer sur `error.code` (`P0002` = introuvable, `P0001` = créneau pris, `22023` = valeur invalide).
+- **15h35** : proposition de créneau stockée. Colonne `interventions.proposition` (jsonb, type `Proposition` dans `@kaoly/shared`). Kelvin : `create_intervention` → `propose_and_store` (n'affecte personne, l'intervention reste `a_planifier`). Console Bureau : lit `proposition` puis `accept_proposition` (affecte et enregistre la validation `valide`, ou `modifie` si technicien / date / créneau changés). Testé de bout en bout dans `smoke-rpc.mjs`.
+- **15h35** : messages d'erreur des RPC en anglais, codes inchangés (`P0002` introuvable, `P0001` créneau pris / aucun créneau, `22023` valeur invalide ; constante `RPC_ERRORS`).
+- Purge du 15h30 : `INT-LYO-261219-0005` déjà supprimée par le voice-agent ; 5 actions orphelines de Kelvin purgées. **Gardé volontairement** : `INT-PAR-261219-0010` (`test_mobile_builder`, planifiée, créée à 14h45, sans doute la donnée d'essai de la page caméra) et ses 2 actions — marquées test, invisibles dans le cockpit.
 - Pas encore : devis, RLS fine par rôle.
 - Bloqué : rien.
 
@@ -109,5 +112,20 @@
 - Pas encore : numéro Vonage US en SIP, WhatsApp, 20 scénarios `docs/EVALS.md`, 10 appels simultanés.
 
 ## web-builder
+
+_15h20 · branche `agent/web-builder` · preview https://kaoly-hack-q59aepfg8-snak1.vercel.app_
+
+- **Fait (vu marcher sur la preview)** :
+  - `/` : page d'entrée sans connexion, choix du rôle (Paris office / Lyon office / CEO) en 1 clic → `/bureau?role=…`. Ne liste que les écrans qui existent (pas de lien mort) : /labo, /ceo, /call seront ajoutés à leur arrivée.
+  - `/bureau` : file « Incoming requests » (demandes Kelvin/WhatsApp ouvertes) + table des 39 interventions planifiées du 2 déc. 2026 (`demo_today()`), Paris + Lyon, en direct (Realtime `interventions` : INSERT, UPDATE et DELETE appliqués sans recharger). Une intervention créée par `create_intervention` est apparue en ~1 s avec le badge « live ».
+  - « Possible cause » : prédiction stockée si Kelvin l'a enregistrée, sinon appel réel à `POST /api/predict` sur le symptôme, libellé « Computed now … Not stored ». Mention Lyon (pas de code de panne).
+  - Validation en 1 clic (bouton ou touche V) → RPC `log_validation` : ligne vue dans `validations` (decision, duree_sec, role, site, avant). Refus → `rejete`. Lecture seule sur l'autre ville selon le rôle.
+  - « Suggest a technician » → `propose_slot` ; « Assign … » → `assign_tech` : l'intervention passe au planning du jour.
+  - Fiche : signalement client / cause possible / constat sur site (rapports), timeline réelle, transcription d'appel (`appels.transcript`) + actions des agents (`agent_actions`), médias si présents.
+  - OpsMap (fond Mapbox) : interventions du jour + technicien de la fiche, tracé base → client, distance à vol d'oiseau (libellée comme telle).
+  - Planning (PlanningGrid) des techniciens au travail ce jour-là, glisser-déposer → `assign_tech`.
+  - Lignes de test supprimées après vérification.
+- **Pas encore** : modifier une intervention (bouton « dicter » non affiché tant qu'il n'a pas d'effet) ; avis du modèle de validation (mode ombre) : aucune donnée ; /labo ; /ceo.
+- **Bloqué** : rien. Libellés internes des composants encore en français (voir REQUESTS).
 
 ## mobile-builder

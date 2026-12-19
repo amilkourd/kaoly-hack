@@ -23,9 +23,19 @@ const flag = must(await anon.from('interventions').select('est_test').eq('id', i
 console.log(flag.est_test ? 'ok intervention marquée est_test (cree_par contient « test »)' : 'ÉCHEC : intervention de test non marquée !');
 const slots = must(await anon.rpc('propose_slot', { p_intervention_id: it.id, p_agent: 'smoke_test' }), 'propose_slot');
 console.table(slots);
-must(await anon.rpc('assign_tech', { p_intervention_id: it.id, p_technicien_id: slots[0].technicien_id, p_date: slots[0].date, p_creneau: slots[0].creneau, p_par: 'smoke_test' }), 'assign_tech');
-const v = must(await anon.rpc('log_validation', { p_objet_type: 'intervention', p_objet_id: it.id, p_decision: 'valide', p_duree_sec: 3.5, p_role: 'smoke_test' }), 'log_validation');
-console.log('  →', v.decision, v.site);
+// Kelvin propose (sans réserver), le bureau valide en 1 clic
+const prop = must(await anon.rpc('propose_and_store', { p_intervention_id: it.id, p_agent: 'smoke_test' }), 'propose_and_store');
+console.log('  →', prop.technicien_id, prop.technicien_nom, prop.date, prop.creneau, `${prop.distance_km} km`, `${prop.alternatives.length} alternatives`);
+const stored = must(await anon.from('interventions').select('statut, technicien_id, proposition').eq('id', it.id).single(), 'proposition lisible par la console');
+console.log(stored.statut === 'a_planifier' && stored.technicien_id === null && stored.proposition?.creneau === prop.creneau
+  ? 'ok proposition stockée, intervention toujours à planifier' : 'ÉCHEC : proposition mal stockée !', stored.statut);
+const acc = must(await anon.rpc('accept_proposition', { p_intervention_id: it.id, p_role: 'smoke_test', p_duree_sec: 3.5 }), 'accept_proposition');
+console.log('  →', acc.statut, acc.technicien_id, acc.date_prevue, acc.creneau, acc.validee_at ? 'validée' : 'NON validée');
+const v = must(await anon.from('validations').select('decision, site, avant').eq('objet_id', it.id).single(), 'validation enregistrée');
+console.log('  →', v.decision, v.site, v.avant?.technicien_id);
+const notFound = await anon.rpc('accept_proposition', { p_intervention_id: 'INT-NOPE' });
+console.log(notFound.error?.code === 'P0002' && /^Unknown intervention/.test(notFound.error.message)
+  ? 'ok erreur en anglais avec code (P0002)' : 'ÉCHEC message/code : ' + JSON.stringify(notFound.error));
 
 // terrain : upload vidéo (clé anon) → add_media → write_report → dataset anonymisé
 const videoPath = `interventions/${it.id}/${Date.now()}.mp4`;
