@@ -43,6 +43,18 @@ export type Database = {
         }
         Relationships: []
       }
+      anon_noms: {
+        Row: {
+          mot: string
+        }
+        Insert: {
+          mot: string
+        }
+        Update: {
+          mot?: string
+        }
+        Relationships: []
+      }
       app_config: {
         Row: {
           key: string
@@ -154,6 +166,60 @@ export type Database = {
           agent_id?: string | null
           motif?: string | null
           note?: string | null
+        }
+        Relationships: []
+      }
+      brain_chunks: {
+        Row: {
+          id: string
+          source_type: string
+          source_id: string
+          chunk_index: number
+          site: string | null
+          client_id: string | null
+          equipement_id: string | null
+          intervention_id: string | null
+          date_source: string | null
+          titre: string | null
+          texte_anonymise: string
+          metadata: Json
+          embedding: string | null
+          est_test: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          source_type: string
+          source_id: string
+          chunk_index?: number
+          site?: string | null
+          client_id?: string | null
+          equipement_id?: string | null
+          intervention_id?: string | null
+          date_source?: string | null
+          titre?: string | null
+          texte_anonymise: string
+          metadata?: Json
+          embedding?: string | null
+          est_test?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          source_type?: string
+          source_id?: string
+          chunk_index?: number
+          site?: string | null
+          client_id?: string | null
+          equipement_id?: string | null
+          intervention_id?: string | null
+          date_source?: string | null
+          titre?: string | null
+          texte_anonymise?: string
+          metadata?: Json
+          embedding?: string | null
+          est_test?: boolean
+          created_at?: string
         }
         Relationships: []
       }
@@ -1199,6 +1265,50 @@ export type Database = {
         }
         Relationships: []
       }
+      v_brain_coverage: {
+        Row: {
+          source_type: string | null
+          site: string | null
+          a_indexer: number | null
+          indexes: number | null
+          couverture: number | null
+        }
+        Relationships: []
+      }
+      v_brain_interventions_raw: {
+        Row: {
+          source_type: string | null
+          source_id: string | null
+          chunk_index: number | null
+          site: string | null
+          client_id: string | null
+          equipement_id: string | null
+          intervention_id: string | null
+          date_source: string | null
+          titre: string | null
+          texte_brut: string | null
+          metadata: Json | null
+          source_site: string | null
+          est_test: boolean | null
+        }
+        Relationships: []
+      }
+      v_brain_sources: {
+        Row: {
+          source_type: string | null
+          source_id: string | null
+          chunk_index: number | null
+          site: string | null
+          client_id: string | null
+          equipement_id: string | null
+          intervention_id: string | null
+          date_source: string | null
+          titre: string | null
+          texte_anonymise: string | null
+          metadata: Json | null
+        }
+        Relationships: []
+      }
       v_cout_techniciens_site: {
         Row: {
           site: string | null
@@ -1493,6 +1603,12 @@ export type Database = {
         }
         Returns: Database['public']['Tables']['interventions']['Row']
       }
+      context_for: {
+        Args: {
+          p_intervention_id: string
+        }
+        Returns: Json
+      }
       create_intervention: {
         Args: {
           p_client_id: string
@@ -1559,6 +1675,31 @@ export type Database = {
           p_prediction_modele?: Json | null
         }
         Returns: Database['public']['Tables']['validations']['Row']
+      }
+      match_brain_chunks: {
+        Args: {
+          p_embedding: string
+          p_match_count?: number | null
+          p_site?: string | null
+          p_equipement_id?: string | null
+          p_client_id?: string | null
+          p_include_tests?: boolean | null
+        }
+        Returns: {
+            id: string | null
+            source_type: string | null
+            source_id: string | null
+            chunk_index: number | null
+            site: string | null
+            client_id: string | null
+            equipement_id: string | null
+            intervention_id: string | null
+            date_source: string | null
+            titre: string | null
+            texte_anonymise: string | null
+            metadata: Json | null
+            similarity: number | null
+          }[]
       }
       propose_and_store: {
         Args: {

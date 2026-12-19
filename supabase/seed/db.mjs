@@ -28,7 +28,7 @@ export async function connect() {
       user: `postgres.${ref}`, password: process.env.SUPABASE_DB_PASSWORD,
       ssl: { rejectUnauthorized: false },
     });
-    try { await client.connect(); await client.query("set timezone='Europe/Paris'"); return client; }
+    try { await client.connect(); await client.query("set timezone='Europe/Paris'"); await client.query('set statement_timeout = 0'); return client; }
     catch (e) { lastErr = e; }
   }
   throw lastErr;
