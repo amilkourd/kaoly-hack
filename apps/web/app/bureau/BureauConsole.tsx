@@ -434,6 +434,24 @@ function DetailPanel({ item: i, role, prediction, realtimeLost, detail, error }:
   );
 }
 
+// ───────── field media context → chips ─────────
+
+type Chip = { kind: "intervention" | "machine" | "historique" | "appel" | "heure" | "lieu" | "meteo" | "autre"; label: string; value: string };
+function mediaChips(ctx: Record<string, unknown>): Chip[] {
+  const o = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
+  const str = (...xs: unknown[]) => xs.filter((x) => typeof x === "string" && x).join(" · ");
+  const chips: Chip[] = [];
+  const m = o(ctx.machine);
+  if (m) chips.push({ kind: "machine", label: "Equipment", value: str(m.type, m.marque, m.modele, m.date_mise_en_service ? `since ${String(m.date_mise_en_service).slice(0, 4)}` : null) });
+  if (Array.isArray(ctx.historique)) chips.push({ kind: "historique", label: "History", value: `${ctx.historique.length} previous visit${ctx.historique.length === 1 ? "" : "s"}` });
+  const c = o(ctx.client);
+  if (c) chips.push({ kind: "lieu", label: "Place", value: str(c.nom, c.ville) });
+  const a = o(ctx.appel);
+  chips.push({ kind: "appel", label: "Call", value: a ? str(a.resume, a.symptome) || "linked" : "no call linked" });
+  if (typeof ctx.captured_at === "string") chips.push({ kind: "heure", label: "Filmed", value: hhmm(ctx.captured_at) ?? ctx.captured_at });
+  return chips.filter((x) => x.value);
+}
+
 // ───────── map + conversation ─────────
 
 function MapAndConversation({ items, cur, detail, onSelect }: { items: QueueItem[]; cur: QueueItem | null; detail: Detail | null; onSelect: (id: string) => void }) {
@@ -503,7 +521,7 @@ function MapAndConversation({ items, cur, detail, onSelect }: { items: QueueItem
                 subtitle={hhmm(m.created_at)}
                 videoSrc={m.type === "video" ? url : undefined}
                 poster={m.type === "photo" ? url : undefined}
-                chips={Object.entries(ctx).slice(0, 6).map(([k, v]) => ({ kind: "autre" as const, label: k, value: String(v) }))}
+                chips={mediaChips(ctx)}
               />
             );
           })}
