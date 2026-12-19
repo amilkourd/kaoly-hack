@@ -11,6 +11,7 @@ type Line = { id: string; who: "agent" | "client" | "action"; text: string; fina
 type InterventionRow = {
   id: string; site: string; statut: string; priorite: string | null; panne_predite: string | null;
   confiance: number | null; date_prevue: string | null; creneau: string | null; symptome: string | null;
+  proposition: { technicien_nom?: string; date?: string; creneau?: string } | null;
 };
 
 const AGENT_STATE: Record<string, string> = {
@@ -21,8 +22,8 @@ const AGENT_STATE: Record<string, string> = {
 };
 
 const STATUS_EN: Record<string, string> = {
-  a_planifier: "To schedule",
-  planifiee: "Slot proposed, awaiting office confirmation",
+  a_planifier: "Awaiting office validation",
+  planifiee: "Scheduled by the office",
   en_cours: "In progress",
   terminee: "Done",
   annulee: "Cancelled",
@@ -57,6 +58,7 @@ export default function CallClient({ configured }: { configured: boolean }) {
   const [agentState, setAgentState] = useState<string | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
   const [interventionId, setInterventionId] = useState<string | null>(null);
+  const [proposal, setProposal] = useState<{ technicien: string; date: string; creneau: string } | null>(null);
   const [intervention, setIntervention] = useState<InterventionRow | null>(null);
   const [muted, setMuted] = useState(false);
   const roomRef = useRef<Room | null>(null);
@@ -88,10 +90,11 @@ export default function CallClient({ configured }: { configured: boolean }) {
             `Service request created · ${it.intervention_id} · ${it.priorite}${it.panne_predite ? ` · possible cause ${it.panne_predite}` : ""}`,
           );
         }
-        if (a["brevane.planifiee"]) {
-          const pl = JSON.parse(a["brevane.planifiee"]);
+        if (a["brevane.proposition"]) {
+          const pl = JSON.parse(a["brevane.proposition"]);
           setInterventionId(pl.intervention_id);
-          pushAction(`pl-${pl.intervention_id}-${pl.date}-${pl.creneau}`, `Slot proposed · ${pl.date} · ${pl.creneau} · office to confirm`);
+          setProposal({ technicien: pl.technicien, date: pl.date, creneau: pl.creneau });
+          pushAction(`pl-${pl.intervention_id}-${pl.date}-${pl.creneau}`, `Slot proposed · ${pl.date} · ${pl.creneau} · office will confirm`);
         }
       } catch {
         /* attribut mal formé : ignoré */
@@ -108,7 +111,7 @@ export default function CallClient({ configured }: { configured: boolean }) {
     const load = async () => {
       const { data } = await sb
         .from("interventions")
-        .select("id,site,statut,priorite,panne_predite,confiance,date_prevue,creneau,symptome")
+        .select("id,site,statut,priorite,panne_predite,confiance,date_prevue,creneau,symptome,proposition")
         .eq("id", interventionId)
         .maybeSingle();
       if (alive && data) setIntervention(data as InterventionRow);
@@ -135,6 +138,7 @@ export default function CallClient({ configured }: { configured: boolean }) {
     setLines([]);
     seenActions.current = new Set();
     setInterventionId(null);
+    setProposal(null);
     setIntervention(null);
     setAgentState(null);
     setMuted(false);
@@ -296,9 +300,15 @@ export default function CallClient({ configured }: { configured: boolean }) {
                     </p>
                   )}
                   <p><span style={{ color: V.muted }}>Status · </span>{STATUS_EN[intervention.statut] ?? intervention.statut}</p>
-                  {intervention.date_prevue && (
-                    <p><span style={{ color: V.muted }}>Proposed slot · </span>{intervention.date_prevue} · {intervention.creneau}</p>
-                  )}
+                  {intervention.date_prevue ? (
+                    <p><span style={{ color: V.muted }}>Scheduled · </span>{intervention.date_prevue} · {intervention.creneau}</p>
+                  ) : intervention.proposition?.date || proposal ? (
+                    <p>
+                      <span style={{ color: V.muted }}>Proposed slot · </span>
+                      {intervention.proposition?.date ?? proposal?.date} · {intervention.proposition?.creneau ?? proposal?.creneau} ·{" "}
+                      {(intervention.proposition?.technicien_nom ?? proposal?.technicien ?? "").split(" ")[0]} · the office will confirm
+                    </p>
+                  ) : null}
                 </>
               )}
             </div>
