@@ -2,18 +2,19 @@
 
 ## Vue d'ensemble (orchestrateur)
 
-- Heure : 15h02
+- Heure : 14h55 à l'horloge du Mac (les heures notées plus bas par les agents ont environ une heure d'avance : à recaler, ne pas s'y fier)
 - Phase : P2 (production des écrans) en parallèle d'une refonte du design
 - Portes : P0 ☑ · BACKEND ☑ (14h20) · DESIGN ✗ refusé par Amil (« AI slop ») → refonte par `ui-redesign` (Fable 5.2, effort xhigh), fidèle aux 7 références · validation Amil ☐ · PARCOURS ☐ · Gel ☐
 - En ligne : https://kaoly-hack.vercel.app (public) · repo https://github.com/amilkourd/kaoly-hack · Supabase `kaoly-hack` (ref `pqyybhhtsnodylnabfqv`, Paris)
 - Décisions d'Amil : produit **Frost**, assistant **Kelvin** (`design/BRANDING.md`) · thème clair, fond glacier (`design/assets/frost-glacier-sans-logo-4K.png`), Bricolage Grotesque, logo SVG · **interface en anglais** (données du cas laissées en français) · app terrain testée sur le simulateur iPhone · benchmark du modèle Laya entraîné
-- Fusionné et en production (14h58) : `agent/ml-data` (×3), `agent/backend` (×2 : schéma, RPC, vues cockpit, `v_flux_argent`, tables v2, CLAIMS à 12 chiffres), `agent/ui-designer` (packages/ui v0 + maquettes /design, base de travail en cours de refonte) ; 30 tests verts
-- Agents en cours : `ui-redesign` (Fable xhigh), `web-builder` (accueil + /bureau, puis /labo, /ceo), `mobile-builder` (Expo, simulateur iPhone 18 Pro), `voice-agent` (LiveKit projet `kaoly`), `ml-laya` (Laya sur Modal + benchmark), `backend` (write_report / add_media de bout en bout, upload medias, anonymisation)
+- Fusionné et en production (14h58) : `agent/ml-data` (×3), `agent/backend` (×2 : schéma, RPC, vues cockpit, `v_flux_argent`, tables v2, CLAIMS à 12 chiffres), `agent/ui-designer` (packages/ui v0 + maquettes /design, base de travail en cours de refonte) ; 30 tests verts · **14h52** : `agent/backend` (proposition de créneau `propose_and_store` / `accept_proposition`, erreurs RPC en anglais, vue `v_admin_hours`, bloc sécurité pour le README) et `agent/ml-laya` (Laya fine-tuné sur Modal + benchmark `services/laya/bench/results.json`). Contrôles de l'orchestrateur après fusion : build vert, 35 tests, test de fumée RPC 26 étapes, routes `/`, `/bureau`, `/call`, `/design`, `/api/predict/runs` à 200, `v_admin_hours` relue avec la clé anon.
+- Agents en cours : `ui-redesign` (Fable xhigh, étape 1 : thème clair, fond glacier, composants à côté des références) · `web-builder` (corrections Console, puis /labo avec la table « Model benchmark », puis /ceo avec `v_admin_hours`) · `mobile-builder` (Expo, simulateur iPhone 18 Pro) · `voice-agent` (proposition de créneau, numéro Vonage US en SIP, évals) · `ml-laya` (rejouer `bench/run.sh` d'un bloc, précision hors `AUTRE`, entraînement ≈ 29 000) · `backend` (`supabase/seed/parcours.mjs` : contrôle du parcours en base, devis seulement s'ils existent dans `data/`) · `ml-data` en veille (modèle de validation en mode ombre : attend de vraies lignes `validations`)
 - Arrêté : `ui-designer` (remplacé par `ui-redesign`)
 - Déploiement : Vercel n'est pas branché sur GitHub → production déployée par l'orchestrateur en CLI, previews par les agents en CLI
 - Blocages : aucun
 - À faire avant soumission : retirer ou étiqueter clairement /design (données factices) · README final avec schéma d'orchestration · `scripts/check_submission.py`
-- Prochaine action : fusionner au fil de l'eau `ui-redesign` → prévenir `web-builder` ; montrer à Amil l'étape 1 du redesign (composants à côté de leurs références)
+- Prochaine action : fusionner `ui-redesign` étape 1 dès son rapport → la montrer à Amil → prévenir `web-builder` et `mobile-builder` ; puis porte PARCOURS (appel navigateur → Console → vidéo terrain + vraie panne → dataset → ré-entraînement Labo → Cockpit)
+- Benchmark Laya (chiffres de `ml-laya`, non rejoués par l'orchestrateur) : sur les mêmes 1 163 interventions de test, classe majoritaire 15,7 % · réseau TF.js 83,4 % · Laya sans entraînement 13,2 % · Laya fine-tuné 82,7 % ; part `auto` de Laya 0 %. Laya n'est pas meilleur que le petit réseau : ne pas le présenter comme tel.
 
 ## Réel / Pas encore
 
