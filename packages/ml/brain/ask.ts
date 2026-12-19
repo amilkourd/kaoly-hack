@@ -56,7 +56,8 @@ export async function ask(req: AskRequest): Promise<AskResponse> {
   const sources = new Map<string, BrainSource>();
   const add = (s: BrainSource) => {
     if (site && s.site && s.site !== site) return; // cloisonnement par site
-    if (!sources.has(s.id)) sources.set(s.id, s);
+    const k = s.type === "intervention" && s.interventionId ? `intervention:${s.interventionId}` : s.id; // lecture directe + index = une seule source
+    if (!sources.has(k)) sources.set(k, s);
   };
 
   // 2. lecture directe

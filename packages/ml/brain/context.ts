@@ -1,6 +1,6 @@
 /** contextFor(interventionId) : ce qu'on sait de la machine avant d'y aller (lecture SQL directe via context_for). */
 import { getServiceSupabase } from "@kaoly/shared";
-import { T, toBrainSource, toSourceRow } from "./schema";
+import { T } from "./schema";
 import type { BrainSource, ContextForResponse } from "./types";
 import { directHistory } from "./direct";
 
@@ -14,29 +14,53 @@ export async function contextFor(interventionId: string): Promise<ContextForResp
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const sb = getServiceSupabase() as any;
   const { data, error } = await sb.rpc(T.contextFor, { p_intervention_id: interventionId });
-  if (error) return contextFromHistory(interventionId); // context_for pas encore en base : lecture directe
+  if (error) {
+    if (error.code === "P0002") return { lastIntervention: null, summary: null, sources: [] }; // intervention inconnue
+    return contextFromHistory(interventionId);
+  }
   const ctx = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null;
-  if (!ctx) return { lastIntervention: null, summary: null, sources: [] };
-
-  const last = (ctx.last_intervention ?? ctx.derniere_intervention ?? ctx.lastIntervention ?? null) as Record<string, unknown> | null;
-  const rawSources = (ctx.sources ?? ctx.history ?? ctx.historique ?? []) as Record<string, unknown>[];
-  const sources: BrainSource[] = (Array.isArray(rawSources) ? rawSources : []).map((r) => toBrainSource(toSourceRow(r)));
-
+  const last = (ctx?.last_intervention ?? null) as Record<string, unknown> | null;
+  const sources: BrainSource[] = [];
+  if (last) {
+    const id = String(last.id);
+    const found = (last.panne_constatee ?? last.compte_rendu ?? null) as string | null;
+    sources.push({
+      id: `intervention:${id}`,
+      type: "intervention",
+      title: `Last visit · ${String(last.date ?? "").slice(0, 10)}`,
+      date: (last.date as string) ?? null,
+      site: (last.site as string) ?? null,
+      snippet: [
+        last.symptome && `Reported: ${last.symptome}`,
+        found && `Found: ${found}`,
+        last.code_panne && `Fault: ${last.code_panne}`,
+        last.resultat && `Outcome: ${last.resultat}`,
+      ].filter(Boolean).join(" · "),
+      interventionId: id,
+      ...(ctx?.equipement_id ? { equipementId: String(ctx.equipement_id) } : {}),
+      href: `/bureau?intervention=${encodeURIComponent(id)}`,
+    });
+    for (const m of (Array.isArray(last.medias) ? last.medias : []) as Record<string, unknown>[]) {
+      sources.push({
+        id: `field_media:${m.id}`, type: "field_media", title: `Field ${m.type ?? "media"} · ${String(m.created_at ?? "").slice(0, 10)}`,
+        date: (m.created_at as string) ?? null, site: (last.site as string) ?? null,
+        snippet: `${m.type ?? "Media"} filmed on site${m.duree_sec ? ` (${m.duree_sec} s)` : ""}.`,
+        interventionId: id, ...(m.url ? { mediaUrl: String(m.url) } : {}),
+      });
+    }
+  }
   const lastIntervention = last
     ? {
-        id: String(last.id ?? last.intervention_id ?? ""),
-        date: (last.date ?? last.debut ?? last.date_prevue ?? null) as string | null,
-        type: (last.type ?? null) as string | null,
-        codePanne: (last.code_panne ?? null) as string | null,
-        summary: (last.compte_rendu ?? last.panne_constatee ?? last.symptome ?? last.summary ?? null) as string | null,
+        id: String(last.id),
+        date: (last.date as string) ?? null,
+        type: (last.type as string) ?? null,
+        codePanne: (last.code_panne as string) ?? null,
+        summary: ((last.panne_constatee ?? last.compte_rendu ?? last.symptome ?? null) as string | null),
       }
     : null;
-  const summary =
-    lastIntervention?.summary
-      ? `Last visit: ${lastIntervention.summary.replace(/\.$/, "")}, ${fmtDate(lastIntervention.date) ?? "date unknown"}`
-      : lastIntervention
-        ? `Last visit: ${fmtDate(lastIntervention.date) ?? "date unknown"}`
-        : null;
+  const summary = lastIntervention
+    ? `Last visit: ${lastIntervention.summary ? lastIntervention.summary.replace(/\.\s*$/, "") + ", " : ""}${fmtDate(lastIntervention.date) ?? "date unknown"}`
+    : null;
   return { lastIntervention, summary, sources };
 }
 
