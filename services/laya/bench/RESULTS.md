@@ -1,6 +1,6 @@
 # Benchmark Laya — diagnostic symptôme → code de panne
 
-Généré par `python3 services/laya/bench/compute.py` le 2026-12-19T13:45:38+00:00. Chaque chiffre vient de `bench/results.json`.
+Généré par `python3 services/laya/bench/compute.py` le 2026-12-19T13:46:25+00:00. Chaque chiffre vient de `bench/results.json`.
 Jeu de test FIXE : 1163 interventions IDF (`split == "test"` de packages/ml/data/dataset.json), jamais vues à l'entraînement.
 
 ## Comparatif (mêmes 1 163 lignes)
@@ -41,6 +41,7 @@ Jeu de test FIXE : 1163 interventions IDF (`split == "test"` de packages/ml/data
 |---|---|---|---|
 | 300 | 36.4 % | 0.351 | 120 s |
 | 1000 | 77.7 % | 0.807 | 167 s |
+| 2000 | 82.0 % | 0.838 | 300 s |
 
 ## Test temporel (fit 2024-2025, test = 538 lignes 2026 du jeu fixe)
 
@@ -73,5 +74,10 @@ Jeu de test FIXE : 1163 interventions IDF (`split == "test"` de packages/ml/data
 | GLACE-02 | 65 | 100.0 % | 100.0 % |
 | MECA-01 | 90 | 100.0 % | 98.9 % |
 | MECA-02 | 40 | 97.5 % | 100.0 % |
+
+## Lyon (aucune étiquette : statistiques descriptives seulement)
+
+- 10634 bons avec « Panne signalée » ; `auto` 0.0 %, `review` 100.0 %, abstention 94.2 %.
+- Codes prédits parmi les `auto` : {}
 
 Versions : {"laya": "0.6.0", "python": "3.11.18", "numpy": "2.4.6"}. Graine 0.

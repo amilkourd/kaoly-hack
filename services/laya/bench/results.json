@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-19T13:45:38+00:00",
+ "generatedAt": "2026-12-19T13:46:25+00:00",
  "testSet": {
   "n": 1163,
   "source": "packages/ml/data/dataset.json, split == test (hash fixe de l'id)",
@@ -1749,6 +1749,14 @@
    "macro_f1": 0.8075,
    "train_seconds": null,
    "modal_job_seconds": 167
+  },
+  {
+   "variant": "lc2000",
+   "n_fit": 2000,
+   "accuracy": 0.8203,
+   "macro_f1": 0.8376,
+   "train_seconds": null,
+   "modal_job_seconds": 300
   }
  ],
  "temporal": {
@@ -2672,7 +2680,14 @@
    ]
   }
  },
- "lyon": null,
+ "lyon": {
+  "n": 10634,
+  "route_auto": 0.0,
+  "route_review": 1.0,
+  "abstain_rate": 0.9421,
+  "empty_or_multi_set": 0.5307,
+  "predicted_label_distribution_auto": {}
+ },
  "versions": {
   "laya": "0.6.0",
   "python": "3.11.18",
