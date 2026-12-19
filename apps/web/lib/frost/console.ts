@@ -62,6 +62,8 @@ export type ConsoleCard = {
 export type ConsoleRecord = {
   id: string;
   client: string;
+  clientId: string | null;
+  equipmentId: string | null;
   site: Site;
   address: string | null;
   city: string | null;
@@ -324,6 +326,8 @@ export function useRecord(i: QueueItem | null, prediction: Prediction | null, ro
     return {
       id: i.id,
       client: clientLabel(i),
+      clientId: i.client_id ?? null,
+      equipmentId: i.equipement_id ?? null,
       site: site(i.site),
       address: i.clients?.adresse ?? null,
       city: i.clients?.ville ?? null,
