@@ -2,14 +2,17 @@
 
 ## Vue d'ensemble (orchestrateur)
 
-- Heure : 14h10
+- Heure : 14h15
 - Phase : P1 (design + backend + data) — contrainte annoncée par Amil à 13h53 : « on a une heure »
 - Portes : P0 ☑ (14h06) · BACKEND ☐ · DESIGN ☐ · validation Amil ☐ · PARCOURS ☐ · Gel ☐
 - En ligne : https://kaoly-hack.vercel.app (public, page vide) · repo https://github.com/amilkourd/kaoly-hack · Supabase `kaoly-hack` (ref `pqyybhhtsnodylnabfqv`, Paris)
 - Agents lancés à 14h07 (Opus, worktree) : `ui-designer`, `backend`, `ml-data`
 - Déploiement : Vercel n'est pas branché sur GitHub (pas de connexion GitHub sur l'équipe Vercel) → production déployée par l'orchestrateur en CLI, previews par les agents en CLI
+- Fusionné et en production (14h13) : `agent/ml-data` — `/api/predict` vu répondre sur https://kaoly-hack.vercel.app (modèle entraîné sur 4 078 interventions réelles IDF, 83,4 % sur 1 163 exemples de test ; Lyon sans code de panne)
+- Design : les 7 références d'Amil sont dans `design/references/` ; `ui-designer` rend d'abord les concepts de composants, puis les idées UI/UX par écran
 - Blocages : aucun
-- Manque côté Amil : `NEXT_PUBLIC_MAPBOX_TOKEN` · identifiants LiveKit pour ce projet (la CLI `lk` pointe sur le projet `warren`) · numéro / Sandbox Vonage · nom du produit · thème du cofounder
+- Mapbox : token reçu, dans Vercel et `.env.local`
+- Manque côté Amil : identifiants LiveKit pour ce projet (la CLI `lk` pointe sur le projet `warren`) · numéro / Sandbox Vonage · nom du produit · thème du cofounder
 - Décisions qui attendent Amil : lancer `web-builder` dès la porte BACKEND sans attendre la validation des maquettes (recommandé vu le temps) ?
 - Prochaine action : fusionner `agent/backend` à la porte BACKEND, puis lancer `voice-agent`
 
@@ -27,6 +30,7 @@
 | WhatsApp | | |
 | Anonymisation | | |
 | Modèle de validation (mode ombre) | | |
+| Modèle de diagnostic : `/api/predict` | 14h13, production : POST renvoie `{label, confidence}` | Ré-entraînement dans le Labo, sauvegarde dans `model_runs` |
 
 ## ui-designer
 
