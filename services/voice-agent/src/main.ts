@@ -43,6 +43,7 @@ export default defineAgent({
       appelId,
       canal,
       clientId: null,
+      site: null,
       interventionId: null,
       symptome: null,
       diagnostic: null,

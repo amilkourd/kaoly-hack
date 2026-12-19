@@ -20,6 +20,7 @@ trap 'rm -f "$SECRETS"' EXIT
   echo "PREDICT_URL=${PREDICT_URL:-https://kaoly-hack.vercel.app/api/predict}"
   [ -n "${AI_GATEWAY_API_KEY:-}" ] && echo "AI_GATEWAY_API_KEY=${AI_GATEWAY_API_KEY}"
   echo "VOICE_LLM=${VOICE_LLM:-qwen}"
+  echo "VOICE_ASK_MEMORY=${VOICE_ASK_MEMORY:-0}"
 } > "$SECRETS"
 
 LK=(lk --legacy-auth --url "$LIVEKIT_URL" --api-key "$LIVEKIT_API_KEY" --api-secret "$LIVEKIT_API_SECRET" -y)

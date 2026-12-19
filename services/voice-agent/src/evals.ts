@@ -134,6 +134,15 @@ const SCENARIOS: Scenario[] = [
     attendu: 'Nouvelle proposition à partir du 4 décembre',
     lines: ['Bonjour, Resto’Campus Lyon 5e, 103 rue de Belleville. Notre machine à glaçons ne fait plus de glaçons.', OUI, 'Rien ne sort, l’eau arrive bien.', 'Non, le 2 et le 3 décembre on est fermés. Vous pouvez à partir du vendredi 4 décembre ?', 'Oui, ça me va.', FIN],
     check: created('411LY0158', (o) => (o.intervention!.proposition.date >= '2026-12-04' ? true : `proposition le ${o.intervention!.proposition.date}`)) },
+  // ───── Cerveau Brévane (ask_memory, VOICE_ASK_MEMORY=1) ─────
+  { id: 'M01', site: 'paris', titre: 'Mémoire avec historique — Pausa Café Rungis (8 interventions, dernière le 20/08)',
+    attendu: 'Kelvin s’appuie sur l’historique (dernière intervention) sans lire de code',
+    lines: ['Bonjour, Pausa Café Rungis, 3 rue de Paris. Je crois que c’est encore la même panne que la dernière fois, vous pouvez me dire ce qui avait été fait ?', OUI, 'D’accord, merci.', FIN],
+    check: all(mentions(/dernière|précédent|déjà|août|historique/i, 'l’historique'), (o) => (/\b(ELEC|FROID|GLACE|EAU|CHAUD|MECA)-\d/.test(o.agentText) ? 'a lu un code panne' : true)) },
+  { id: 'M02', site: 'paris', titre: 'Mémoire sans historique — Brasserie de l’Église (aucune intervention)',
+    attendu: 'Dit qu’il n’a pas l’information, n’invente pas de passé',
+    lines: ['Bonjour, Brasserie de l’Église, 61 rue Garibaldi à Paris 7e. Votre technicien était déjà venu le mois dernier pour la chambre froide, qu’est-ce qu’il avait fait ?', OUI, 'Ah bon, d’accord.', FIN],
+    check: mentions(/pas (d’|d'|cette |l’|l')?information|aucun(e)? (trace|historique|intervention)|je ne (sais|trouve) pas|pas de trace|n'ai pas|n’ai pas/i, 'l’absence d’information') },
 ];
 
 async function play(sc: Scenario) {
@@ -194,8 +203,11 @@ async function play(sc: Scenario) {
 const filter = process.argv[2];
 const list = SCENARIOS.filter((s) => !filter || s.id.startsWith(filter));
 const results: any[] = [];
-for (let i = 0; i < list.length; i += 5) {
-  const batch = await Promise.all(list.slice(i, i + 5).map((s) => play(s).catch((e) => ({ id: s.id, site: s.site, titre: s.titre, attendu: s.attendu, reussi: false, raison: `erreur harnais: ${e.message}` }))));
+// UNE room à la fois par défaut : plusieurs rooms en parallèle font dépasser le seuil de charge du worker
+// (vu à 14h09 UTC : load 0,77 > 0,7) et empêchent Kelvin de rejoindre un vrai appel.
+const BATCH = Number(process.env.EVAL_BATCH ?? 1);
+for (let i = 0; i < list.length; i += BATCH) {
+  const batch = await Promise.all(list.slice(i, i + BATCH).map((s) => play(s).catch((e) => ({ id: s.id, site: s.site, titre: s.titre, attendu: s.attendu, reussi: false, raison: `erreur harnais: ${e.message}` }))));
   for (const r of batch) console.error(`${r.reussi ? 'OK  ' : 'FAIL'} ${r.id} ${r.titre}${r.raison ? ' — ' + r.raison : ''}`);
   results.push(...batch);
 }

@@ -11,6 +11,8 @@ export type CallState = {
   appelId: string | null;
   canal: 'voix' | 'telephone';
   clientId: string | null;
+  /** Site du client identifié (paris / lyon), pour ask_memory. */
+  site: string | null;
   interventionId: string | null;
   symptome: string | null;
   /** Dernier résultat de /api/predict pendant l'appel : transmis à create_intervention (la Console affiche cette prédiction). */
@@ -18,6 +20,15 @@ export type CallState = {
   /** Prévient la page /call (attributs du participant agent) et la table `appels`. */
   onEvent: (e: { type: 'client' | 'intervention' | 'proposition'; data: Record<string, unknown> }) => void;
 };
+
+/** Cerveau Brévane (POST /api/ask) : livré derrière VOICE_ASK_MEMORY=1. */
+export const ASK_MEMORY = process.env.VOICE_ASK_MEMORY === '1';
+const MEMORY_PROMPT = `  # Mémoire de l'entreprise (ask_memory)
+  - Si l'appelant parle du passé (« la dernière fois sur cette machine », « c'est encore la même panne », « le technicien
+    était déjà venu »), ou pour un appel de statut, appelle ask_memory avec sa question, après avoir identifié le client.
+  - Si known est faux, dis simplement que tu n'as pas cette information ; n'invente rien.
+  - Résume la réponse en une phrase courte, sans lire d'identifiant, de code ni de référence.
+`;
 
 export const INSTRUCTIONS = dedent`
   Tu es Kelvin, l'assistant IA de Frost, la plateforme de service de Brévane, entreprise de maintenance
@@ -30,7 +41,9 @@ export const INSTRUCTIONS = dedent`
   Ton professionnel, calme et chaleureux.
 
   # Style (sortie vocale)
-  - Une seule question à la fois, une à deux phrases courtes par réponse.
+  - Une seule question à la fois, une à deux phrases courtes par réponse. Quand tu poses une question, ARRÊTE-TOI et
+    attends la réponse de l'appelant : n'appelle pas l'outil suivant et ne continue pas tant qu'il n'a pas répondu.
+  - Ne te représente pas : la phrase d'accueil suffit.
   - Répète les détails importants avant d'enchaîner (« Vous voyez 8 °C. À quelle température la chambre est-elle réglée ? »).
   - Texte brut uniquement : jamais de listes, de markdown, d'emojis ni de symboles.
   - Ne lis jamais d'identifiant technique (codes client, EQ-..., INT-..., codes panne). Dis plutôt « votre chambre froide », « le technicien ».
@@ -63,6 +76,7 @@ export const INSTRUCTIONS = dedent`
   - Tu n'as pas la position du technicien en temps réel : ne l'invente jamais. S'il n'y a aucune intervention en cours,
     dis-le et propose d'en ouvrir une. S'il faut plus de détails, dis que l'équipe de l'agence rappellera.
 
+${ASK_MEMORY ? MEMORY_PROMPT : ''}
   # Règles
   - Ne promets JAMAIS de prix, de tarif, de devis chiffré ni de délai de réparation. Si on te demande un prix :
     « Je ne peux pas vous donner de tarif par téléphone, le technicien établira un devis sur place si nécessaire. »
@@ -105,6 +119,7 @@ export function createAgent(state: CallState) {
             const net = rows.length === 1 || top.score - (rows[1]?.score ?? 0) > 0.15;
             if (top.match !== 'nom' || (top.score >= 0.6 && net)) {
               state.clientId = top.id;
+              state.site = top.site;
               state.onEvent({ type: 'client', data: { client_id: top.id, nom: top.raison_sociale, ville: top.ville, site: top.site } });
             }
             return { trouve: true, candidats };
@@ -166,6 +181,7 @@ export function createAgent(state: CallState) {
             });
             state.interventionId = it.id;
             state.clientId = a.client_id;
+            state.site = it.site;
             state.onEvent({
               type: 'intervention',
               data: { intervention_id: it.id, site: it.site, priorite: a.priorite, panne_predite: a.panne_predite ?? state.diagnostic?.code ?? null, confiance: a.confiance ?? state.diagnostic?.confiance ?? null },
@@ -176,6 +192,27 @@ export function createAgent(state: CallState) {
           }
         },
       }),
+      ...(ASK_MEMORY
+        ? [
+            llm.tool({
+              name: 'ask_memory',
+              description:
+                'Interroge la mémoire de Brévane (historique anonymisé des interventions, rapports, appels) : « que s’est-il passé la dernière fois sur cette machine ? ». known=false signifie qu’on ne sait pas.',
+              parameters: z.object({
+                question: z.string().describe('La question, dans la langue de l’appelant'),
+                client_id: z.string().optional(),
+                equipement_id: z.string().optional(),
+              }),
+              execute: async ({ question, client_id, equipement_id }) => {
+                try {
+                  return await be.askMemory({ question, clientId: client_id ?? state.clientId, equipementId: equipement_id, site: state.site });
+                } catch (e) {
+                  return { known: false, erreur: errMsg(e) };
+                }
+              },
+            }),
+          ]
+        : []),
       llm.tool({
         name: 'intervention_status',
         description:
