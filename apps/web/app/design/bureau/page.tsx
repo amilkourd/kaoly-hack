@@ -22,7 +22,7 @@ import {
 } from "@kaoly/ui";
 import { DesignShell } from "../_components/DesignShell";
 import { MockBanner } from "../_components/MockBanner";
-import { FAKE_ASK, FAKE_FILES, FAKE_INTERVENTIONS, FAKE_ON_THE_WAY, FAKE_PROGRESS, FAKE_ROLES, FAKE_ROUTE, FAKE_STAGES, FAKE_TIMELINE } from "../_fixtures/fake-data";
+import { FAKE_ASK, fakeAsk, FAKE_FILES, FAKE_INTERVENTIONS, FAKE_ON_THE_WAY, FAKE_PROGRESS, FAKE_ROLES, FAKE_ROUTE, FAKE_STAGES, FAKE_TIMELINE } from "../_fixtures/fake-data";
 
 const MAPBOX = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 
@@ -33,12 +33,12 @@ export default function BureauMock() {
   const [statuses, setStatuses] = useState<Record<string, InterventionStatus>>({});
   const [lastAction, setLastAction] = useState<string | null>(null);
   const [question, setQuestion] = useState("");
-  const [asked, setAsked] = useState(false);
+  const [asked, setAsked] = useState<string | null>(null);
   const [showRoute, setShowRoute] = useState(false);
 
   const list = FAKE_INTERVENTIONS.map((i) => ({ ...i, status: statuses[i.id] ?? i.status }));
   const cur = list.find((i) => i.id === selected) ?? list[0];
-  const open = (id: string) => { setSelected(id); setAsked(false); setLastAction(null); setShowRoute(false); };
+  const open = (id: string) => { setSelected(id); setAsked(null); setLastAction(null); setShowRoute(false); };
   const decide = (s: InterventionStatus, label: string) => {
     setStatuses((m) => ({ ...m, [cur.id]: s }));
     setLastAction(label);
@@ -48,7 +48,7 @@ export default function BureauMock() {
   return (
     <DesignShell active="bureau" banner={false}>
       <div className="grid h-full min-h-0 grid-cols-[minmax(340px,400px)_minmax(0,1fr)] grid-rows-[62px_minmax(0,1fr)] gap-x-4 gap-y-3 py-6 pr-6">
-        <AskField value={question} onChange={setQuestion} onSubmit={() => setAsked(true)} />
+        <AskField value={question} onChange={setQuestion} onSubmit={(q) => setAsked(q)} />
         <div className="flex items-center gap-3">
           <MockBanner />
           <span className="flex-1" />
@@ -60,7 +60,7 @@ export default function BureauMock() {
             <InterventionRow
               key={i.id}
               {...i}
-              selected={!asked && i.id === cur.id}
+              selected={asked === null && i.id === cur.id}
               onSelect={() => open(i.id)}
               progress={FAKE_PROGRESS[i.id]}
               footer={i.id === FAKE_ON_THE_WAY.id ? <RouteCard {...FAKE_ON_THE_WAY} onRoute={() => { open(i.id); setShowRoute(true); }} /> : undefined}
@@ -68,15 +68,15 @@ export default function BureauMock() {
           ))}
         </RowList>
 
-        {asked ? (
+        {asked !== null ? (
           <Panel as="section" aria-label="Answer" className="flex min-h-0 flex-col gap-7 overflow-y-auto p-9!">
             <div className="flex items-center gap-3">
-              <span className="truncate text-[17px] text-(--k-muted)">{question}</span>
-              <button type="button" aria-label="Close the answer" onClick={() => setAsked(false)} className="ml-auto flex size-[44px] shrink-0 items-center justify-center rounded-full border border-(--k-border) outline-none hover:bg-(--k-surface) focus-visible:ring-2 focus-visible:ring-(--k-text)/40">
+              <span className="truncate text-[17px] text-(--k-muted)">{asked}</span>
+              <button type="button" aria-label="Close the answer" onClick={() => setAsked(null)} className="ml-auto flex size-[44px] shrink-0 items-center justify-center rounded-full border border-(--k-border) outline-none hover:bg-(--k-surface) focus-visible:ring-2 focus-visible:ring-(--k-text)/40">
                 <IconClose size={20} />
               </button>
             </div>
-            <AskAnswer status="answered" answer={FAKE_ASK.answer} sources={FAKE_ASK.sources} coverage={FAKE_ASK.coverage} />
+            <AskAnswer status={fakeAsk(asked) ? "answered" : "unknown"} answer={fakeAsk(asked)?.answer} sources={fakeAsk(asked)?.sources} coverage={FAKE_ASK.coverage} />
           </Panel>
         ) : (
           <Panel as="section" aria-label="Request" className="flex min-h-0 flex-col p-9!">

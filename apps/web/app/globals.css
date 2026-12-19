@@ -12,6 +12,15 @@
   --font-dot: var(--k-font-dot);
 }
 
+/* HeroUI : pas de bleu de bibliothèque. L'accent des boutons est l'encre ; un seul accent de couleur dans l'app (turquoise, réservé au vivant). */
+:root,
+.light,
+[data-theme="light"] {
+  --accent: #111417;
+  --accent-foreground: #ffffff;
+  --focus: #111417;
+}
+
 @layer base {
   html {
     color-scheme: light;

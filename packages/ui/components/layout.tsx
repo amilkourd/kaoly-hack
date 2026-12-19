@@ -64,10 +64,10 @@ export function PageHeader({ title, subtitle, status, actions, className }: Page
 
 export type SectionHeaderProps = { title: string; /** Tuile d'icône sombre à gauche (R2). */ icon?: ReactNode; /** Texte gris après le titre. */ hint?: ReactNode; aside?: ReactNode; className?: string };
 
-/** En-tête de section (R2 : tuile noire arrondie + titre). */
+/** En-tête de section. Hauteur fixe (44 px) : un bouton ou une pastille à droite ne décale jamais le panneau du dessous. */
 export function SectionHeader({ title, icon, hint, aside, className }: SectionHeaderProps) {
   return (
-    <div className={cx("flex min-h-[30px] items-center gap-3", className)}>
+    <div className={cx("flex h-[44px] shrink-0 items-center gap-3", className)}>
       {icon && <span className="flex size-[30px] shrink-0 items-center justify-center rounded-[9px] bg-(--k-night) text-white">{icon}</span>}
       <h2 className="text-[17px] leading-tight font-medium text-(--k-text)">{title}</h2>
       {hint && <span className="text-[15px] text-(--k-muted)">{hint}</span>}

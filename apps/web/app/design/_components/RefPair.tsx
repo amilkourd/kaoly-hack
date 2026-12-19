@@ -11,14 +11,14 @@ export function RefPair({ name, zone, taken, src, refWidth = 360, refBg = "#0b0e
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,auto)_minmax(0,1fr)]">
         <figure className="flex flex-col gap-2.5">
           <figcaption className="text-[15px] text-(--k-muted)">Reference</figcaption>
-          <div className="flex items-center justify-center overflow-hidden rounded-[20px] p-4" style={{ background: refBg }}>
+          <div className="flex items-center justify-center overflow-hidden rounded-[24px] p-4" style={{ background: refBg }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={src} alt={`Reference crop: ${zone}`} style={{ width: refWidth, maxWidth: "100%" }} className="block h-auto" />
           </div>
         </figure>
         <div className="flex min-w-0 flex-col gap-2.5">
           <div className="text-[15px] text-(--k-muted)">Frost</div>
-          <div className={frostBg === "night" ? "rounded-[20px] bg-[#0b0e13] p-5" : frostBg === "paper" ? "rounded-[20px] bg-(--k-surface) p-5" : ""}>{children}</div>
+          <div className={frostBg === "night" ? "rounded-[24px] bg-[#0b0e13] p-5" : frostBg === "paper" ? "rounded-[24px] bg-(--k-surface) p-5" : ""}>{children}</div>
         </div>
       </div>
     </section>

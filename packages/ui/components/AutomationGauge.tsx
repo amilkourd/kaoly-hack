@@ -15,33 +15,28 @@ export type AutomationGaugeProps = {
   className?: string;
 };
 
+/** Accord modèle / bureau par tâche (mode ombre) : un libellé, un pourcentage, une barre. Noire quand le seuil est atteint. */
 export function AutomationGauge({ tasks, threshold, className }: AutomationGaugeProps) {
   return (
-    <div className={cx("rounded-(--k-radius-card) border border-(--k-border) bg-(--k-surface) p-4", className)}>
-      <div className="mb-3 flex items-baseline justify-between text-xs text-(--k-muted)">
-        <span>Part du travail du bureau automatisable (mode ombre)</span>
-        <span>threshold <b className="font-mono text-(--k-warning)">{Math.round(threshold * 100)} %</b></span>
-      </div>
-      <div className="flex flex-col gap-3">
-        {tasks.map((t) => {
-          const pct = Math.round(t.agreement * 100);
-          const ok = t.agreement >= threshold;
-          return (
-            <div key={t.task}>
-              <div className="mb-1 flex justify-between text-xs">
-                <span className="text-(--k-text)">{t.task}</span>
-                <span className="font-mono text-(--k-muted) tabular-nums">
-                  <b className={ok ? "text-(--k-success)" : "text-(--k-text)"}>{pct} %</b> · {t.samples} decisions
-                </span>
-              </div>
-              <div className="relative h-2 rounded-full bg-(--k-surface3)">
-                <div className={cx("h-full rounded-full", ok ? "bg-(--k-success)" : "bg-(--k-info)")} style={{ width: `${pct}%` }} />
-                <div className="absolute -top-1 -bottom-1 w-px bg-(--k-warning)" style={{ left: `${threshold * 100}%` }} />
-              </div>
+    <div className={cx("flex h-full min-w-0 flex-col gap-5 rounded-[32px] bg-(--k-glass) p-7 text-(--k-text) shadow-(--k-shadow)", className)}>
+      {tasks.length === 0 && <p className="text-[15px] text-(--k-muted)">No decision observed yet.</p>}
+      {tasks.map((t) => {
+        const pct = Math.round(t.agreement * 100);
+        const ok = t.agreement >= threshold;
+        return (
+          <div key={t.task} title={`${t.samples} decisions`}>
+            <div className="flex items-baseline justify-between gap-4">
+              <span className="truncate text-[16px] leading-tight">{t.task}</span>
+              <span className={cx("shrink-0 text-[16px] leading-tight font-semibold tabular-nums", !ok && "text-(--k-muted)")}>{pct} %</span>
             </div>
-          );
-        })}
-      </div>
+            <div className="relative mt-2.5 h-[8px] rounded-full bg-(--k-surface2)">
+              <div className={cx("h-full rounded-full", ok ? "bg-(--k-text)" : "bg-(--k-faint)")} style={{ width: `${pct}%` }} />
+              <div className="absolute -top-1 -bottom-1 w-[2px] rounded-full bg-(--k-text)/35" style={{ left: `${threshold * 100}%` }} />
+            </div>
+          </div>
+        );
+      })}
+      <p className="mt-auto text-[14px] leading-none text-(--k-faint) tabular-nums">Shadow mode · threshold {Math.round(threshold * 100)} %</p>
     </div>
   );
 }
