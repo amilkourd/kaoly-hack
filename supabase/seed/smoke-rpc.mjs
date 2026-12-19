@@ -66,6 +66,18 @@ console.log(badRes.error ? 'ok resultat invalide refusé' : 'ÉCHEC : resultat i
 
 const brainIns = await anon.from('brain_chunks').insert({ source_type: 'intervention', source_id: 'HACK', texte_anonymise: 'x' });
 console.log(brainIns.error ? 'ok écriture anon dans brain_chunks refusée (service_role seulement)' : 'ÉCHEC : écriture anon dans brain_chunks acceptée !');
+// match_brain_chunks (clé anon, PostgREST) : un chunk réel doit se retrouver lui-même en tête, sim ≈ 1, < 1 s.
+const ref = must(await anon.from('brain_chunks').select('id, site, equipement_id, embedding').eq('site', 'lyon').eq('est_test', false)
+  .not('equipement_id', 'is', null).not('embedding', 'is', null).limit(1).single(), 'lecture brain_chunks (anon)');
+for (const [nom, args] of [['sans filtre', {}], ['filtre site', { p_site: ref.site }], ['filtre équipement', { p_equipement_id: ref.equipement_id }]]) {
+  const t0 = performance.now();
+  const m = must(await anon.rpc('match_brain_chunks', { p_embedding: ref.embedding, p_match_count: 5, ...args }), `match_brain_chunks (${nom})`);
+  const ms = Math.round(performance.now() - t0);
+  const okRes = m[0]?.id === ref.id && m[0].similarity > 0.999 && ms < 1000
+    && (!args.p_site || m.every((x) => x.site === ref.site)) && (!args.p_equipement_id || m.every((x) => x.equipement_id === ref.equipement_id));
+  console.log(okRes ? `ok match_brain_chunks ${nom} : ${m.length} résultats, 1er = chunk source (sim ${m[0].similarity.toFixed(4)}), ${ms} ms` : `ÉCHEC match_brain_chunks ${nom}`, okRes ? '' : { ms, premier: m[0]?.id, attendu: ref.id });
+  if (!okRes) process.exit(1);
+}
 const ins = await anon.from('interventions').insert({ id: 'HACK', site: 'paris', source_site: 'x', statut: 'x' });
 console.log(ins.error ? 'ok écriture directe anon refusée (RLS)' : 'ÉCHEC : écriture directe anon acceptée !');
 
