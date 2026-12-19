@@ -17,6 +17,12 @@ export async function train(dataset: Dataset, opts: TrainOptions): Promise<Model
 }
 
 export async function trainFull(dataset: Dataset, opts: TrainOptions): Promise<TrainResult> {
+  const backend = opts.backend ?? "cpu";
+  if (backend !== "current" && tf.getBackend() !== backend) {
+    const ok = await tf.setBackend(backend);
+    if (!ok) throw new Error(`backend TF.js « ${backend} » indisponible`);
+  }
+  await tf.ready();
   const seed = opts.seed ?? 42;
   const rnd = mulberry32(seed);
   const trainItems = dataset.items.filter((i) => i.split === "train");
