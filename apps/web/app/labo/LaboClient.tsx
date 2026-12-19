@@ -4,10 +4,18 @@ import { Button } from "@heroui/react";
 import {
   AccuracyChart,
   AutomationGauge,
+  BigNumber,
   DatasetCounter,
   DenseTable,
-  NeuralNetCanvas,
-  StatCounters,
+  GlassPanel,
+  IconLab,
+  IconTrend,
+  Notice,
+  Page,
+  PageGrid,
+  PageHeader,
+  SectionHeader,
+  Stack,
   type AccuracyPoint,
   type AutomationTask,
   type DenseColumn,
@@ -15,6 +23,9 @@ import {
 import type { Dataset, TrainingEvent } from "@kaoly/ml";
 import { fetchLaboDataset, fetchRuns, saveModelRun, type SavedRun } from "@kaoly/ml/client";
 import { db } from "../bureau/_lib/supabase";
+import { AskBrain } from "../bureau/_components/AskBrain";
+import { readStoredRole } from "../bureau/_lib/roles";
+import { FrostShell } from "../bureau/_components/FrostShell";
 
 export type BenchmarkRow = {
   key: string;
@@ -63,8 +74,27 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
   const [datasetError, setDatasetError] = useState<string | null>(null);
   const [runs, setRuns] = useState<Run[] | null>(null);
   const [runsError, setRunsError] = useState<string | null>(null);
+  const [servingId, setServingId] = useState<string | null | undefined>(undefined);
+  const [brainRole, setBrainRole] = useState<string>("ceo");
+  const [coverage, setCoverage] = useState<string | null>(null);
+  useEffect(() => {
+    const r = readStoredRole();
+    if (r) setBrainRole(r);
+    // Index coverage (view by backend). Columns read tolerantly; nothing shown if the view is absent.
+    void (async () => {
+      const { data, error } = await (db() as unknown as { from: (t: string) => { select: (c: string) => PromiseLike<{ data: Record<string, unknown>[] | null; error: unknown }> } }).from("v_brain_coverage").select("*");
+      if (error || !data || data.length === 0) return;
+      const num = (row: Record<string, unknown>, keys: string[]) => { for (const k of keys) if (typeof row[k] === "number") return row[k] as number; return null; };
+      let indexed = 0, total = 0, ok = false;
+      for (const row of data) {
+        const a = num(row, ["indexed", "nb_indexes", "textes_indexes", "indexes", "n_indexed", "chunks_indexes"]);
+        const b = num(row, ["total", "nb_textes", "textes_total", "n_total", "sources_total"]);
+        if (a != null && b != null) { indexed += a; total += b; ok = true; }
+      }
+      if (ok) setCoverage(`${indexed.toLocaleString("en-GB")} of ${total.toLocaleString("en-GB")} texts indexed`);
+    })();
+  }, []);
   const [event, setEvent] = useState<TrainingEvent | null>(null);
-  const [curve, setCurve] = useState<AccuracyPoint[]>([]);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [shadow, setShadow] = useState<{ total: number; withOpinion: number; tasks: AutomationTask[] } | null>(null);
   const [shadowError, setShadowError] = useState<string | null>(null);
@@ -98,6 +128,9 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
       const j = (await fetchRuns()) as { runs?: Run[] };
       setRuns([...(j.runs ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at)));
       setRunsError(null);
+      // Which run /api/predict serves right now (GET returns servingRunId).
+      const sv = await fetch("/api/predict", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      setServingId(sv && typeof sv.servingRunId === "string" ? sv.servingRunId : null);
     } catch {
       setRunsError("Could not load the training history.");
     }
@@ -177,7 +210,6 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
       setDataset(ds);
       const { trainFull } = await import("@kaoly/ml/train");
       setEvent(null);
-      setCurve([]);
       setPhase({ kind: "training" });
       const res = await trainFull(ds, {
         epochs: EPOCHS,
@@ -185,7 +217,6 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
           lastEpoch = e.epoch;
           lastAcc = e.valAccuracy ?? e.accuracy;
           setEvent(e);
-          setCurve((c) => [...c, { x: e.epoch, accuracy: e.valAccuracy ?? e.accuracy }]);
           // Yield one frame so the browser paints this epoch before the next one starts.
           await new Promise<void>((r) => requestAnimationFrame(() => r()));
         },
@@ -203,112 +234,137 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
   const latest = runs && runs.length ? runs[runs.length - 1] : null;
   const versionPoints: AccuracyPoint[] = (runs ?? []).map((r, k) => ({ x: k + 1, accuracy: r.accuracy, label: when(r.created_at) }));
 
+  const servingIdx = runs && servingId ? runs.findIndex((r) => r.id === servingId) : -1;
+  const shown = servingIdx >= 0 ? runs![servingIdx] : latest;
+  const shownVersion = shown && runs ? runs.findIndex((r) => r.id === shown.id) + 1 : null;
+  const summary = "cursor-pointer list-none text-[16px] font-medium text-(--k-text) underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden";
+  const h3 = "text-[16px] font-medium text-(--k-text)";
+
   return (
-    <main className="flex flex-col gap-4 p-4">
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <div className="flex flex-col">
-          <h1>AI lab</h1>
-          <p>Diagnostic model: customer report → fault code found by the technician.</p>
-        </div>
-        <a href="/" className="ml-auto underline-offset-4 hover:underline">Home</a>
-      </header>
+    <FrostShell active="labo">
+      <Page>
+        <PageHeader title="Brain" subtitle="Everything Paris and Lyon have written down, searchable" />
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]">
-        <section aria-label="Training" className="flex min-w-0 flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2>Network {latest?.params?.layers ?? ""}</h2>
-            <Button className="ml-auto" isDisabled={busy || !dataset} onPress={() => void retrain()}>
-              {phase.kind === "training" ? `Training · epoch ${event?.epoch ?? 0} / ${EPOCHS}` : phase.kind === "saving" ? "Saving the run…" : phase.kind === "loading" ? "Loading the dataset…" : "Retrain"}
-            </Button>
-          </div>
-          {event ? (
-            <NeuralNetCanvas event={event} height={420} inputLabels={event.inputNames} outputLabels={event.outputNames} />
-          ) : (
-            <p>Waiting for a training run. Retrain trains the real network in your browser (TensorFlow.js) on the dataset below.</p>
-          )}
-          {event && (
-            <StatCounters
-              items={[
-                { label: "Epoch", value: `${event.epoch} / ${event.totalEpochs}` },
-                { label: "Loss", value: event.loss.toFixed(3) },
-                { label: "Training accuracy", value: pct(event.accuracy) },
-                { label: "Test accuracy", value: event.valAccuracy != null ? pct(event.valAccuracy) : "—" },
-              ]}
+        <GlassPanel>
+          <AskBrain role={brainRole} suggestions={["Pourquoi la marge de Lyon est plus basse ?", "Quelles pannes reviennent le plus à Lyon ?", "Dernière intervention sur un groupe froid à Lyon ?"]} />
+          {coverage && <Notice className="mt-4">{coverage}</Notice>}
+        </GlassPanel>
+
+        <PageGrid columns="2">
+          <Stack>
+            <SectionHeader
+              icon={<IconLab size={17} />}
+              title="Diagnostic model"
+              aside={
+                <Button isDisabled={busy || !dataset} onPress={() => void retrain()}>
+                  {busy ? "Training…" : "Retrain"}
+                </Button>
+              }
             />
-          )}
-          {phase.kind === "saved" && (
-            <p role="status">
-              {`Saved as run ${phase.saved.run.id.slice(0, 8)} · test accuracy recomputed by the server: ${pct(phase.saved.run.accuracy)} on ${phase.saved.run.n_test ?? "?"} fixed test cases · ${phase.saved.served ? "now serving predictions" : "not serving (the current model stays in service)"}`}
-            </p>
-          )}
-          {phase.kind === "error" && (
-            <p role="alert">
-              {phase.epoch ? `Training stopped at epoch ${phase.epoch}` : "Training could not start"}
-              {phase.lastAccuracy != null ? ` · last valid test accuracy ${pct(phase.lastAccuracy)}` : ""}. Nothing was saved.
-            </p>
-          )}
-          {curve.length > 0 && <AccuracyChart points={curve} xLabel="epoch" height={160} />}
-        </section>
+            <GlassPanel radius="xl">
+              {phase.kind === "loading" ? (
+                <BigNumber label="Loading the dataset" value="…" />
+              ) : phase.kind === "training" ? (
+                <BigNumber label="Training in your browser · epoch" value={event ? `${event.epoch} / ${event.totalEpochs}` : `0 / ${EPOCHS}`} />
+              ) : phase.kind === "saving" ? (
+                <BigNumber label="Saving the run" value="…" />
+              ) : runsError ? (
+                <Notice tone="danger">{runsError}</Notice>
+              ) : runs === null ? (
+                <Notice>Loading…</Notice>
+              ) : !shown ? (
+                <Notice>No saved run yet. Retrain trains the real network in your browser on the case history.</Notice>
+              ) : (
+                <>
+                  <BigNumber size="lg" label="Correct on unseen jobs" value={(shown.accuracy * 100).toFixed(1)} unit="%" />
+                  <p className="mt-3 text-[16px] text-(--k-muted)">
+                    {`${shown.n_test != null ? `${shown.n_test.toLocaleString("en-GB")} unseen jobs · ` : ""}version ${shownVersion}${servingIdx >= 0 ? " · answering Kelvin and the console" : ""}`}
+                  </p>
+                </>
+              )}
+              {phase.kind === "training" && event?.valAccuracy != null && (
+                <p className="mt-3 text-[16px] text-(--k-muted) tabular-nums">{`${pct(event.valAccuracy)} on unseen jobs so far`}</p>
+              )}
+              {phase.kind === "saved" && (
+                <Notice className="mt-4">
+                  {`Saved · ${pct(phase.saved.run.accuracy)} on the fixed test set (checked by the server) · ${phase.saved.served ? "now in service" : "not in service (below the quality bar)"}`}
+                </Notice>
+              )}
+              {phase.kind === "error" && (
+                <Notice tone="danger" className="mt-4">
+                  {phase.epoch ? `Training stopped at epoch ${phase.epoch}` : "Training could not start"}
+                  {phase.lastAccuracy != null ? ` · last test accuracy ${pct(phase.lastAccuracy)}` : ""}. Nothing was saved.
+                </Notice>
+              )}
+            </GlassPanel>
+          </Stack>
 
-        <aside className="flex min-w-0 flex-col gap-4">
-          <section aria-label="Accuracy by version" className="flex flex-col gap-2">
-            <h2>Accuracy by version</h2>
-            {runsError ? <p role="alert">{runsError}</p> : runs === null ? <p>Loading…</p> : runs.length === 0 ? <p>No saved run yet.</p> : (
-              <>
-                <AccuracyChart points={versionPoints} xLabel="model version" height={130} />
-                <ol className="flex flex-col gap-1">
+          <Stack>
+            <SectionHeader icon={<IconTrend size={17} />} title="Accuracy by version" />
+            <GlassPanel radius="xl">
+              {runsError ? <Notice tone="danger">{runsError}</Notice> : runs === null ? <Notice>Loading…</Notice> : runs.length === 0 ? <Notice>No saved run yet.</Notice> : (
+                <AccuracyChart points={versionPoints} xLabel="model version" height={200} />
+              )}
+            </GlassPanel>
+          </Stack>
+        </PageGrid>
+
+        <details>
+          <summary className={summary}>More about the model</summary>
+          <div className="mt-6 flex flex-col gap-8">
+            <PageGrid columns="3">
+              <Stack>
+                <h3 className={h3}>Collected examples</h3>
+                {datasetError || collectedError ? <Notice tone="danger">{datasetError ?? collectedError}</Notice> : !dataset || !collected ? <Notice>Loading…</Notice> : (
+                  <DatasetCounter
+                    title="Examples collected today"
+                    total={dataset.collected?.today ?? collected.today}
+                    items={[
+                      { label: "Collected in total", count: dataset.collected?.total ?? collected.total },
+                      { label: "Historical (case files)", count: counts?.idf ?? 0 },
+                    ]}
+                    tag={dataset.demo ? "demo data" : undefined}
+                  />
+                )}
+                <Notice>A field report (customer report, then fault confirmed on site) adds one example, live.</Notice>
+              </Stack>
+              <Stack>
+                <h3 className={h3}>Validation model · shadow mode</h3>
+                {shadowError ? <Notice tone="danger">{shadowError}</Notice> : !shadow ? <Notice>Loading…</Notice> : shadow.tasks.length > 0 ? (
+                  <AutomationGauge tasks={shadow.tasks} threshold={AUTOMATION_THRESHOLD} />
+                ) : (
+                  <Notice>{`Not measurable yet: ${shadow.total} of ${MIN_SHADOW_TOTAL} office decisions needed (at least ${MIN_SHADOW_SAMPLES} per task, with both approvals and rejections).`}</Notice>
+                )}
+              </Stack>
+              <Stack>
+                <h3 className={h3}>What the model knows / doesn&apos;t know</h3>
+                {!counts ? <Notice>Loading…</Notice> : (
+                  <ul className="flex flex-col gap-2 text-[15px] text-(--k-muted)">
+                    <li>{`Trained on Île-de-France history: ${counts.train.toLocaleString("en-GB")} interventions, tested on a fixed set of ${counts.test.toLocaleString("en-GB")}.`}</li>
+                    <li>{`${counts.labels.length} fault types, named from customer reports (the case data has no official labels).`}</li>
+                    {latest?.metrics?.baselineAccuracy != null && (
+                      <li>{`Always guessing the most frequent fault would score ${pct(latest.metrics.baselineAccuracy)}; the latest model scores ${pct(latest.accuracy)}.`}</li>
+                    )}
+                    <li>{`Lyon has no fault codes in the case data (${counts.lyon} Lyon examples). The model predicts for Lyon requests but does not learn from Lyon yet.`}</li>
+                  </ul>
+                )}
+              </Stack>
+            </PageGrid>
+            {runs && runs.length > 0 && (
+              <Stack>
+                <h3 className={h3}>Versions</h3>
+                <ol className="flex flex-col gap-1 text-[15px] text-(--k-muted) tabular-nums">
                   {runs.map((r, k) => (
-                    <li key={r.id}>{`v${k + 1} · ${when(r.created_at)} · ${pct(r.accuracy)} · trained on ${r.n_train ?? "?"} · tested on ${r.n_test ?? "?"}`}</li>
+                    <li key={r.id}>{`Version ${k + 1} · ${when(r.created_at)} · ${pct(r.accuracy)} · trained on ${r.n_train?.toLocaleString("en-GB") ?? "?"} · tested on ${r.n_test?.toLocaleString("en-GB") ?? "?"}${r.id === servingId ? " · in service" : ""}`}</li>
                   ))}
                 </ol>
-              </>
+              </Stack>
             )}
-          </section>
-
-          <section aria-label="Collected examples" className="flex flex-col gap-2">
-            {datasetError || collectedError ? <p role="alert">{datasetError ?? collectedError}</p> : !dataset || !collected ? <p>Loading…</p> : (
-              <DatasetCounter
-                title="Examples collected today"
-                total={dataset.collected?.today ?? collected.today}
-                items={[
-                  { label: "Collected in total", count: dataset.collected?.total ?? collected.total },
-                  { label: "Historical (case files)", count: counts?.idf ?? 0 },
-                ]}
-                tag={dataset.demo ? "demo data" : undefined}
-              />
-            )}
-            <p>A field report (customer report → fault confirmed on site) adds one example here, live.</p>
-          </section>
-
-          <section aria-label="Shadow mode" className="flex flex-col gap-2">
-            <h2>Validation model · shadow mode</h2>
-            {shadowError ? <p role="alert">{shadowError}</p> : !shadow ? <p>Loading…</p> : shadow.tasks.length > 0 ? (
-              <AutomationGauge tasks={shadow.tasks} threshold={AUTOMATION_THRESHOLD} />
-            ) : (
-              <p>
-                {`Not measurable yet: ${shadow.total} of ${MIN_SHADOW_TOTAL} office decisions needed (at least ${MIN_SHADOW_SAMPLES} per task, with both approvals and rejections).`}
-              </p>
-            )}
-          </section>
-
-          <section aria-label="What the model knows" className="flex flex-col gap-2">
-            <h2>What the model knows / doesn&apos;t know</h2>
-            {!counts ? <p>Loading…</p> : (
-              <ul className="flex flex-col gap-1">
-                <li>{`Trained on Île-de-France history: ${counts.train.toLocaleString("en-GB")} interventions, tested on a fixed set of ${counts.test.toLocaleString("en-GB")}.`}</li>
-                <li>{`${counts.labels.length} fault codes: ${counts.labels.join(", ")}.`}</li>
-                {latest?.metrics?.baselineAccuracy != null && (
-                  <li>{`Always guessing the most frequent code would score ${pct(latest.metrics.baselineAccuracy)}; the latest model scores ${pct(latest.accuracy)}.`}</li>
-                )}
-                <li>{`Lyon: the case data has no fault codes for Lyon (${counts.lyon} Lyon examples in the dataset). The model predicts for Lyon requests but does not learn from Lyon yet.`}</li>
-              </ul>
-            )}
-          </section>
-        </aside>
-      </div>
-
-      {benchmark && <BenchmarkTable benchmark={benchmark} />}
-    </main>
+            {benchmark && <BenchmarkTable benchmark={benchmark} />}
+          </div>
+        </details>
+      </Page>
+    </FrostShell>
   );
 }
 
@@ -324,13 +380,13 @@ function BenchmarkTable({ benchmark: b }: { benchmark: Benchmark }) {
     { key: "auto", header: "Share it would validate alone", value: (r) => r.autoShare ?? -1, render: (r) => opt(r.autoShare, (x) => pct(x, 0)), align: "right" },
   ];
   return (
-    <section aria-label="Model benchmark" className="flex flex-col gap-2">
-      <h2>Model benchmark</h2>
-      <p>
+    <Stack>
+      <h3 className="text-[16px] font-medium text-(--k-text)">Model benchmark</h3>
+      <p className="text-[15px] text-(--k-muted)">
         {`Produced offline by services/laya/bench/run.sh${b.generatedAt ? ` on ${when(b.generatedAt)}` : ""}, on the same fixed test set${b.testSetSize ? ` of ${b.testSetSize.toLocaleString("en-GB")} interventions` : ""} for every model. Not recomputed on this page.`}
         {b.lyonAutoShare != null && ` Lyon: ${pct(b.lyonAutoShare, 0)} of ${b.lyonCases?.toLocaleString("en-GB") ?? "?"} requests would be routed to automatic validation; all go to office review.`}
       </p>
       <DenseTable columns={columns} rows={b.rows} rowKey={(r) => r.key} filterPlaceholder="Filter models…" />
-    </section>
+    </Stack>
   );
 }

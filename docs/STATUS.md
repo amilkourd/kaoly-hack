@@ -174,15 +174,17 @@
 
 ## web-builder
 
-_branche `agent/web-builder` · preview https://kaoly-hack-4qz8o9l0e-snak1.vercel.app_
+_branche `agent/web-builder` · preview https://kaoly-hack-lhrvnm755-snak1.vercel.app_
 
-- **Fait (vu marcher sur preview)** :
-  - `/` : choix du rôle, liens Console Bureau, CEO cockpit, AI lab, Call Kelvin.
-  - `/ceo` : Paris vs Lyon en 4 grandes tuiles par site (marge 48 / 29 %, heure terrain 54 / 69 €, 2,0 / 1,6 interventions par jour, 3 / 15 jours avant facture = CLAIMS 1, 3, 4), Sankey « Where the money goes » en 2 onglets (facturation / coûts, jamais mélangés), Admin hours (réalisé 0 h, potentiel 377 / 305 / 447 h par an), brouillons de facture à part, détails (techniciens hors initiales ambiguës, pannes, clients, journal en direct) et « How this is computed » repliés.
-  - `/bureau` : file temps réel, filtre `est_test` (`?tests=1`), `accept_proposition`, glisser-déposer du planning, files « Quotes to send » (34) et « Invoices to validate » via `log_validation` (envoi d'un devis testé puis remis en état), noms de pannes en anglais, fiche terrain avec vidéo et constat (vérifié sur INT-PAR-261219-0010 avec `?tests=1`).
-  - `/labo` : vrai ré-entraînement dans le navigateur (runs v3 `1feb4989` et v4 `6821f947` enregistrés depuis la preview), compteurs hors tests, mode ombre aligné sur EVALS (100 décisions, 30 par tâche, deux issues), benchmark Laya lu depuis `results.json`.
-- **Pas encore** : modifier une intervention ou le montant d'un devis (« modifie ») ; info-bulles sur les tuiles (KpiTile n'a pas de prop pour ça) ; aucune facture brouillon réelle à valider pour l'instant (la file est vide, le bouton n'a pas pu être essayé).
-- **Bloqué** : rien. Textes internes de `packages/ui` encore en français (ui-redesign).
+- **Fait (vu marcher sur preview, 19/12 ~15:30)** :
+  - Les quatre pages (`/`, `/bureau`, `/ceo`, `/labo`) dans une seule coque partagée (`apps/web/app/bureau/_components/FrostShell.tsx` = `AppShell` sans fond, rail Console / Cockpit / Brain / Call) + `Page` / `PageHeader` / `SectionHeader` / `GlassPanel` / `PageGrid` / `Stack` / `RowList` / `Notice` / `BigNumber`. Thème blanc de `main` fusionné.
+  - `/bureau` calqué sur `/design/bureau` : 3 tuiles (To validate / To schedule / Issues), file `RowList` + `InterventionRow` (heure, client, un état ; cause supposée et % en info-bulle), fiche avec `DiagnosisStages` (Customer report / Possible cause / Confirmed on site), « On the way » (avancement + trajet), planning glisser-déposer. Chaque bureau ne voit que son site (CEO : les deux). « Today » limité à 8 lignes + « Show all ». Conversation repliée ; vidéo terrain affichée si elle existe. Plus de codes ni de dates brutes (« Wed 2 Dec · 08:00-10:00 »).
+  - `/ceo` : deux chiffres par site (marge 48 / 29 %, délai de facturation 3 / 15 j), le Sankey, les heures d'admin (0 h réalisées ; 377 / 305 / 447 h/an potentielles). Coût horaire, interventions/jour, brouillons, tables, journal : repliés derrière « Details » ; méthode derrière « How this is computed ».
+  - `/labo` (Brain) : `NeuralNetCanvas` retiré. Bouton Retrain, état réel (époque n / total lue dans `trainFull`), un chiffre (« 83.4 % · 1,163 unseen jobs · version 4 »), courbe par version. Jeu de données, mode ombre, ce que le modèle sait, versions, benchmark : repliés derrière « More about the model ».
+  - Barre du Cerveau branchée sur `/api/ask` en haut des trois écrans : « Pourquoi la marge de Lyon est plus basse ? » (rôle ceo) → réponse en français + 3 sources « Cockpit figure » (titres humains, détail brut en info-bulle). Depuis une fiche : « Dernière intervention sur ce groupe froid ? » → état honnête « Je ne sais pas ».
+  - Déjà vérifié avant : modifie (autre créneau / autre technicien / montant corrigé), file des brouillons de facture (Issue après write_report), lignes de test nettoyées.
+- **Pas encore** : couverture de l'index (`v_brain_coverage` → 404, rien n'est affiché) ; adoption de `AskBar` quand ui-redesign le publie.
+- **Bloqué** : rien.
 
 ## mobile-builder
 
