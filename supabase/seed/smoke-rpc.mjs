@@ -64,6 +64,8 @@ console.log(leak ? 'ÉCHEC : donnée personnelle dans dataset_items !' : 'ok dat
 const badRes = await anon.rpc('write_report', { p_intervention_id: it.id, p_panne_constatee: 'x', p_resultat: 'nimporte' });
 console.log(badRes.error ? 'ok resultat invalide refusé' : 'ÉCHEC : resultat invalide accepté');
 
+const brainIns = await anon.from('brain_chunks').insert({ source_type: 'intervention', source_id: 'HACK', texte_anonymise: 'x' });
+console.log(brainIns.error ? 'ok écriture anon dans brain_chunks refusée (service_role seulement)' : 'ÉCHEC : écriture anon dans brain_chunks acceptée !');
 const ins = await anon.from('interventions').insert({ id: 'HACK', site: 'paris', source_site: 'x', statut: 'x' });
 console.log(ins.error ? 'ok écriture directe anon refusée (RLS)' : 'ÉCHEC : écriture directe anon acceptée !');
 
