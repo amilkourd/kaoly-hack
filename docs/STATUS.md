@@ -2,15 +2,14 @@
 
 ## Vue d'ensemble (orchestrateur)
 
-- Heure : 16h10 à l'horloge du Mac (les heures notées plus bas par les agents peuvent avoir de l'avance : ne pas s'y fier)
-- Phase : boucle design (critique Fable → `web-builder`, 3 tours demandés par Amil), puis vérification finale et soumission (17h15)
+- Heure : 16h52 à l'horloge du Mac. Soumission à 17h15.
+- Phase : gel. Dernière retouche design attendue de `ui-redesign` (barre de créneau de la Console), puis plus rien.
 - En ligne : https://kaoly-hack.vercel.app (public, sans connexion) · repo https://github.com/amilkourd/kaoly-hack · Supabase `kaoly-hack` (ref `pqyybhhtsnodylnabfqv`)
-- `main` = toutes les branches d'agents fusionnées à 16h05 ; build et 38 tests verts ; `scripts/check_submission.py` : tout passe (16h01)
-- Décisions d'Amil : produit **Frost**, assistant **Kelvin** · interface en anglais · web clair d'après sa référence R8 (dégradé pâle, cartes blanches, pêche, vert hachuré), app terrain sombre · icônes au trait, pas d'émoji · aucune phrase d'explication · logo seul dans le rail · carte dans un onglet à part · point Laya le moins cher possible
-- Incident 15h40 : disque Supabase plein pendant l'indexation du Cerveau. Index vectoriel complet (341 Mo) remplacé par un index compact (57 Mo), fonction de recherche réécrite, migration `20261219180000_brain_index_compact.sql`. Recherche : 5 à 14 ms. Indexation terminée : 54 085 / 54 085.
-- Déploiement : Vercel n'est pas branché sur GitHub → production déployée par l'orchestrateur en CLI après chaque fusion
-- Agents : `web-builder` (branche Cockpit, Brain, Map puis applique les critiques ; écrit aussi dans `packages/ui/` pendant la boucle) · `ml-data` (questions du Cerveau portant sur le client d'une fiche) · `voice-agent` (WhatsApp : attend l'inscription d'Amil au bac à sable Vonage) · arrêtés ou finis : `ui-designer`, `mobile-builder`, `ui-redesign`, `backend`, `ml-laya`, `terrain-redesign`
-- À faire avant soumission : parcours complet à l'écran (appel → Console → terrain → Labo → Cockpit) · agent `verifier` (`docs/REVIEW.md`) · `docs/AGENTS.md` à jour · nom du coéquipier et lien de démo dans le README
+- Contrôles à 16h51, sur la production : 8 pages en 200 ; `/api/predict` FROID-01 à 0,91 ; `/api/ask` (marge de Lyon) avec 3 sources, couverture 54 085 / 54 085 ; `/call/token` répond ; `scripts/check_submission.py` : tout passe ; `supabase/seed/parcours.mjs` : « parcours complet OK » ; build et 38 tests verts. Revue de l'agent `verifier` : `docs/REVIEW.md` (aucun point bloquant).
+- Design : après quatre refus d'Amil dans l'après-midi, direction retenue par lui à 16h40 parmi trois propositions : verre clair sur fond de glace pastel (image générée), fenêtre centrée et rail fin copiés sur sa référence, police Urbanist, graphiques à la place des nombres. Cockpit, Console, Brain et Map recomposés par `ui-redesign` (Fable 5.2).
+- Vu marcher par Amil : l'appel au +1 201 875 1724.
+- Pas vu marcher par quiconque : un appel au micro suivi d'un clic Approve dans la nouvelle Console ; le clic Retrain depuis le nouvel écran Brain ; l'app terrain sur un vrai téléphone ; WhatsApp (aucun message réel reçu).
+- Points ouverts pour Amil : nom du coéquipier et lien de démo dans le README.
 
 ## Réel / Pas encore
 
