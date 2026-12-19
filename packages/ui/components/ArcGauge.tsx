@@ -18,7 +18,7 @@ const STROKE: Record<ArcTone, string> = {
  * `sweep` : 180 (demi-arc, marges) ou 270 (précision du modèle). Arc noir #111 sur une piste à 8 %, graduation fine
  * à l'extérieur comme `verre_arc-jauges-fond-rose.png`, la valeur fine (300) au centre, le libellé 13 px dessous.
  */
-export function ArcGauge({ value, display, label, size = 220, tone = "ink", sweep = 180, ticks, className }: { value: number | null | undefined; display?: string | null; label?: string; size?: number; tone?: ArcTone; sweep?: 180 | 270; ticks?: number; className?: string }) {
+export function ArcGauge({ value, display, label, size = 220, tone = "ink", sweep = 180, ticks, fluid, className }: { value: number | null | undefined; display?: string | null; label?: string; size?: number; tone?: ArcTone; sweep?: 180 | 270; ticks?: number; /** Remplit son parent (qui doit avoir une hauteur) en gardant ses proportions : la jauge grandit avec la carte. */ fluid?: boolean; className?: string }) {
   const v = typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : null;
   const w = size;
   const r = size * 0.4;
@@ -38,6 +38,31 @@ export function ArcGauge({ value, display, label, size = 220, tone = "ink", swee
   };
   const end = v === null ? a0 : a0 + (a1 - a0) * v;
   const num = Math.min(44, Math.round(size * 0.19));
+  const marks = (
+    <>
+      {Array.from({ length: n + 1 }, (_, k) => {
+        const a = a0 + ((a1 - a0) * k) / n;
+        const long = k % 5 === 0;
+        const [x0, y0] = pt(a, r + sw * 0.9);
+        const [x1, y1] = pt(a, r + sw * 0.9 + (long ? size * 0.045 : size * 0.025));
+        return <line key={k} x1={x0} y1={y0} x2={x1} y2={y1} stroke="#111" strokeOpacity={long ? 0.3 : 0.16} strokeWidth={1} strokeLinecap="round" />;
+      })}
+      <path d={arc(a0, a1)} fill="none" stroke="#111" strokeOpacity={0.08} strokeWidth={sw} strokeLinecap="round" />
+      {v !== null && v > 0 && <path d={arc(a0, end)} fill="none" stroke={STROKE[tone]} strokeWidth={sw} strokeLinecap="round" />}
+    </>
+  );
+  if (fluid) {
+    const ty = sweep === 180 ? cy0 - 22 : cy0 + num * 0.22;
+    return (
+      <div className={cx("relative min-h-0 w-full flex-1", className)} role="img" aria-label={[label, display].filter(Boolean).join(" ")}>
+        <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet" className="absolute inset-0 size-full overflow-visible" aria-hidden>
+          {marks}
+          <text x={cx0} y={ty} textAnchor="middle" fontSize={num} fontWeight={300} fill="#111" letterSpacing="-0.02em">{display ?? "–"}</text>
+          {label && <text x={cx0} y={ty + 22} textAnchor="middle" fontSize={13} fill="rgba(17,17,17,0.6)">{label}</text>}
+        </svg>
+      </div>
+    );
+  }
   return (
     <div className={cx("relative shrink-0", className)} style={{ width: w, height: h }} role="img" aria-label={[label, display].filter(Boolean).join(" ")}>
       <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="absolute inset-0 overflow-visible" aria-hidden>
