@@ -9,6 +9,7 @@
 import { embed, chat } from "./gateway";
 import { indexScope, coverage, sbAny } from "./indexer";
 import { contextFor } from "./context";
+import { directHistory } from "./direct";
 import { isFigureQuestion, isMarginQuestion, loadFigures } from "./figures";
 import { T, toBrainSource, toSourceRow } from "./schema";
 import { anonymize } from "../anonymize";
@@ -34,6 +35,7 @@ const MARGIN_REFUSAL = {
 function siteScope(req: AskRequest): "paris" | "lyon" | null {
   if (req.role === "bureau_paris") return "paris";
   if (req.role === "bureau_lyon") return "lyon";
+  if (req.role === "kelvin") return req.site ?? "paris"; // site obligatoire (vérifié par la route)
   return req.site ?? null;
 }
 
@@ -66,10 +68,13 @@ export async function ask(req: AskRequest): Promise<AskResponse> {
       console.error("[brain] context_for", e);
     }
   }
-  if (req.equipementId || req.clientId) {
-    const [col, val] = req.equipementId ? ["equipement_id", req.equipementId] : ["client_id", req.clientId!];
-    const { data } = await sbAny().from(T.sources).select("*").eq(col, val).order("date", { ascending: false, nullsFirst: false }).limit(6);
-    for (const r of data ?? []) add(toBrainSource(toSourceRow(r)));
+  // Historique réel (interventions + rapports + médias), anonymisé à la volée — marche sans l'index
+  if (req.interventionId || req.equipementId || req.clientId) {
+    try {
+      for (const src of await directHistory(req)) add(src);
+    } catch (e) {
+      console.error("[brain] directHistory", e);
+    }
   }
 
   // 3. recherche vectorielle
@@ -103,10 +108,14 @@ export async function ask(req: AskRequest): Promise<AskResponse> {
   const ctx = list
     .map((s, i) => `[${i + 1}] (${s.type}${s.site ? `, ${s.site}` : ""}${s.date ? `, ${s.date.slice(0, 10)}` : ""}) ${s.title}\n${s.snippet}`)
     .join("\n\n");
+  const voice = req.role === "kelvin";
   const sys =
+    (voice
+      ? `Ta réponse sera lue à voix haute au téléphone : 1 ou 2 phrases simples, sans numéro de source, sans code ni identifiant. `
+      : "") +
     `Tu es la mémoire de l'entreprise Brévane (maintenance froid et cuisine pro, Paris et Lyon). ` +
     `Réponds UNIQUEMENT avec les informations des sources numérotées ci-dessous, en 1 à 4 phrases courtes, ` +
-    `en ${lang === "en" ? "anglais" : "français"}. Cite chaque affirmation avec [n]. Recopie les chiffres exactement. ` +
+    `en ${lang === "en" ? "anglais" : "français"}. Cite chaque affirmation avec [n]. Recopie les chiffres exactement et n'en calcule aucun nouveau (pas d'écart, de ratio ni de total). ` +
     `N'invente rien. Si les sources ne permettent pas de répondre à la question, réponds exactement : NO_ANSWER`;
   const raw = await chat([
     { role: "system", content: sys },
@@ -122,5 +131,8 @@ export async function ask(req: AskRequest): Promise<AskResponse> {
     return k != null && k >= 0 ? `[${k + 1}]` : "";
   });
   void vecKept;
-  return { known: true, answer, lang, sources: used, coverage: cov };
+  const spoken = voice
+    ? answer.replace(/\s*\[\d+\]/g, "").replace(/\b(?:INT|PLAN|EQ|CLI|CT|LY\d{2})-[\w-]+\b/g, "").replace(/\s{2,}/g, " ").trim()
+    : answer;
+  return { known: true, answer: spoken, lang, sources: used, coverage: cov };
 }

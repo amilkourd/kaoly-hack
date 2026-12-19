@@ -2,6 +2,7 @@
 import { getServiceSupabase } from "@kaoly/shared";
 import { T, toBrainSource, toSourceRow } from "./schema";
 import type { BrainSource, ContextForResponse } from "./types";
+import { directHistory } from "./direct";
 
 const fmtDate = (d: string | null) => {
   if (!d) return null;
@@ -13,7 +14,7 @@ export async function contextFor(interventionId: string): Promise<ContextForResp
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const sb = getServiceSupabase() as any;
   const { data, error } = await sb.rpc(T.contextFor, { p_intervention_id: interventionId });
-  if (error) throw error;
+  if (error) return contextFromHistory(interventionId); // context_for pas encore en base : lecture directe
   const ctx = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null;
   if (!ctx) return { lastIntervention: null, summary: null, sources: [] };
 
@@ -37,4 +38,18 @@ export async function contextFor(interventionId: string): Promise<ContextForResp
         ? `Last visit: ${fmtDate(lastIntervention.date) ?? "date unknown"}`
         : null;
   return { lastIntervention, summary, sources };
+}
+
+/** Repli : dernière intervention terminée sur la même machine (sinon le même client), hors intervention en cours. */
+async function contextFromHistory(interventionId: string): Promise<ContextForResponse> {
+  const sources = await directHistory({ interventionId });
+  const last = sources.find((s) => s.type === "intervention" && s.interventionId !== interventionId) ?? null;
+  const rep = last?.snippet.match(/Report: ([^·]+)/)?.[1]?.trim() ?? null;
+  return {
+    lastIntervention: last
+      ? { id: last.interventionId!, date: last.date, type: last.title.split(" · ")[0], codePanne: last.snippet.match(/Fault: ([A-Z]+-\d+|AUTRE)/)?.[1] ?? null, summary: rep }
+      : null,
+    summary: last ? `Last visit: ${rep ? rep.replace(/\.$/, "") + ", " : ""}${fmtDate(last.date) ?? "date unknown"}` : null,
+    sources,
+  };
 }
