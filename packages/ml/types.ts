@@ -35,6 +35,9 @@ export type TrainingEvent = {
   valAccuracy?: number;       // sur le jeu de test fixe
   layers: { size: number; activations: number[] }[]; // activations sur un exemple témoin
   weights: number[][][];      // [couche][neurone entrée][neurone sortie] (échantillonné si trop gros)
+  /** Noms des neurones affichés : entrées visibles (layers[0]) et sorties (dernière couche). */
+  inputNames?: string[];
+  outputNames?: string[];
   /** true UNIQUEMENT pour mockTrainingEvents() (maquettes /design, tests). */
   mock?: boolean;
 };
@@ -70,8 +73,19 @@ export type Prediction = {
 
 export type TrainOptions = {
   epochs: number;
-  onEvent?: (e: TrainingEvent) => void;
+  onEvent?: (e: TrainingEvent) => void | Promise<void>;
   seed?: number;
+  batchSize?: number;
+  learningRate?: number;
+};
+
+/** Modèle exporté (JSON) : rejoué par predict() sans TensorFlow.js. */
+export type ExportedModel = {
+  run: ModelRun;
+  meta: { vocab: string[]; equipmentTypes: string[]; seasons: DatasetItem["season"][] };
+  labels: string[];
+  /** Couches denses : kernel [entrée][sortie], bias [sortie], activation. */
+  layers: { kernel: number[][]; bias: number[]; activation: "relu" | "softmax" }[];
 };
 
 /* Signatures (implémentations dans les fichiers du paquet) */
