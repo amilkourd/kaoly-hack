@@ -2,19 +2,18 @@
 
 ## Vue d'ensemble (orchestrateur)
 
-- Heure : 14h15
-- Phase : P1 (design + backend + data) — contrainte annoncée par Amil à 13h53 : « on a une heure »
-- Portes : P0 ☑ (14h06) · BACKEND ☐ · DESIGN ☐ · validation Amil ☐ · PARCOURS ☐ · Gel ☐
-- En ligne : https://kaoly-hack.vercel.app (public, page vide) · repo https://github.com/amilkourd/kaoly-hack · Supabase `kaoly-hack` (ref `pqyybhhtsnodylnabfqv`, Paris)
-- Agents lancés à 14h07 (Opus, worktree) : `ui-designer`, `backend`, `ml-data`
-- Déploiement : Vercel n'est pas branché sur GitHub (pas de connexion GitHub sur l'équipe Vercel) → production déployée par l'orchestrateur en CLI, previews par les agents en CLI
-- Fusionné et en production (14h13) : `agent/ml-data` — `/api/predict` vu répondre sur https://kaoly-hack.vercel.app (modèle entraîné sur 4 078 interventions réelles IDF, 83,4 % sur 1 163 exemples de test ; Lyon sans code de panne)
-- Design : les 7 références d'Amil sont dans `design/references/` ; `ui-designer` rend d'abord les concepts de composants, puis les idées UI/UX par écran
-- Blocages : aucun
-- Mapbox : token reçu, dans Vercel et `.env.local`
-- Manque côté Amil : identifiants LiveKit pour ce projet (la CLI `lk` pointe sur le projet `warren`) · numéro / Sandbox Vonage · nom du produit · thème du cofounder
-- Décisions qui attendent Amil : lancer `web-builder` dès la porte BACKEND sans attendre la validation des maquettes (recommandé vu le temps) ?
-- Prochaine action : fusionner `agent/backend` à la porte BACKEND, puis lancer `voice-agent`
+- Heure : 14h28
+- Phase : P1 → P2 — contrainte annoncée par Amil à 13h53 : « on a une heure »
+- Portes : P0 ☑ (14h06) · BACKEND ☑ (14h20, smoke-rpc relancé par l'orchestrateur) · DESIGN ☐ (concepts de composants rendus à 14h26, idées UI/UX par écran en cours) · validation Amil ☐ · PARCOURS ☐ · Gel ☐
+- En ligne : https://kaoly-hack.vercel.app (public) · repo https://github.com/amilkourd/kaoly-hack · Supabase `kaoly-hack` (ref `pqyybhhtsnodylnabfqv`, Paris)
+- Fusionné et en production : `agent/ml-data` (×2) et `agent/backend` — `/api/predict` vu répondre en production ; 29 tests verts
+- Agents en cours : `ui-designer` (étape B), `backend` (vues cockpit + CLAIMS), `ml-data` (model_runs + Storage), `voice-agent` (lancé 14h21)
+- Déploiement : Vercel n'est pas branché sur GitHub → production déployée par l'orchestrateur en CLI, previews par les agents en CLI
+- Vonage : clés reçues (dans `.env.local` et Vercel). Numéro US +1 201 875 1724 libre (voix) → celui de l'agent. Numéro GB déjà lié à une autre application Vonage → on n'y touche pas
+- Blocages : projet LiveKit dédié — la CLI ne sait pas en créer, il faut qu'Amil se connecte à cloud.livekit.io (onglet navigateur du thread principal)
+- Manque côté Amil : connexion LiveKit · nom du produit · thème du cofounder
+- Décisions qui attendent Amil : retours sur les concepts de composants ; lancer `web-builder` sans attendre la validation des maquettes ?
+- Prochaine action : relayer l'étape B du designer ; créer le projet LiveKit dès la connexion et envoyer les clés à `voice-agent`
 
 ## Réel / Pas encore
 
