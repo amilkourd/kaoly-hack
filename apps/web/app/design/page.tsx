@@ -1,46 +1,33 @@
-import Link from "next/link";
+import { FrostLogo, GlassPanel, IconArrowRight, LinkButton, Page, PageGrid, PageHeader } from "@kaoly/ui";
 import { MockBanner } from "./_components/MockBanner";
 
 const MOCKS = [
-  { href: "/design/composants", name: "Composants — concepts", solves: "La bibliothèque packages/ui dans la direction des 7 références", refs: "R1 → R7", comps: "tous", ready: true },
-  { href: "/design/bureau", name: "Console Bureau", solves: "Une seule file Paris + Lyon, valider en 1 clic, carte, planning, conversation", refs: "R1, R2, R4, R6", comps: "InterventionRow, OpsMap, PlanningGrid, ValidationBar, TranscriptView, MediaCard, RoleSwitcher", ready: true },
-  { href: "/design/labo", name: "Labo IA", solves: "La boucle de données visible : le réseau s'entraîne, la précision monte", refs: "R5, R1, R3, R6", comps: "NeuralNetCanvas, AccuracyChart, DatasetCounter, AutomationGauge", ready: true },
-  { href: "/design/terrain", name: "Terrain — page caméra", solves: "Filmer, contexte ajouté seul, dicter la vraie panne, envoyer", refs: "R4, R6, R7", comps: "CameraCaptureButton, ContextChips, VoiceNoteButton, UploadRow, StatCounters", ready: true },
-  { href: "/design/ceo", name: "Cockpit CEO", solves: "Paris vs Lyon, où part l'argent, journal des agents", refs: "R3, R5, R2, R6", comps: "KpiTile, MoneyFlow, DenseTable, StatCounters", ready: true },
-  { href: "/design/call", name: "Appeler l'agent (/call)", solves: "Direction pour voice-agent : un bouton, la transcription en direct", refs: "R7, R6, R1, R2", comps: "TranscriptView, InterventionTimeline, DitherBackdrop", ready: true },
-  { href: "/design/landing", name: "Landing", solves: "Hero + 3 blocs + « Appeler l'agent »", refs: "R2, R7, R1, R3", comps: "décrite dans DESIGN_NOTES.md", ready: false },
+  { href: "/design/composants", name: "Components next to their references", solves: "The shell and the six key components, each beside the cropped zone of its reference.", refs: "R1, R2, R3, R4, R6", state: "Step 1 — redesigned" },
+  { href: "/design/bureau", name: "Office console", solves: "One queue for Paris and Lyon, validate in one click, route, conversation, planning.", refs: "R1, R2, R3, R4, R6", state: "Step 1 — redesigned" },
+  { href: "/design/ceo", name: "CEO cockpit", solves: "Paris next to Lyon, where the money goes, what the agents did.", refs: "R3, R5", state: "Step 2 — light theme only, not rebuilt yet" },
+  { href: "/design/labo", name: "AI lab", solves: "The data loop made visible: the network trains, accuracy moves.", refs: "R5, R3, R6", state: "Step 2 — light theme only, not rebuilt yet" },
+  { href: "/design/terrain", name: "Field camera", solves: "Film, context added on its own, dictate the confirmed fault, send.", refs: "R4, R6, R7", state: "Step 2 — light theme only, not rebuilt yet" },
+  { href: "/design/call", name: "Call Kelvin", solves: "One button, the live transcript, Kelvin's actions as they happen.", refs: "R7, R6", state: "Step 2 — light theme only, not rebuilt yet" },
 ];
 
 export default function DesignIndex() {
   return (
-    <div>
+    <div className="min-h-dvh">
       <MockBanner />
-      <div className="mx-auto max-w-5xl p-8">
-        <h1 className="text-3xl font-semibold">Galerie design</h1>
-        <p className="mt-1 text-sm text-(--k-muted)">Maquettes à valider par Amil. Direction : <code className="font-mono">design/DESIGN_NOTES.md</code>.</p>
-        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
-          {MOCKS.map((m) => {
-            const inner = (
-              <>
-                <div className="flex items-center justify-between">
-                  <span className="text-lg font-semibold">{m.name}</span>
-                  <span className={`rounded-full px-2.5 py-1 text-[11px] ${m.ready ? "bg-(--k-accent-soft) text-(--k-accent)" : "bg-(--k-surface3) text-(--k-muted)"}`}>{m.ready ? "en ligne" : "à venir"}</span>
-                </div>
-                <p className="mt-2 text-sm text-(--k-muted)">{m.solves}</p>
-                <p className="mt-3 text-[11px] text-(--k-faint)">Réfs : {m.refs}</p>
-                <p className="text-[11px] text-(--k-faint)">Composants : {m.comps}</p>
-              </>
-            );
-            return m.ready ? (
-              <Link key={m.href} href={m.href} className="rounded-(--k-radius-card) border border-(--k-border) bg-(--k-surface) p-5 transition hover:border-(--k-border-strong)">
-                {inner}
-              </Link>
-            ) : (
-              <div key={m.href} className="rounded-(--k-radius-card) border border-dashed border-(--k-border) p-5 opacity-70">{inner}</div>
-            );
-          })}
-        </div>
-      </div>
+      <Page width="narrow" className="max-w-5xl!">
+        <FrostLogo size={30} className="text-white" />
+        <PageHeader title="Design gallery" subtitle="Mockups for review. Direction and decisions: design/DESIGN_NOTES.md." />
+        <PageGrid columns="2">
+          {MOCKS.map((m) => (
+            <GlassPanel key={m.href} className="flex flex-col gap-3">
+              <div className="font-display text-[22px] leading-tight font-medium">{m.name}</div>
+              <p className="text-(--k-muted)">{m.solves}</p>
+              <p className="text-[13px] text-(--k-muted)">References: {m.refs} · {m.state}</p>
+              <LinkButton href={m.href} className="mt-1 self-start" trailingIcon={<IconArrowRight size={18} />}>Open</LinkButton>
+            </GlassPanel>
+          ))}
+        </PageGrid>
+      </Page>
     </div>
   );
 }
