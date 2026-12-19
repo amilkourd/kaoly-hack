@@ -71,7 +71,7 @@ Comment on travaille :
 ```mermaid
 flowchart LR
   CLIENT(("Client"))
-  VA["Kelvin, agent vocal LiveKit<br/>navigateur /call + numéro<br/>vu en texte ; micro et téléphone<br/>à tester"]
+  VA["Kelvin, agent vocal LiveKit<br/>Gemini 3.5 Flash<br/>navigateur /call + numéro,<br/>appel téléphonique vu par Amil"]
   WA["WhatsApp Vonage<br/>code en ligne,<br/>aucun message réel : prévu"]
   PRED["/api/predict<br/>réseau TF.js 157→32→16→14"]
   ASK["Cerveau /api/ask<br/>brain_chunks : 54 085 textes"]
@@ -86,7 +86,7 @@ flowchart LR
   CLIENT -.-> WA
   VA -- "diagnose" --> PRED
   VA -- "create_intervention,<br/>propose_and_store" --> DB
-  VA -. "ask_memory :<br/>prévu" .-> ASK
+  VA -. "ask_memory : actif,<br/>pas encore vu servir" .-> ASK
   WA -.-> DB
   DB -- "realtime" --> BUR
   BUR -- "accept_proposition" --> DB
@@ -142,23 +142,24 @@ flowchart LR
 
 ## Agents d'exécution (ceux qui tournent dans le produit)
 
-### Kelvin, agent vocal : en service, vérifié en texte
+### Kelvin, agent vocal : en service
 
 - **Rôle** : il prend l'appel, identifie le client, qualifie la panne, crée l'intervention et propose un créneau. Pour un appel de statut, il dit où en est l'intervention.
 - **Données lues** : clients, équipements et interventions dans Supabase, plus le diagnostic de `/api/predict`.
-- **Outils** : `find_client`, `list_equipements`, `diagnose`, `create_intervention`, `propose_and_store` et `intervention_status`. `ask_memory` (le Cerveau) est écrit mais **pas encore déployé**.
+- **Outils** : `find_client`, `list_equipements`, `diagnose`, `create_intervention`, `propose_and_store` et `intervention_status`. `ask_memory` (le Cerveau) est **actif par configuration, mais n'a encore jamais été vu appelé** dans les logs.
 - **Modèles** :
   - STT Deepgram nova-3 ;
   - TTS Gradium, avec une voix qui suit la langue de l'appelant ;
-  - LLM via Vercel AI Gateway : Qwen 4 35B, avec repli automatique sur Gemini 3.5 Flash (STATUS, 16h15) ;
-  - WhatsApp : Gemini 3.5 Flash.
+  - LLM : **Gemini 3.5 Flash seul**, via Vercel AI Gateway (version en production lue dans les logs de l'agent, STATUS `voice-agent`) ;
+  - WhatsApp : Gemini 3.5 Flash aussi.
 - **Garde-fous** :
   - **Kelvin ne réserve pas.** Il propose un créneau ; c'est le bureau qui valide dans la Console (`accept_proposition`).
   - Il n'invente pas la position du technicien.
   - Les appels de test sont marqués `est_test` et exclus des chiffres.
 - **Score** :
   - Vu marcher en texte : client trouvé, intervention créée, proposition stockée. Kelvin rejoint la room en 250 ms.
-  - Pas encore mesurés : l'appel au micro, l'appel téléphonique et les 22 évals de `docs/EVALS.md`.
+  - Appel téléphonique au +1 201 875 1724 : vu marcher par Amil.
+  - Pas encore mesurés : les 22 évals de `docs/EVALS.md`.
 
 ### Cerveau Brévane (`/api/ask`) : en service
 
