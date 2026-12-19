@@ -9,7 +9,7 @@
 import { embed, chat } from "./gateway";
 import { indexScope, coverage, sbAny } from "./indexer";
 import { contextFor } from "./context";
-import { directHistory, resolveScope } from "./direct";
+import { directHistory, resolveScope, scopeLabel } from "./direct";
 import { codesToWords } from "./faults";
 import { isFigureQuestion, isMarginQuestion, loadFigures } from "./figures";
 import { T, toBrainSource, toSourceRow } from "./schema";
@@ -126,7 +126,11 @@ export async function ask(req: AskRequest): Promise<AskResponse> {
     for (const f of await loadFigures().catch(() => [])) sources.set(f.id, f);
   }
 
-  const list = [...sources.values()].slice(0, MAX_SOURCES * 2);
+  // Chiffres d'abord, puis du plus récent au plus ancien (« dernière intervention » = la première datée).
+  const list = [...sources.values()]
+    .sort((a, b) => (a.type === "figure" ? -1 : 0) - (b.type === "figure" ? -1 : 0) || String(b.date ?? "").localeCompare(String(a.date ?? "")))
+    .slice(0, MAX_SOURCES * 2);
+  const fiche = scoped ? await scopeLabel(scope).catch(() => null) : null;
   if (!list.length) return { known: false, answer: DONT_KNOW[lang], lang, sources: [], coverage: cov };
 
   // 5. rédaction contrainte aux sources
@@ -141,6 +145,8 @@ export async function ask(req: AskRequest): Promise<AskResponse> {
     `Tu es la mémoire de l'entreprise Brévane (maintenance froid et cuisine pro, Paris et Lyon). ` +
     `Réponds UNIQUEMENT avec les informations des sources numérotées ci-dessous, en 1 à 4 phrases courtes, ` +
     `en ${lang === "en" ? "anglais" : "français"}. Cite chaque affirmation avec [n]. Recopie les chiffres exactement et n'en calcule aucun nouveau (pas d'écart, de ratio ni de total). N'écris jamais de code panne ni d'identifiant de dossier : décris la panne avec des mots. ` +
+    `Les sources sont triées de la plus récente à la plus ancienne. ` +
+    (fiche ? `La question est posée depuis la fiche du ${fiche} : « ce client » et « cette machine » désignent ceux-là, et toutes les sources d'intervention les concernent. ` : "") +
     `N'invente rien. Si les sources ne permettent pas de répondre à la question, réponds exactement : NO_ANSWER`;
   const raw = await chat([
     { role: "system", content: sys },
