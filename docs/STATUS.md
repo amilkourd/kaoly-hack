@@ -155,7 +155,7 @@
 - **Chiffres (test fixe, 1 163 lignes)** : TF.js rejoué 83,4 % ; Laya zéro-shot 13,2 % ; Laya fine-tuné (4 078 exemples) **83,6 %** (82,7 % au passage précédent : le fine-tune GPU varie d'environ 1 point) ; **Laya sur les 27 058 interventions IDF hors test : 84,3 %** (0 fuite vérifiée par identifiant, pas d'équivalent TF.js : demandé à ml-data). ECE : 0,087 (TF.js), 0,023 (d), 0,010 (e).
 - **Hors `AUTRE`** (980 lignes, 13 vrais codes) : TF.js 98,3 %, Laya (d) 98,9 %, (e) 100 %. `AUTRE` (15,7 %) est la seule source d'erreur. Part `route = auto` à ≥ 90 % de précision : **0 % sur le flux complet** pour tous les modèles ; 99,7 à 100 % si `AUTRE` est retiré d'avance (calcul « oracle », pas réalisable en production).
 - **Décisions du bureau** : priorité P1/P2/P3 65,3 % contre 52,5 % en classe majoritaire ; « pièce à commander » = classe majoritaire (pas prévisible).
-- **Point d'inférence** : `POST https://snakoffice--kaoly-laya-predictor-predict.us-east.modal.run` (sert (d), première version, 82,7 %). T4, 0 conteneur au repos, plafond de 2 conteneurs.
+- **Point d'inférence** : `POST https://snakoffice--kaoly-laya-predictor-predict.us-east.modal.run` (sert (d), première version, 82,7 %). **CPU seul depuis 15h55 (demande d'Amil)** : 2 cœurs, 5,5 Gio, 1 conteneur au plus, arrêt après 60 s, aucun gardé chaud. 18,1 s à froid, 0,73 s à chaud, sortie identique au T4. ≈ 0,003 $ par appel isolé, 0 $ à l'arrêt (tarif modal.com/pricing).
 - **Pas fait** : `VegaAgent` (route natif), TF.js réentraîné sur 28 000 lignes et en temporel (côté ml-data).
 
 ## voice-agent
