@@ -33,6 +33,7 @@ export * from "./components/StatCounters";
 export * from "./components/InterventionTimeline";
 export * from "./components/UploadRow";
 export * from "./components/MoneyFlow";
+export * from "./components/ArcGauge";
 export * from "./components/AskBar";
 export * from "./components/RouteCard";
 export * from "./components/TrainingStatus";

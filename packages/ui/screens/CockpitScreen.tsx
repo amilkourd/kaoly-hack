@@ -11,7 +11,8 @@
  * `highlight` absent → la carte étroite disparaît, un site sans `href` ni `onOpen` n'a pas de bouton →. États vides : une icône seule ; aucune phrase d'explication dans l'écran.
  */
 import type { ReactNode } from "react";
-import { IconArrowRight, IconClose, IconCockpit, IconMoney } from "../icons";
+import { IconArrowRight, IconClose, IconCockpit, IconMoney, IconPin } from "../icons";
+import { ArcGauge } from "../components/ArcGauge";
 import { AskAnswer, AskField, AskSuggestions, type AskSource, type AskStatus } from "../components/AskBar";
 import { MoneyFlow, type MoneyFlowLink, type MoneyFlowTone } from "../components/MoneyFlow";
 import { cx } from "../components/cx";
@@ -26,6 +27,10 @@ export type CockpitMetric = {
   unit?: string;
   /** Précision en info-bulle (période, méthode de calcul). */
   hint?: string;
+  /** 0..1 : affiché en jauge en arc au lieu du chiffre seul. */
+  ratio?: number | null;
+  /** 0..1 : barre horizontale comparée (ex. rapportée au site le plus lent) sous le chiffre. */
+  bar?: number | null;
 };
 
 export type CockpitSite = {
@@ -46,7 +51,16 @@ export type CockpitFlow = {
   tones?: Record<string, MoneyFlowTone>;
 };
 
-export type CockpitHighlight = { title: string; value?: string | number | null; unit?: string; caption?: string; hint?: string };
+export type CockpitHighlight = {
+  title: string;
+  value?: string | null;
+  unit?: string;
+  caption?: string;
+  hint?: string;
+  icon?: ReactNode;
+  /** Barres empilées par motif (valeurs réelles), une icône par motif. */
+  parts?: { label: string; value: number; display: string; icon?: ReactNode }[];
+};
 
 export type CockpitAsk = {
   value: string;
@@ -75,6 +89,7 @@ export type CockpitScreenProps = {
 
 const CARD = "min-w-0 rounded-[32px] bg-(--k-glass) p-8 text-(--k-text) shadow-(--k-shadow)";
 const ROUND = "flex size-[46px] shrink-0 items-center justify-center rounded-full border border-(--k-border) bg-(--k-glass) text-(--k-text) outline-none transition-colors hover:bg-(--k-surface) focus-visible:ring-2 focus-visible:ring-(--k-text)/40 focus-visible:ring-offset-2";
+const DISC = "flex size-[40px] shrink-0 items-center justify-center rounded-full border border-(--k-border) bg-(--k-glass-strong) text-(--k-text)";
 const BIG = "font-display text-[clamp(44px,5.2vw,78px)] leading-[0.95] font-bold tracking-[-0.035em] tabular-nums";
 
 function SiteCard({ s, onOpen }: { s: CockpitSite; onOpen?: (id: string) => void }) {
@@ -82,7 +97,8 @@ function SiteCard({ s, onOpen }: { s: CockpitSite; onOpen?: (id: string) => void
   return (
     <section aria-label={s.name} className={cx(CARD, "flex flex-col")}>
       <header className="flex h-[46px] items-center gap-3">
-        <h2 className="min-w-0 flex-1 truncate font-display text-[30px]! leading-none font-bold tracking-[-0.02em]">{s.name}</h2>
+        <span className={DISC}><IconPin size={20} /></span>
+        <h2 className="min-w-0 flex-1 truncate font-display text-[26px]! leading-none font-bold tracking-[-0.02em]">{s.name}</h2>
         {!!s.alerts && <span role="img" aria-label={`${s.alerts} alert${s.alerts === 1 ? "" : "s"}`} title={`${s.alerts} alert${s.alerts === 1 ? "" : "s"}`} className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-(--k-rail) text-[14px] font-semibold text-white tabular-nums">{s.alerts}</span>}
         {s.href ? (
           <a href={s.href} aria-label={`Open ${s.name}`} className={ROUND}><IconArrowRight size={19} /></a>
@@ -93,14 +109,25 @@ function SiteCard({ s, onOpen }: { s: CockpitSite; onOpen?: (id: string) => void
       {metrics.length === 0 ? (
         <EmptyState icon={<IconCockpit size={28} />} label="No figures yet" className="min-h-[150px]!" />
       ) : (
-        <div className="mt-8 grid flex-1 grid-cols-2">
+        <div className="mt-4 grid flex-1 grid-cols-2 items-center">
           {metrics.map((m, i) => (
-            <div key={m.label} title={m.hint} className={cx("flex min-w-0 flex-col justify-between gap-5", i > 0 && "border-l border-(--k-border) pl-8")}>
-              <div className="truncate text-[18px] leading-none text-(--k-muted)">{m.label}</div>
-              <div className={BIG}>
-                {m.value ?? "–"}
-                {m.unit && m.value != null && <span className="ml-[0.18em]">{m.unit}</span>}
-              </div>
+            <div key={m.label} title={m.hint} className={cx("flex min-w-0 flex-col justify-center gap-4", i > 0 && "border-l border-(--k-border) pl-8")}>
+              {m.ratio !== undefined ? (
+                <ArcGauge value={m.ratio} display={m.value != null ? `${m.value}${m.unit ?? ""}` : null} label={m.label} size={190} tone="green" className="mx-auto" />
+              ) : (
+                <>
+                  <div className="truncate text-[17px] leading-none text-(--k-muted)">{m.label}</div>
+                  <div className={BIG}>
+                    {m.value ?? "–"}
+                    {m.unit && m.value != null && <span className="ml-[0.18em] text-[0.45em] font-semibold text-(--k-muted)">{m.unit}</span>}
+                  </div>
+                  {typeof m.bar === "number" && (
+                    <div className="h-[14px] w-full overflow-hidden rounded-full bg-(--k-surface2)" aria-hidden>
+                      <div className="h-full rounded-full bg-(--k-peach-strong)" style={{ width: `${Math.max(4, Math.min(100, m.bar * 100))}%` }} />
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           ))}
         </div>
@@ -134,7 +161,7 @@ export function CockpitScreen({ sites, onOpenSite, flow, flowTitle = "Where the 
         )}
         <div className={cx("grid min-h-0 gap-4", highlight && "lg:grid-cols-[minmax(0,3fr)_minmax(250px,1fr)]")}>
           <section aria-label={flowTitle} className={cx(CARD, "flex min-h-0 flex-col")}>
-            <h2 className="font-display text-[26px]! leading-none font-bold tracking-[-0.015em]">{flowTitle}</h2>
+            <div className="flex items-center gap-3"><span className={DISC}><IconMoney size={20} /></span><h2 className="font-display text-[24px]! leading-none font-bold tracking-[-0.015em]">{flowTitle}</h2></div>
             <div ref={flowRef} className="mt-6 min-h-0 flex-1">
               {flow && flow.links.length > 0 ? (
                 flowBox && <MoneyFlow bare columns={flow.columns} links={flow.links} formatValue={flow.formatValue} alerts={flow.alerts} tones={flow.tones} height={Math.max(160, flowBox.h - 8)} />
@@ -144,15 +171,34 @@ export function CockpitScreen({ sites, onOpenSite, flow, flowTitle = "Where the 
             </div>
           </section>
           {highlight && (
-            <section aria-label={highlight.title} title={highlight.hint} className="flex min-w-0 flex-col rounded-[32px] bg-(--k-peach) p-8 text-(--k-text)">
-              <h2 className="font-display text-[26px]! leading-none font-bold tracking-[-0.015em]">{highlight.title}</h2>
-              <div className="flex flex-1 flex-col justify-center">
-                <div className="font-display text-[80px] leading-[0.95] font-bold tracking-[-0.035em] tabular-nums">
-                  {highlight.value ?? "–"}
-                  {highlight.unit && highlight.value != null && <span className="ml-[0.18em]">{highlight.unit}</span>}
-                </div>
-                {highlight.caption && <div className="mt-4 text-[19px] leading-tight text-(--k-muted)">{highlight.caption}</div>}
+            <section aria-label={highlight.title} title={highlight.hint} className="flex min-w-0 flex-col rounded-[32px] bg-(--k-peach) p-7 text-(--k-text) shadow-(--k-shadow)">
+              <div className="flex items-center gap-3">
+                {highlight.icon && <span className={DISC}>{highlight.icon}</span>}
+                <h2 className="font-display text-[24px]! leading-none font-bold tracking-[-0.015em]">{highlight.title}</h2>
               </div>
+              <div className="mt-5 flex flex-wrap items-baseline gap-x-2">
+                <span className="font-display text-[56px] leading-[0.95] font-bold tracking-[-0.035em] tabular-nums">{highlight.value ?? "–"}</span>
+                {highlight.unit && highlight.value != null && <span className="font-display text-[26px] font-semibold text-(--k-muted)">{highlight.unit}</span>}
+                {highlight.caption && <span className="text-[15px] text-(--k-muted)">{highlight.caption}</span>}
+              </div>
+              {!!highlight.parts?.length && (() => {
+                const total = highlight.parts!.reduce((t, p) => t + p.value, 0) || 1;
+                const shades = ["bg-[#f3a77f]", "bg-[#f8cdb3]", "bg-[#fbe3d5]"];
+                return (
+                  <div className="mt-auto flex flex-col gap-3 pt-5">
+                    <div className="flex h-[16px] w-full gap-1 overflow-hidden rounded-full" aria-hidden>
+                      {highlight.parts!.map((p, k) => <div key={p.label} className={cx("h-full rounded-full", shades[k % shades.length])} style={{ width: `${(p.value / total) * 100}%` }} />)}
+                    </div>
+                    {highlight.parts!.map((p, k) => (
+                      <div key={p.label} className="flex items-center gap-3 text-[15px]">
+                        <span className={cx("flex size-[30px] shrink-0 items-center justify-center rounded-full text-(--k-text)", shades[k % shades.length])}>{p.icon}</span>
+                        <span className="min-w-0 flex-1 truncate text-(--k-muted)">{p.label}</span>
+                        <span className="font-semibold tabular-nums">{p.display}</span>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
             </section>
           )}
         </div>

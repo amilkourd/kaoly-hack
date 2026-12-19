@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { BigNumber, CockpitScreen, DenseTable, GlassPanel, IconCockpit, Notice, PageGrid, ScreenShell, SectionHeader, SegmentedControl, SiteBadge, Stack, type CockpitFlow, type CockpitSite, type DenseColumn, type MoneyFlowLink, type MoneyFlowTone } from "@kaoly/ui";
+import { BigNumber, CockpitScreen, IconCall, IconClock, IconPhone, DenseTable, GlassPanel, IconCockpit, Notice, PageGrid, ScreenShell, SectionHeader, SegmentedControl, SiteBadge, Stack, type CockpitFlow, type CockpitSite, type DenseColumn, type MoneyFlowLink, type MoneyFlowTone } from "@kaoly/ui";
 import type { Tables } from "@kaoly/shared";
 import { db } from "../bureau/_lib/supabase";
 import { DEMO_ROLES, isDemoRole, storeRole } from "../bureau/_lib/roles";
@@ -168,6 +168,7 @@ export function CeoCockpit() {
   const summary = "cursor-pointer list-none text-[16px] font-medium text-(--k-text) underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden";
   const h3 = "text-[16px] font-medium text-(--k-text)";
 
+  const slowest = Math.max(0, ...(delays.data ?? []).map((r) => Number(r.delai_facturation_median_j ?? 0)));
   const siteCards: CockpitSite[] = SITES.map((site) => {
     const m = bySite(sites.data, site);
     const d = bySite(delays.data, site);
@@ -178,8 +179,8 @@ export function CeoCockpit() {
       metrics:
         sites.data || delays.data
           ? [
-              { label: "Margin (est.)", value: m?.taux_marge_directe != null ? (m.taux_marge_directe * 100).toFixed(0) : null, unit: "%", hint: "Estimated direct margin, before overheads. Service work only." },
-              { label: "Days to invoice", value: d?.delai_facturation_median_j != null ? n(d.delai_facturation_median_j) : null, hint: "Median days between the visit and its invoice." },
+              { label: "Margin (est.)", value: m?.taux_marge_directe != null ? (m.taux_marge_directe * 100).toFixed(0) : null, unit: "%", ratio: m?.taux_marge_directe ?? null, hint: "Estimated direct margin, before overheads. Service work only." },
+              { label: "Days to invoice", value: d?.delai_facturation_median_j != null ? n(d.delai_facturation_median_j) : null, unit: "days", bar: d?.delai_facturation_median_j != null && slowest ? d.delai_facturation_median_j / slowest : null, hint: "Median days between the visit and its invoice, compared with the slower site." },
             ]
           : undefined,
     };
@@ -194,7 +195,24 @@ export function CeoCockpit() {
         sites={siteCards}
         flow={flowProp}
         flowTitle={flowView === "couts" ? "Where service revenue goes" : "Where the money goes"}
-        highlight={officePotential.length ? { title: "Admin hours", value: n(officePotential.reduce((t, r) => t + Number(r.heures_par_an), 0)), unit: "h", caption: "a year, potential", hint: officePotential.map((r) => `${r.libelle}: ${n(r.heures_par_an)} h a year`).join("\n") } : null}
+        highlight={
+          officePotential.length
+            ? {
+                title: "Admin hours",
+                icon: <IconClock size={20} />,
+                value: n(officePotential.reduce((t, r) => t + Number(r.heures_par_an), 0)),
+                unit: "h",
+                caption: "a year, potential",
+                hint: officePotential.map((r) => `${r.libelle}: ${n(r.heures_par_an)} h a year`).join("\n"),
+                parts: officePotential.map((r) => ({
+                  label: r.indicateur === "status_calls" ? "Status calls" : "Intake calls",
+                  value: Number(r.heures_par_an),
+                  display: `${n(r.heures_par_an)} h`,
+                  icon: r.indicateur === "status_calls" ? <IconPhone size={15} /> : <IconCall size={15} />,
+                })),
+              }
+            : null
+        }
         ask={{
           value: brain.value,
           onChange: brain.setValue,
@@ -208,100 +226,6 @@ export function CeoCockpit() {
         }}
       >
         {[sites.error, delays.error, flow.error, admin.error].some(Boolean) && <Notice tone="danger">{[sites.error, delays.error, flow.error, admin.error].filter(Boolean).join(" ")}</Notice>}
-        <details className="group">
-          <summary className={summary}>Details</summary>
-          <div className="mt-6 flex flex-col gap-8">
-            <SegmentedControl
-              aria-label="Money flow view"
-              size="sm"
-              items={[{ id: "facturation", label: "Invoicing" }, { id: "couts", label: "Service costs" }]}
-              value={flowView}
-              onChange={(v) => setFlowView(v === "couts" ? "couts" : "facturation")}
-            />
-            {potentialHours.length > 0 && (
-              <Stack>
-                <h3 className={h3}>Admin hours, potential</h3>
-                <GlassPanel className="grid grid-cols-1 gap-6 md:grid-cols-3">
-                  {potentialHours.map((r) => (
-                    <BigNumber key={r.indicateur} size="sm" label={r.libelle ?? r.indicateur ?? ""} value={n(r.heures_par_an)} unit="h / year" />
-                  ))}
-                </GlassPanel>
-              </Stack>
-            )}
-            <Stack>
-              <SectionHeader icon={<IconCockpit size={17} />} title="Field productivity" />
-              {util.error && <Notice tone="danger">{util.error}</Notice>}
-              <PageGrid columns="2">
-                {SITES.map((site) => {
-                  const m = bySite(sites.data, site);
-                  const u = utilBySite[site];
-                  return (
-                    <GlassPanel key={site}>
-                      <SiteBadge site={site} />
-                      <div className="mt-5 grid grid-cols-2 gap-6">
-                        <BigNumber size="sm" label="Cost per field hour" value={m?.cout_horaire_complet != null ? m.cout_horaire_complet.toFixed(0) : loadingOr(sites.data)} unit={m?.cout_horaire_complet != null ? "€" : undefined} />
-                        <BigNumber size="sm" label="Jobs per technician per day" value={u?.perDay != null ? u.perDay.toFixed(1) : loadingOr(util.data)} />
-                      </div>
-                    </GlassPanel>
-                  );
-                })}
-              </PageGrid>
-            </Stack>
-            <Stack>
-              <h3 className={h3}>Drafts awaiting validation</h3>
-              {kpi.error ? <Notice tone="danger">{kpi.error}</Notice> : !kpi.data ? <Notice>Loading…</Notice> : !k ? <Notice>No data</Notice> : (
-                <GlassPanel className="grid grid-cols-2 gap-6 md:max-w-xl">
-                  <BigNumber size="sm" label="Draft invoices" value={n(k.nb_factures_brouillon)} />
-                  <BigNumber size="sm" label="Draft amount" value={eur(k.factures_brouillon_ht)} />
-                </GlassPanel>
-              )}
-            </Stack>
-            <Stack>
-              <h3 className={h3}>Technicians</h3>
-              {techs.error ? <Notice tone="danger">{techs.error}</Notice> : !techs.data ? <Notice>Loading…</Notice> : techRows.length === 0 ? <Notice>No data</Notice> : (
-                <DenseTable columns={techCols} rows={techRows} rowKey={(r) => r.technicien_id ?? r.nom ?? ""} filterPlaceholder="Filter technicians…" />
-              )}
-            </Stack>
-            <Stack>
-              <h3 className={h3}>Margin by fault</h3>
-              {faults.error ? <Notice tone="danger">{faults.error}</Notice> : !faults.data ? <Notice>Loading…</Notice> : faults.data.length === 0 ? <Notice>No data</Notice> : (
-                <DenseTable columns={faultCols} rows={faults.data} rowKey={(r) => `${r.site}-${r.code_panne}`} filterPlaceholder="Filter faults…" />
-              )}
-            </Stack>
-            <Stack>
-              <h3 className={h3}>Five lowest-margin customers</h3>
-              {clients.error ? <Notice tone="danger">{clients.error}</Notice> : !clients.data ? <Notice>Loading…</Notice> : clients.data.length === 0 ? <Notice>No data</Notice> : (
-                <ol className="flex flex-col gap-1 text-[15px]">
-                  {clients.data.map((c) => (
-                    <li key={c.client_id}>{`${c.raison_sociale ?? "Customer"} (${SITE_NAME[(c.site as Site) ?? "paris"] ?? c.site}): ${eur(c.marge_directe)}`}</li>
-                  ))}
-                </ol>
-              )}
-            </Stack>
-            <Stack>
-              <h3 className={h3}>Agent log (live)</h3>
-              {log.error ? <Notice tone="danger">{log.error}</Notice> : !log.data ? <Notice>Loading…</Notice> : log.data.length === 0 ? <Notice>No agent action yet.</Notice> : (
-                <DenseTable columns={logCols} rows={log.data} rowKey={(r) => r.id} filterPlaceholder="Filter the log…" />
-              )}
-            </Stack>
-            <Stack>
-              <h3 className={h3}>How this is computed</h3>
-              <ul className="flex max-w-4xl flex-col gap-2 text-[15px] text-(--k-muted)">
-            <li>Period: December 2024 to November 2026, Paris and Lyon imported into one base. Every figure is a live query on that base.</li>
-            <li>Margin: service revenue (service calls and maintenance contracts) minus technician labour and parts. Estimated direct margin, before overheads.{SITES.map((s) => { const m = bySite(sites.data, s); return m ? ` ${SITE_NAME[s]}: ${eur(m.marge_directe)} on ${eur(m.ca_sav_ht)}.` : ""; }).join("")}</li>
-            <li>Days to invoice: median days between the visit and its invoice.{SITES.map((s) => { const d = bySite(delays.data, s); return d ? ` ${SITE_NAME[s]}: ${pct(d.part_non_facturee)} of billable visits never invoiced.` : ""; }).join("")}</li>
-            <li>Cost per field hour: loaded technician cost divided by hours on site.{SITES.map((s) => { const m = bySite(sites.data, s); return m ? ` ${SITE_NAME[s]}: ${n(m.nb_techniciens)} technicians, ${n(m.heures_terrain)} field hours.` : ""; }).join("")}</li>
-            <li>Jobs per technician per day: interventions divided by days worked on the planning.{SITES.map((s) => { const u = utilBySite[s]; return u ? ` ${SITE_NAME[s]}: ${u.techs} technicians, ${pct(u.rate)} of capacity used.` : ""; }).join("")} Lyon technicians with ambiguous initials are excluded: their job sheets cannot be attributed.</li>
-            <li>Where the money goes: Invoicing shows every invoice by site and type, then collected, not yet due or overdue.{sankey?.estimated.length ? ` Not invoiced (estimated): ${sankey.estimated.join(", ")}.` : ""} Service costs splits service revenue into labour, parts and margin.</li>
-            {[...realised, ...potential].map((r) => (
-              <li key={r.indicateur}>{`${r.libelle}: ${r.methode ?? ""}`}</li>
-            ))}
-            <li>Drafts awaiting validation are invoices prepared from field reports. They are never added to revenue until the office validates them.</li>
-            <li>Fault names are inferred from customer reports; the case data has no official labels. Lyon job sheets carry no fault code: Not coded (Lyon).</li>
-          </ul>
-            </Stack>
-          </div>
-        </details>
 
       </CockpitScreen>
     </ScreenShell>
