@@ -102,6 +102,10 @@ function Pane({ site, points, token, selectedId, onSelect, route, focus, bare, s
           // eslint-disable-next-line @next/next/no-img-element
           <img src={bg} alt={`Map of ${b.name}`} className={cx("absolute inset-0 size-full", street ? "opacity-40" : "opacity-75")} style={{ filter: street ? "grayscale(1) contrast(1.15)" : "grayscale(1) brightness(0.8) contrast(1.25)" }} />
         )}
+      </div>
+      {/* Voile sous le chiffre d'arrivée : au-dessus du fond de carte, sous le tracé et les points. */}
+      {!bare && route?.eta && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[190px] max-h-[62%] bg-linear-to-t from-(--k-night) from-40% via-(--k-night)/80 via-70% to-transparent" />}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" style={cover}>
         {route && line && (
           <svg viewBox={`0 0 ${W} ${H}`} className="pointer-events-none absolute inset-0 size-full" aria-hidden>
             <polyline points={line} fill="none" stroke={ROUTE} strokeOpacity={0.28} strokeWidth={18} vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" style={{ filter: "blur(5px)" }} />
@@ -143,7 +147,7 @@ function Pane({ site, points, token, selectedId, onSelect, route, focus, bare, s
       {!bare && <span className="absolute top-[20px] left-[24px] text-[11px] leading-none font-medium tracking-[0.16em] text-white/60 uppercase">{b.name}</span>}
       {bg && <span className="pointer-events-none absolute right-3 bottom-2 text-[9px] leading-none text-white/30">© Mapbox © OpenStreetMap</span>}
       {!bare && route?.eta && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col bg-linear-to-t from-(--k-night) via-(--k-night)/70 to-transparent px-[24px] pt-12 pb-[22px] text-(--k-night-text)">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col px-[24px] pb-[22px] text-(--k-night-text)">
           <span className="truncate text-[clamp(13px,4.6cqw,17px)] leading-tight text-(--k-night-muted)">{route.eta.label ?? "Arrival"}</span>
           <span className="mt-2.5 flex items-baseline gap-2">
             <span className="text-[clamp(30px,12cqw,46px)] leading-[0.9] font-medium tracking-[-0.03em] tabular-nums">{route.eta.value}</span>

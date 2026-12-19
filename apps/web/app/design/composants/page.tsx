@@ -191,9 +191,9 @@ export default function ComponentsVsReferences() {
         </RefPair>
 
         <RefPair name="StatBar" zone="R4" src="/design-refs/r4-barre-stats.png" refWidth={396} refBg="#e6e6e6" frostBg="paper">
-          <div className="flex flex-col gap-3">
+          <div className="flex w-[440px] max-w-full flex-col gap-3">
             <StatBar items={[{ icon: <IconJob size={20} />, value: "26", label: "jobs" }, { icon: <IconPin size={20} />, value: "112", label: "km" }, { icon: <IconEquipment size={20} />, value: "8", label: "units" }]} />
-            <StatBar items={[{ icon: <IconHistory size={20} />, value: "2", label: "faults / 12 months" }, { icon: <IconClock size={20} />, value: "16:42" }, { icon: <IconThermometer size={20} />, value: "6 °C", label: "outside" }]} />
+            <StatBar items={[{ icon: <IconHistory size={20} />, value: "2", label: "faults" }, { icon: <IconClock size={20} />, value: "16:42" }, { icon: <IconThermometer size={20} />, value: "6 °C", label: "outside" }]} />
           </div>
         </RefPair>
 

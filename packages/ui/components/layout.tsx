@@ -203,7 +203,7 @@ function useRoving(items: { id: string }[], value: string, onChange: (id: string
   return { ref, onKeyDown };
 }
 
-const TRACK = "inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-(--k-text)/10 p-[3px]";
+const TRACK = "inline-flex w-fit max-w-full self-start items-center gap-0.5 overflow-x-auto rounded-full bg-(--k-text)/10 p-[3px]";
 const seg = (active: boolean, size: "sm" | "md", iconOnly?: boolean) =>
   cx(
     "inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-(--k-text)/50",
