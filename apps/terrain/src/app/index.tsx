@@ -18,6 +18,7 @@ import { loadLatestVideos } from '@/lib/media';
 import { addMedia, uploadClip, writeReport, type Clip } from '@/lib/send';
 import { faultOf, lastVisit, shortDay, type Fault } from '@/lib/words';
 import { loadLastVisit, type BrainVisit } from '@/lib/brain';
+import { jobDestination, openDirections } from '@/lib/go';
 import type { Json } from '@/lib/database.types';
 
 type Stage = 'today' | 'film' | 'find' | 'sending' | 'sent';
@@ -393,6 +394,16 @@ export default function Terrain() {
   // Une phrase sur la machine : la dernière intervention renvoyée par le Cerveau Brévane, dite en mots. Rien si la réponse est vide.
   const lastSeen = brain && job && brain.id === job.id ? brain.last : null;
   const past = lastSeen ? lastVisit({ date: lastSeen.date, code_panne: lastSeen.codePanne }) : null;
+  // « Y aller » : l'itinéraire vers le client, d'après ses coordonnées (ou son adresse) en base.
+  const destination = jobDestination(job);
+  const go = destination
+    ? () => {
+        buzz('tap');
+        openDirections(destination).then((ok) => {
+          if (!ok) setNote('Maps could not be opened on this device.');
+        });
+      }
+    : undefined;
   const level = Math.max(0, Math.min(1, (volume + 2) / 12));
 
   // Mise en page mesurée sur R6 (écran de 402 × 874 pt) : chiffres, carte 350 × 439, ligne d'aide, barre à 22 pt du bas.
@@ -477,6 +488,7 @@ export default function Terrain() {
                 setStage('film');
                 buzz('tap');
               }}
+              onGo={go}
               onInfo={() => setSheet('job')}
             />
           ) : view === 'film' || !clip ? (
@@ -549,7 +561,7 @@ export default function Terrain() {
         action={{ icon: Info, label: 'About this app', onPress: () => setSheet('info') }}
       />
 
-      <JobSheet open={sheet === 'job'} onClose={() => setSheet(null)} job={job} ctx={ctx} lastSeen={lastSeen} filmedAt={capturedAt} located={located} />
+      <JobSheet open={sheet === 'job'} onClose={() => setSheet(null)} job={job} ctx={ctx} lastSeen={lastSeen} onGo={go} filmedAt={capturedAt} located={located} />
       <ProfileSheet open={sheet === 'who'} onClose={() => setSheet(null)} techs={techs} current={tech} onPick={pickTech} />
       <InfoSheet open={sheet === 'info'} onClose={() => setSheet(null)} day={demoDay} showTests={SHOW_TESTS} />
       <FaultSheet open={sheet === 'faults'} onClose={() => setSheet(null)} onPick={send} suggested={job?.panne_predite} />

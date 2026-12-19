@@ -2,12 +2,13 @@
 import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, Clock, History, Image as ImageIcon, MapPin, MessageCircle, Phone, Sparkles, Store, UserRound, Video, X, type LucideIcon } from 'lucide-react-native';
+import { Check, Clock, History, Image as ImageIcon, MapPin, Navigation, MessageCircle, Phone, Sparkles, Store, UserRound, Video, X, type LucideIcon } from 'lucide-react-native';
 import { C, F, R } from '@/lib/theme';
 import type { Job, JobContext, Technician } from '@/lib/data';
 import { Press } from './press';
 import { FAULTS, customerWords, faultOf, machineWords, plainReport, type Fault } from '@/lib/words';
 import type { BrainVisit } from '@/lib/brain';
+import { jobAddress } from '@/lib/go';
 
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const insets = useSafeAreaInsets();
@@ -56,17 +57,24 @@ export function FaultSheet({ open, onClose, onPick, suggested }: { open: boolean
   );
 }
 
-function Row({ icon: Icon, children, sub }: { icon: LucideIcon; children: ReactNode; sub?: string | null }) {
-  return (
-    <View style={st.row}>
-      <View style={st.rowIcon}>
-        <Icon size={20} strokeWidth={1.7} color={C.text} />
+function Row({ icon: Icon, children, sub, onPress, label }: { icon: LucideIcon; children: ReactNode; sub?: string | null; onPress?: () => void; label?: string }) {
+  const body = (
+    <>
+      <View style={[st.rowIcon, onPress && { backgroundColor: C.accent }]}>
+        <Icon size={20} strokeWidth={onPress ? 2 : 1.7} color={onPress ? '#15110B' : C.text} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={st.rowText}>{children}</Text>
         {sub ? <Text style={st.rowSub}>{sub}</Text> : null}
       </View>
-    </View>
+    </>
+  );
+  return onPress ? (
+    <Press onPress={onPress} label={label ?? 'Open'} style={st.row} sink={0.97} wave={false}>
+      {body}
+    </Press>
+  ) : (
+    <View style={st.row}>{body}</View>
   );
 }
 
@@ -82,6 +90,7 @@ export function JobSheet({
   job,
   ctx,
   lastSeen,
+  onGo,
   filmedAt,
   located,
 }: {
@@ -91,6 +100,8 @@ export function JobSheet({
   ctx: JobContext | null;
   /** Dernière intervention sur la machine d'après le Cerveau Brévane (rien si la réponse est vide). */
   lastSeen: BrainVisit | null;
+  /** Ouvre l'itinéraire vers le client. */
+  onGo?: () => void;
   filmedAt: Date | null;
   located: 'yes' | 'no' | 'pending' | null;
 }) {
@@ -100,10 +111,14 @@ export function JobSheet({
   const confirmed = faultOf(ctx?.report?.code_panne);
   const last = ctx?.history[0];
   const lastFault = faultOf(last?.code_panne);
-  const address = [job.client?.adresse, job.client?.ville].filter(Boolean).join(', ');
+  const address = jobAddress(job);
   return (
     <Sheet open={open} onClose={onClose} title={job.client?.raison_sociale ?? 'This job'}>
-      {address ? <Row icon={Store}>{address}</Row> : null}
+      {address ? (
+        <Row icon={onGo ? Navigation : Store} onPress={onGo} label="Directions to the customer" sub={onGo ? 'Tap for directions' : null}>
+          {address}
+        </Row>
+      ) : null}
       <Row icon={Clock} sub={machineWords(job.equipement?.type, job.materiel_libre)}>
         {job.creneau ? job.creneau.replace('-', ' to ') : 'No time slot'}
       </Row>
