@@ -58,8 +58,8 @@ export function AskField({ value, onChange, onSubmit, placeholder = "Ask the Bra
     if (q && !loading) onSubmit(q);
   };
   return (
-    <form onSubmit={submit} role="search" className={cx("flex h-[62px] min-w-0 items-center gap-3.5 rounded-full bg-(--k-glass) pr-2.5 pl-6 text-(--k-text) shadow-(--k-shadow)", className)}>
-      <IconSearch size={22} className="shrink-0 text-(--k-text)" />
+    <form onSubmit={submit} role="search" className={cx("flex h-[56px] min-w-0 shrink-0 items-center gap-3.5 rounded-full bg-(--k-glass) pr-2 pl-6 text-(--k-text) shadow-(--k-shadow)", className)}>
+      <IconSearch size={21} className="shrink-0 text-(--k-text)" />
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -67,15 +67,15 @@ export function AskField({ value, onChange, onSubmit, placeholder = "Ask the Bra
         aria-label={placeholder}
         enterKeyHint="search"
         autoComplete="off"
-        className="h-full min-w-0 flex-1 bg-transparent text-[17px] text-(--k-text) outline-none placeholder:text-(--k-muted)"
+        className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-(--k-text) outline-none placeholder:text-(--k-muted)"
       />
       <button
         type="submit"
         disabled={!q || loading}
         aria-label="Ask"
-        className="flex size-[44px] shrink-0 items-center justify-center rounded-full text-(--k-text) outline-none transition-colors enabled:bg-(--k-rail) enabled:text-white focus-visible:ring-2 focus-visible:ring-(--k-text)/40 focus-visible:ring-offset-2 disabled:text-(--k-faint)"
+        className="flex size-[40px] shrink-0 items-center justify-center rounded-full text-(--k-text) outline-none transition-colors enabled:bg-(--k-rail) enabled:text-white focus-visible:ring-2 focus-visible:ring-(--k-text)/40 focus-visible:ring-offset-2 disabled:text-(--k-faint)"
       >
-        <IconArrowRight size={20} />
+        <IconArrowRight size={19} />
       </button>
     </form>
   );
@@ -130,6 +130,25 @@ export function AskAnswer({ status, answer, sources, error, onSourceSelect, cove
   );
 }
 
+/** Questions suggérées : petites pastilles à bordure fine, sur UNE ligne (défilement horizontal si elles débordent). */
+export function AskSuggestions({ suggestions, onPick, className }: { suggestions: string[]; onPick: (question: string) => void; className?: string }) {
+  if (!suggestions.length) return null;
+  return (
+    <div className={cx("-my-1 flex min-w-0 shrink-0 gap-2 overflow-x-auto py-1 [scrollbar-width:none]", className)}>
+      {suggestions.map((s) => (
+        <button
+          key={s}
+          type="button"
+          onClick={() => onPick(s)}
+          className="h-[38px] shrink-0 rounded-full border border-(--k-border-strong) bg-white/50 px-4 text-[15px] whitespace-nowrap text-(--k-muted) outline-none transition-colors hover:bg-(--k-glass) hover:text-(--k-text) focus-visible:ring-2 focus-visible:ring-(--k-text)/40"
+        >
+          {s}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /**
  * « Ask the Brain » complet : le champ (pilule de R8), les questions suggérées en pastilles, la réponse en grand
  * et ses sources. Aucune donnée ni appel réseau ici : l'appelant fournit `status`, `answer`, `sources`.
@@ -138,22 +157,9 @@ export function AskAnswer({ status, answer, sources, error, onSourceSelect, cove
 export function AskBar({ value, onChange, onSubmit, status, answer, sources, suggestions, coverage, placeholder, error, onSourceSelect, className }: AskBarProps) {
   const showSuggestions = !!suggestions?.length && (status === "idle" || status === "unknown" || status === "error");
   return (
-    <section aria-label="Ask the Brain" className={cx("flex min-w-0 flex-col gap-5", className)}>
+    <section aria-label="Ask the Brain" className={cx("flex min-w-0 flex-col gap-3", className)}>
       <AskField value={value} onChange={onChange} onSubmit={onSubmit} placeholder={placeholder} loading={status === "loading"} />
-      {showSuggestions && (
-        <div className="flex flex-wrap gap-2.5">
-          {suggestions!.map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => { onChange(s); onSubmit(s); }}
-              className="h-[42px] max-w-full truncate rounded-full bg-(--k-glass) px-5 text-[15px] font-medium text-(--k-text) shadow-(--k-shadow) outline-none transition-colors hover:bg-(--k-surface) focus-visible:ring-2 focus-visible:ring-(--k-text)/40"
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-      )}
+      {showSuggestions && <AskSuggestions suggestions={suggestions!} onPick={(s) => { onChange(s); onSubmit(s); }} />}
       {status !== "idle" && (
         <div className="rounded-[32px] bg-(--k-glass) p-7 shadow-(--k-shadow)">
           <AskAnswer status={status} answer={answer} sources={sources} error={error} onSourceSelect={onSourceSelect} coverage={coverage} />

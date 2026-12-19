@@ -1,30 +1,45 @@
 /**
- * Thème Frost — blanc, tout simple (décision d'Amil, 19 déc. : plus de fond glacier, plus de verre teinté).
- * Surfaces blanches ou gris très clair, bordures fines, texte presque noir, UN accent (turquoise), rouge = alerte.
- * Les instruments sombres (rail, carte du trajet, pastille de relevé) portent le style.
+ * Thème Frost — couleurs PRÉLEVÉES AU PIXEL dans R8 et dans les trois concepts validés par Amil
+ * (`design/references/concepts/concept-{console,cockpit,brain}.jpg`, 19 déc.) :
+ * fond en dégradé pâle bleu ciel (haut gauche) → blanc cassé chaud / pêche, cadre blanc translucide, cartes blanc pur,
+ * mini-carte pêche, barre hachurée verte, pastilles d'icône teintées (bleu très clair, pêche, vert pâle), ronds noirs.
+ * Plus de turquoise sur le web : `accent` est le vert de la barre hachurée.
  * Les composants n'utilisent que les variables CSS `--k-*` (posées sur <html> par apps/web/app/layout.tsx via `themeVars`).
  * Les NOMS sont stables depuis le brouillon ; seules les valeurs ont changé, et des noms ont été ajoutés.
  */
 export const tokens = {
   // R8 (dashboard_cartes-blanches-rail-ronds) : cadre presque blanc posé sur un fond très pâle, cartes blanches sans bordure.
   // `bg` = fond de page (blanc cassé) ; `backdrop` = dégradé à peine visible derrière le cadre ; `frame` = le cadre ; `tint` = mini-carte teintée.
-  backdrop: "linear-gradient(115deg, #e9f0f5 0%, #f2f3f4 52%, #f6f0ec 100%)",
-  frame: "rgba(255,255,255,0.62)",
-  tint: "#e7f5f6",
-  sky: "#f4f6f8",
-  bg: "#f4f6f8",
-  text: "#111417",
-  muted: "#62696c",
-  faint: "#9aa1a4",
+  backdrop: "radial-gradient(ellipse 78% 105% at 0% 0%, #d6e9f3 0%, #dcecf4 34%, rgba(238,240,245,0) 74%), linear-gradient(170deg, #f3f1f4 0%, #f8efec 52%, #faf1ee 100%)",
+  frame: "rgba(255,255,255,0.5)",
+  frameEdge: "rgba(255,255,255,0.75)",
+  tint: "#fcefe7",
+  // Teintes des concepts : pêche (mini-carte, rubans), vert (barre hachurée), bleu très clair (pastilles d'icône).
+  peach: "#fcefe7",
+  peachSoft: "#fde1d6",
+  peachStrong: "#fbd2b4",
+  peachInk: "#a8552a",
+  green: "#b6d99b",
+  greenSoft: "#e4f5d6",
+  greenPale: "#f2faed",
+  greenInk: "#4a7533",
+  blueSoft: "#eaf4fe",
+  blueInk: "#35668f",
+  disc: "#353434",
+  sky: "#f4f1f3",
+  bg: "#f4f1f3",
+  text: "#0c0c0d",
+  muted: "#76777d",
+  faint: "#96969a",
   // « glass » = carte blanche à bordure fine (nom gardé) ; « surface » = gris très clair.
   glass: "#ffffff",
   glassStrong: "#ffffff",
   glassEdge: "rgba(17,20,23,0.08)",
-  surface: "#f2f4f6",
-  surface2: "#e9ecef",
-  surface3: "#dfe3e7",
-  border: "rgba(17,20,23,0.09)",
-  borderStrong: "rgba(17,20,23,0.18)",
+  surface: "#f6f7f9",
+  surface2: "#eef0f3",
+  surface3: "#e3e6ea",
+  border: "rgba(12,12,13,0.09)",
+  borderStrong: "rgba(12,12,13,0.2)",
   // Instruments sombres (R1, R3, pastille R4), posés sur le clair.
   rail: "#000000",
   night: "#111417",
@@ -34,12 +49,12 @@ export const tokens = {
   nightMuted: "#8a9599",
   nightFaint: "#4f585c",
   nightBorder: "rgba(255,255,255,0.09)",
-  // Seul accent vivant : la glace turquoise (crevasses #4cb7c2, glace #97dadc).
-  accent: "#35bcc6",
-  accentInk: "#0e7c87",
-  accentSoft: "rgba(53,188,198,0.16)",
-  accentGlow: "rgba(76,196,206,0.5)",
-  ice: "#d7f1f3",
+  // Accent = le vert de la barre hachurée des concepts (avancement, ce qui vit).
+  accent: "#a3d385",
+  accentInk: "#4a7533",
+  accentSoft: "#e4f5d6",
+  accentGlow: "rgba(163,211,133,0.5)",
+  ice: "#eaf4fe",
   // Neutres (anciens rehauts ivoire).
   ivory: "#f1f1ef",
   ivoryInk: "#62696c",
@@ -52,13 +67,13 @@ export const tokens = {
   info: "#8a9194",
   warning: "#62696c",
   planned: "#62696c",
-  progress: "#35bcc6",
+  progress: "#a3d385",
   success: "#111417",
   danger: "#dd2d37",
   infoSoft: "rgba(17,20,23,0.06)",
   warningSoft: "rgba(17,20,23,0.06)",
   plannedSoft: "rgba(17,20,23,0.06)",
-  progressSoft: "rgba(53,188,198,0.16)",
+  progressSoft: "#e4f5d6",
   successSoft: "rgba(17,20,23,0.06)",
   dangerSoft: "rgba(221,45,55,0.12)",
   // Argent (R5) : dégradé chaud rouge corail → orange → jaune pâle → blanc. Réservé aux flux d'argent.
@@ -67,11 +82,12 @@ export const tokens = {
   money3: "#ffd166",
   money4: "#fff4dc",
   // Réseau de neurones (étape 2)
-  weightPos: "#35bcc6",
+  weightPos: "#a3d385",
   weightNeg: "#ff8a3d",
-  neuronGlow: "#97dadc",
+  neuronGlow: "#e4f5d6",
   // Ombres très légères ; la bordure fine fait le travail.
-  shadow: "0 1px 2px rgba(24,36,52,0.03), 0 18px 44px -22px rgba(24,36,52,0.14)",
+  shadow: "0 1px 2px rgba(40,50,70,0.02), 0 20px 48px -26px rgba(40,50,70,0.14)",
+  shadowFrame: "0 40px 90px -50px rgba(60,80,110,0.28)",
   shadowLift: "0 1px 2px rgba(17,20,23,0.06), 0 14px 28px -20px rgba(17,20,23,0.32)",
   // Rayons, mesurés sur les références : verre R2 ≈ 20, instruments R1/R3 ≈ 32, carte média R4 ≈ 36.
   radiusCard: "32px",

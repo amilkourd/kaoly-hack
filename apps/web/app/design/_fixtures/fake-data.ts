@@ -5,6 +5,8 @@
  */
 import type {
   AutomationTask,
+  ConsoleDetail,
+  ConsoleRequest,
   ContextChip,
   DatasetCounterItem,
   InterventionRowProps,
@@ -220,3 +222,22 @@ export const FAKE_ASK = {
 };
 
 export const fakeAsk = (q: string) => FAKE_ASK.answers[q.trim()] ?? null;
+
+// ───────── Console (concept du 19 déc.) : demandes et fiches FACTICES, rien ne vient des fichiers Brévane ─────────
+export const FAKE_USER = { id: "demo-office", name: "Demo office" };
+
+export const FAKE_CONSOLE_REQUESTS: ConsoleRequest[] = [
+  { id: "c1", title: "Cold room not cooling", slot: "08:00 – 10:00", technician: { id: "tech-demo-1", name: "Technician One" }, client: { name: "Sample Bakery", place: "Paris 10e" }, site: "paris", fault: "cooling", status: "en_cours", route: { distance: { value: "7.5", unit: "km" }, eta: { value: "20", unit: "min" } } },
+  { id: "c2", title: "Ice machine stopped", slot: "08:00 – 10:00", technician: { id: "tech-demo-2", name: "Technician Two" }, client: { name: "Sample Brasserie", place: "Paris 11e" }, site: "paris", fault: "ice", status: "planifie" },
+  { id: "c3", title: "Water leak under counter", slot: "10:00 – 12:00", technician: { id: "tech-demo-3", name: "Technician Three" }, client: { name: "Sample Café", place: "Paris 3e" }, site: "paris", fault: "leak", status: "en_cours", progress: 0.86 },
+  { id: "c4", title: "Display fridge icing up", slot: "14:00 – 16:00", technician: { id: "tech-demo-4", name: "Technician Four" }, client: { name: "Sample Grocery", place: "Paris 18e" }, site: "paris", fault: "cooling", status: "planifie" },
+  { id: "c5", title: "Oven door not closing", slot: "16:00 – 18:00", client: { name: "Sample Canteen", place: "Paris 12e" }, site: "paris", fault: "door", status: "a_valider" },
+];
+
+export const FAKE_CONSOLE_DETAILS: Record<string, ConsoleDetail> = {
+  c1: { quote: "My cold room won't go below 8 °C since this morning.", cause: "refrigerant leak", attachments: [{ id: "a1", kind: "video", title: "Field video", meta: "0:42" }] },
+  c2: { quote: "The ice machine stopped during the night.", cause: "water inlet valve" },
+  c3: { quote: "There is water under the counter every morning.", cause: "blocked drain", causeConfirmed: true, attachments: [{ id: "a3", kind: "photo", title: "Field photo", meta: "10:12" }] },
+  c4: { quote: "The display fridge is covered in ice.", cause: "defrost heater" },
+  c5: { quote: "The oven door no longer closes properly." },
+};

@@ -12,13 +12,13 @@
   --font-dot: var(--k-font-dot);
 }
 
-/* HeroUI : pas de bleu de bibliothèque. L'accent des boutons est l'encre ; un seul accent de couleur dans l'app (turquoise, réservé au vivant). */
+/* HeroUI : pas de bleu de bibliothèque. L'accent des boutons est l'encre ; les couleurs de l'app sont celles des concepts (pêche, vert pâle, bleu très clair). */
 :root,
 .light,
 [data-theme="light"] {
-  --accent: #111417;
+  --accent: #0c0c0d;
   --accent-foreground: #ffffff;
-  --focus: #111417;
+  --focus: #0c0c0d;
 }
 
 @layer base {
@@ -27,7 +27,7 @@
     background: var(--k-bg);
   }
 
-  /* Fond blanc cassé uni (R8) : les cartes blanches sans bordure s'en détachent. Aucune image de fond. */
+  /* Fond des concepts et de R8 : dégradé très pâle bleu ciel (haut gauche) → blanc cassé chaud / pêche. Un dégradé CSS, aucune image. */
   body {
     min-height: 100dvh;
     margin: 0;
@@ -37,7 +37,7 @@
     line-height: 1.45;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    background: var(--k-bg);
+    background: var(--k-backdrop) fixed, var(--k-bg);
   }
 
   /* Balisage nu des pages (elles n'écrivent aucun style visuel) : titres, textes, listes de définitions. */
