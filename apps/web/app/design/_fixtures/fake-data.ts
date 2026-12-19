@@ -5,6 +5,9 @@
  */
 import type {
   AutomationTask,
+  CockpitFlow,
+  CockpitHighlight,
+  CockpitSite,
   ConsoleDetail,
   ConsoleRequest,
   ContextChip,
@@ -241,3 +244,50 @@ export const FAKE_CONSOLE_DETAILS: Record<string, ConsoleDetail> = {
   c4: { quote: "The display fridge is covered in ice.", cause: "defrost heater" },
   c5: { quote: "The oven door no longer closes properly." },
 };
+
+// ───────── Cockpit et Brain (concepts du 19 déc.) : chiffres FACTICES ─────────
+export const FAKE_COCKPIT: { sites: CockpitSite[]; flow: CockpitFlow; highlight: CockpitHighlight } = {
+  sites: [
+    { id: "paris", name: "Paris", href: "/design/bureau", metrics: [{ label: "Margin", value: "41", unit: "%" }, { label: "Days to invoice", value: "4" }] },
+    { id: "lyon", name: "Lyon", href: "/design/bureau", alerts: 1, metrics: [{ label: "Margin", value: "26", unit: "%" }, { label: "Days to invoice", value: "17" }] },
+  ],
+  flow: {
+    columns: [["Paris", "Lyon"], ["Collected", "Overdue", "Not invoiced"]],
+    alerts: ["Overdue"],
+    tones: { Collected: "green", Overdue: "peach", "Not invoiced": "pale" },
+    links: [
+      { source: "Paris", target: "Collected", value: 520 },
+      { source: "Paris", target: "Overdue", value: 140 },
+      { source: "Paris", target: "Not invoiced", value: 90 },
+      { source: "Lyon", target: "Collected", value: 260 },
+      { source: "Lyon", target: "Overdue", value: 60 },
+      { source: "Lyon", target: "Not invoiced", value: 150 },
+    ],
+    formatValue: (v: number) => `€${Math.round(v)}k`,
+  },
+  highlight: { title: "Admin hours", value: "300", unit: "h", caption: "per year, potential" },
+};
+
+export const FAKE_BRAIN = {
+  suggestions: ["Last repair on this cold room?", "Why is Lyon's margin lower?"],
+  answers: {
+    "Last repair on this cold room?": {
+      title: "Fan motor replaced",
+      answer: "On 19 September, the technician replaced the evaporator fan motor. The video shows ice on the coil.",
+      sources: [
+        { id: "b1", type: "field_media", title: "Field video", date: "2026-09-19", href: "/design/bureau" },
+        { id: "b2", type: "report", title: "Repair report", date: "2026-09-19", href: "/design/bureau" },
+        { id: "b3", type: "call", title: "Customer call", date: "2026-09-19", href: "/design/call" },
+      ],
+    },
+    "Why is Lyon's margin lower?": {
+      title: "Lyon invoices later",
+      answer: "Lyon takes 17 days to invoice against 4 in Paris, and spends more per field hour.",
+      sources: [
+        { id: "g1", type: "figure", title: "Days to invoice", site: "lyon" },
+        { id: "g2", type: "figure", title: "Margin by site" },
+      ],
+    },
+  } as Record<string, { title: string; answer: string; sources: { id: string; type: string; title: string; date?: string; site?: string; href?: string }[] }>,
+};
+export const fakeBrain = (q: string) => FAKE_BRAIN.answers[q.trim()] ?? null;

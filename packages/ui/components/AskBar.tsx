@@ -1,6 +1,6 @@
 "use client";
-import type { FormEvent } from "react";
-import { IconArrowRight, IconCheck, IconInvoice, IconJob, IconPhone, IconSearch, IconTrend, IconVideo } from "../icons";
+import type { FormEvent, ReactNode } from "react";
+import { IconArrowRight, IconArrowUpRight, IconCheck, IconHeadset, IconInvoice, IconJob, IconKelvin, IconPlay, IconSearch, IconTrend, IconVideo } from "../icons";
 import { cx } from "./cx";
 
 export type AskStatus = "idle" | "loading" | "answered" | "unknown" | "error";
@@ -38,7 +38,7 @@ export type AskBarProps = {
   className?: string;
 };
 
-const ICONS: Record<string, typeof IconJob> = { intervention: IconJob, report: IconInvoice, call: IconPhone, field_media: IconVideo, decision: IconCheck, figure: IconTrend };
+const ICONS: Record<string, typeof IconJob> = { intervention: IconJob, report: IconInvoice, call: IconHeadset, field_media: IconVideo, decision: IconCheck, figure: IconTrend };
 
 const fmtDate = (d?: string | null) => {
   if (!d) return null;
@@ -81,39 +81,72 @@ export function AskField({ value, onChange, onSubmit, placeholder = "Ask the Bra
   );
 }
 
-type AnswerProps = Pick<AskBarProps, "status" | "answer" | "sources" | "error" | "onSourceSelect" | "coverage" | "className">;
+type AnswerProps = Pick<AskBarProps, "status" | "answer" | "sources" | "error" | "onSourceSelect" | "coverage" | "className"> & {
+  /** Titre court de la réponse, en gras au-dessus du texte (facultatif). */
+  title?: string | null;
+  /** En-tête « Kelvin · AI assistant » (concept Brain). null : pas d'en-tête. */
+  assistant?: { name: string; role?: string; icon?: ReactNode } | null;
+};
 
-/** La réponse seule : en grand, puis les sources en cartes. Sans source (`unknown`), le composant le dit. */
-export function AskAnswer({ status, answer, sources, error, onSourceSelect, coverage, className }: AnswerProps) {
+const SOURCE_TONES: Record<string, { card: string; disc: string }> = {
+  field_media: { card: "bg-[#fff7f4]", disc: "bg-(--k-peach) text-(--k-peach-ink)" },
+  figure: { card: "border border-(--k-border) bg-(--k-glass)", disc: "bg-(--k-peach) text-(--k-peach-ink)" },
+  call: { card: "border border-(--k-border) bg-(--k-glass)", disc: "bg-(--k-green-soft) text-(--k-green-ink)" },
+  decision: { card: "border border-(--k-border) bg-(--k-glass)", disc: "bg-(--k-green-soft) text-(--k-green-ink)" },
+};
+const SOURCE_DEFAULT = { card: "border border-(--k-border) bg-(--k-glass)", disc: "bg-(--k-blue-soft) text-(--k-blue-ink)" };
+const OPEN = "flex size-[38px] shrink-0 items-center justify-center rounded-full border border-(--k-border) bg-(--k-glass) text-(--k-text) outline-none transition-colors hover:bg-(--k-surface) focus-visible:ring-2 focus-visible:ring-(--k-text)/40";
+
+/**
+ * La réponse seule, comme la carte du concept Brain : en-tête de l'assistant, titre gras, le texte en grand, puis une rangée
+ * de cartes de sources de même hauteur (vignette ronde de la vidéo ou icône dans un rond teinté, titre gras, date grise,
+ * bouton ↗). L'extrait est en info-bulle. Sans source (`unknown`), le composant le dit.
+ */
+export function AskAnswer({ status, answer, sources, error, onSourceSelect, coverage, title, assistant, className }: AnswerProps) {
   return (
-    <div aria-live="polite" className={cx("flex min-w-0 flex-col gap-6 text-(--k-text)", className)}>
-      {status === "loading" && <p className="animate-pulse text-[22px] leading-snug text-(--k-muted)">Searching…</p>}
-      {status === "error" && <p role="alert" className="text-[19px] leading-snug text-(--k-danger)">{error || "The Brain did not answer. Try again."}</p>}
-      {status === "unknown" && <p className="max-w-[60ch] text-[26px] leading-[1.3] font-medium tracking-[-0.01em] text-(--k-muted)">{answer || "I don't know: no source found."}</p>}
+    <div aria-live="polite" className={cx("flex min-w-0 flex-col text-(--k-text)", className)}>
+      {assistant && (
+        <div className="mb-7 flex items-center gap-4">
+          <span className="flex size-[58px] shrink-0 items-center justify-center rounded-full bg-(--k-blue-soft) text-(--k-blue-ink)">{assistant.icon ?? <IconKelvin size={26} />}</span>
+          <span className="text-[17px] leading-[1.35] text-(--k-muted)">
+            <span className="block text-[19px]">{assistant.name}</span>
+            {assistant.role && <span className="block text-(--k-faint)">{assistant.role}</span>}
+          </span>
+        </div>
+      )}
+      {status === "loading" && <p className="animate-pulse text-[24px] leading-snug text-(--k-muted)">Searching…</p>}
+      {status === "error" && <p role="alert" className="text-[20px] leading-snug text-(--k-danger)">{error || "The Brain did not answer. Try again."}</p>}
+      {status === "unknown" && <p className="max-w-[60ch] font-display text-[clamp(24px,2.3vw,32px)] leading-[1.25] font-bold tracking-[-0.015em] text-(--k-text)">{answer || "I don't know: no source found."}</p>}
       {status === "answered" && (
         <>
-          {answer && <p className="max-w-[62ch] font-display text-[26px] leading-[1.3] font-semibold tracking-[-0.015em] whitespace-pre-line">{answer}</p>}
+          {title && <h2 className="font-display text-[clamp(24px,2.3vw,34px)]! leading-[1.2] font-bold tracking-[-0.015em]">{title}</h2>}
+          {answer && <p className={cx("max-w-[64ch] text-[clamp(19px,1.85vw,27px)] leading-[1.4] whitespace-pre-line text-(--k-text)", title && "mt-4")}>{answer}</p>}
           {!!sources?.length && (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="mt-9 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {sources.map((s) => {
                 const Icon = ICONS[s.type ?? ""] ?? IconJob;
+                const tone = SOURCE_TONES[s.type ?? ""] ?? SOURCE_DEFAULT;
                 const meta = [fmtDate(s.date), fmtSite(s.site)].filter(Boolean).join(" · ");
-                const titleCls = "min-w-0 truncate text-left text-[16px] leading-tight font-semibold outline-none";
+                const link = s.href ?? s.mediaUrl ?? null;
                 return (
-                  <article key={s.id} className="flex min-w-0 flex-col gap-3 rounded-[24px] bg-(--k-surface) p-5">
-                    {s.mediaUrl && <video src={s.mediaUrl} controls preload="metadata" playsInline className="aspect-video w-full rounded-[14px] bg-(--k-night) object-cover" />}
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex size-[36px] shrink-0 items-center justify-center rounded-full bg-(--k-glass) text-(--k-text)"><Icon size={18} /></span>
-                      {s.href ? (
-                        <a href={s.href} className={cx(titleCls, "underline-offset-4 hover:underline focus-visible:underline")}>{s.title}</a>
-                      ) : onSourceSelect ? (
-                        <button type="button" onClick={() => onSourceSelect(s)} className={cx(titleCls, "underline-offset-4 hover:underline focus-visible:underline")}>{s.title}</button>
+                  <article key={s.id} title={s.snippet ?? undefined} className={cx("flex min-w-0 flex-col rounded-[24px] p-5", tone.card)}>
+                    <div className="flex items-start justify-between gap-3">
+                      {s.mediaUrl ? (
+                        <span className="relative block size-[76px] shrink-0 overflow-hidden rounded-full bg-(--k-surface3)">
+                          <video src={`${s.mediaUrl}#t=0.1`} preload="metadata" muted playsInline className="size-full object-cover" />
+                          <span className="absolute top-1/2 left-1/2 flex size-[30px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-(--k-text)"><IconPlay size={14} /></span>
+                        </span>
                       ) : (
-                        <span className={titleCls}>{s.title}</span>
+                        <span className={cx("flex size-[76px] shrink-0 items-center justify-center rounded-full", tone.disc)}><Icon size={30} /></span>
                       )}
+                      {link ? (
+                        <a href={link} target={s.href ? undefined : "_blank"} rel="noreferrer" aria-label={`Open ${s.title}`} className={OPEN}><IconArrowUpRight size={18} /></a>
+                      ) : onSourceSelect ? (
+                        <button type="button" onClick={() => onSourceSelect(s)} aria-label={`Open ${s.title}`} className={OPEN}><IconArrowUpRight size={18} /></button>
+                      ) : null}
                     </div>
-                    {s.snippet && <p className="line-clamp-3 text-[15px] leading-[1.45] text-(--k-muted)">{s.snippet}</p>}
-                    {meta && <div className="mt-auto text-[14px] leading-none text-(--k-faint)">{meta}</div>}
+                    <div className="mt-5 truncate font-display text-[19px] leading-tight font-semibold">{s.title}</div>
+                    {meta && <div className="mt-2 truncate text-[16px] leading-none text-(--k-faint)">{meta}</div>}
                   </article>
                 );
               })}
@@ -122,7 +155,7 @@ export function AskAnswer({ status, answer, sources, error, onSourceSelect, cove
         </>
       )}
       {coverage && status !== "idle" && (
-        <p className="text-[14px] leading-none text-(--k-faint) tabular-nums">
+        <p className="mt-6 text-[14px] leading-none text-(--k-faint) tabular-nums">
           {coverage.indexed.toLocaleString("en-GB")} of {coverage.total.toLocaleString("en-GB")} texts indexed
         </p>
       )}

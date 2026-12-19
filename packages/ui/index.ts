@@ -41,4 +41,6 @@ export * from "./components/FaultIcon";
 // Écrans complets, sans données : l'app n'y branche que les vraies données (voir l'en-tête de chaque fichier).
 export * from "./screens/ScreenShell";
 export * from "./screens/ConsoleScreen";
+export * from "./screens/CockpitScreen";
+export * from "./screens/BrainScreen";
 export * from "./status";
