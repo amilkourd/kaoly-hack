@@ -2,35 +2,35 @@
 
 ## Vue d'ensemble (orchestrateur)
 
-- Heure : 15h24 à l'horloge du Mac (les heures notées plus bas par les agents ont environ une heure d'avance : ne pas s'y fier)
-- Phase : P2 (production des écrans) en parallèle d'une refonte du design
-- Portes : P0 ☑ · BACKEND ☑ (14h20) · DESIGN ✗ refusé par Amil (« AI slop ») → refonte par `ui-redesign` (Fable 5.2, effort xhigh), fidèle aux 7 références · validation Amil ☐ · PARCOURS ☐ · Gel ☐ · **15h03 : Amil refuse le design de l'app terrain** (thème clair, trop de petits textes, codes techniques à l'écran) → refonte sombre calquée sur R6 / R4 par `terrain-redesign` (Fable 5.2, xhigh) ; `mobile-builder` arrêté. La consigne vaut pour tous les écrans : peu de texte, mots humains à la place des codes, une mention d'honnêteté par écran. · **15h12 : nouvelle priorité d'Amil, le Cerveau Brévane** (`docs/PRODUCT.md` §3 bis). · **15h18–15h22 : retours d'Amil sur le web** : plus de fond glacier, thème blanc tout simple, moins de données à l'écran, composant de réseau neuronal retiré.
-- En ligne : https://kaoly-hack.vercel.app (public) · repo https://github.com/amilkourd/kaoly-hack · Supabase `kaoly-hack` (ref `pqyybhhtsnodylnabfqv`, Paris)
-- Décisions d'Amil : produit **Frost**, assistant **Kelvin** (`design/BRANDING.md`) · thème clair, fond glacier (`design/assets/frost-glacier-sans-logo-4K.png`), Bricolage Grotesque, logo SVG · **interface en anglais** (données du cas laissées en français) · app terrain testée sur le simulateur iPhone · benchmark du modèle Laya entraîné
-- Fusionné et en production (14h58) : `agent/ml-data` (×3), `agent/backend` (×2 : schéma, RPC, vues cockpit, `v_flux_argent`, tables v2, CLAIMS à 12 chiffres), `agent/ui-designer` (packages/ui v0 + maquettes /design, base de travail en cours de refonte) ; 30 tests verts · **14h52** : `agent/backend` (proposition de créneau `propose_and_store` / `accept_proposition`, erreurs RPC en anglais, vue `v_admin_hours`, bloc sécurité pour le README) et `agent/ml-laya` (Laya fine-tuné sur Modal + benchmark `services/laya/bench/results.json`). Contrôles de l'orchestrateur après fusion : build vert, 35 tests, test de fumée RPC 26 étapes, routes `/`, `/bureau`, `/call`, `/design`, `/api/predict/runs` à 200, `v_admin_hours` relue avec la clé anon. · **15h00** : `agent/backend` (`supabase/seed/parcours.mjs` : 12 étapes rejouées par l'orchestrateur, toutes OK ; devis importés et validables ; pièces posées enregistrées), `agent/web-builder` (corrections Console, `/labo` avec ré-entraînement réel dans le navigateur et table « Model benchmark » : `/labo` 200 en production, `/api/predict` sert le run `1feb4989`), `agent/mobile-builder` (`apps/terrain`, Expo SDK 58 : vidéo → Storage → `add_media` → `write_report`, vu deux fois sur simulateur iPhone ; caméra et dictée non vérifiables sur simulateur). · **15h04** : `agent/voice-agent` (Kelvin propose sans réserver ; numéro US +1 201 875 1724 relié en SIP au projet LiveKit `kaoly`, relu par l'orchestrateur ; aucun appel réel encore passé) et `agent/backend` (facture brouillon à la fin du rapport, tarifs et contrats lus dans les données du cas ; `parcours.mjs` rejoué : 18 lignes ok ; 37 tests). · **15h17–15h24** : `agent/ui-redesign` étape 1 (primitives de mise en page, icônes, logo ; le fond glacier part), `agent/ml-laya` (benchmark rejoué : Laya 83,6 % / 84,3 % sur 27 058 lignes, TF.js 83,4 %), `agent/web-builder` (`/ceo`, files devis et factures), `agent/ml-data` (`/api/ask` : la question de marge répond en production avec 4 sources `figure`, refus pour un bureau, « Je ne sais pas » hors sujet ; index vectoriel en attente du schéma backend), `agent/voice-agent` (Qwen 4 35B par la passerelle Vercel, repli Gemini ; Kelvin rejoint une room de production en 250 ms, vérifié en texte).
-- Agents en cours : `backend` (pgvector, `brain_chunks`, `v_brain_sources`, `context_for`) · `ml-data` attend ce schéma pour indexer · `ui-redesign` (thème blanc, puis `MoneyFlow`, `AskBar`) · `web-builder` (coque et allègement des 4 pages, puis barre du Cerveau) · `terrain-redesign` (app terrain sombre, 2 écrans à montrer) · `voice-agent` (consigne corrective Qwen + `ask_memory`, un redéploiement) · `ml-laya` terminé
-- Arrêté : `ui-designer` (remplacé par `ui-redesign`)
-- Déploiement : Vercel n'est pas branché sur GitHub → production déployée par l'orchestrateur en CLI, previews par les agents en CLI
-- Blocages : aucun. Incident 15h05–15h12 : Kelvin ne rejoignait plus les appels (évals en parallèle au-dessus du seuil de charge du worker LiveKit) ; réglé, évals une room à la fois.
-- À faire avant soumission : retirer ou étiqueter clairement /design (données factices) · README final avec schéma d'orchestration · `scripts/check_submission.py`
-- Prochaine action : montrer à Amil les deux premiers écrans de `terrain-redesign` et l'étape 1 de `ui-redesign` dès qu'ils arrivent ; export web de l'app terrain sous `/terrain` après validation du design ; puis porte PARCOURS à l'écran
-- Benchmark Laya (chiffres de `ml-laya`, non rejoués par l'orchestrateur) : sur les mêmes 1 163 interventions de test, classe majoritaire 15,7 % · réseau TF.js 83,4 % · Laya sans entraînement 13,2 % · Laya fine-tuné 82,7 % ; part `auto` de Laya 0 %. Laya n'est pas meilleur que le petit réseau : ne pas le présenter comme tel.
+- Heure : 16h10 à l'horloge du Mac (les heures notées plus bas par les agents peuvent avoir de l'avance : ne pas s'y fier)
+- Phase : boucle design (critique Fable → `web-builder`, 3 tours demandés par Amil), puis vérification finale et soumission (17h15)
+- En ligne : https://kaoly-hack.vercel.app (public, sans connexion) · repo https://github.com/amilkourd/kaoly-hack · Supabase `kaoly-hack` (ref `pqyybhhtsnodylnabfqv`)
+- `main` = toutes les branches d'agents fusionnées à 16h05 ; build et 38 tests verts ; `scripts/check_submission.py` : tout passe (16h01)
+- Décisions d'Amil : produit **Frost**, assistant **Kelvin** · interface en anglais · web clair d'après sa référence R8 (dégradé pâle, cartes blanches, pêche, vert hachuré), app terrain sombre · icônes au trait, pas d'émoji · aucune phrase d'explication · logo seul dans le rail · carte dans un onglet à part · point Laya le moins cher possible
+- Incident 15h40 : disque Supabase plein pendant l'indexation du Cerveau. Index vectoriel complet (341 Mo) remplacé par un index compact (57 Mo), fonction de recherche réécrite, migration `20261219180000_brain_index_compact.sql`. Recherche : 5 à 14 ms. Indexation terminée : 54 085 / 54 085.
+- Déploiement : Vercel n'est pas branché sur GitHub → production déployée par l'orchestrateur en CLI après chaque fusion
+- Agents : `web-builder` (branche Cockpit, Brain, Map puis applique les critiques ; écrit aussi dans `packages/ui/` pendant la boucle) · `ml-data` (questions du Cerveau portant sur le client d'une fiche) · `voice-agent` (WhatsApp : attend l'inscription d'Amil au bac à sable Vonage) · arrêtés ou finis : `ui-designer`, `mobile-builder`, `ui-redesign`, `backend`, `ml-laya`, `terrain-redesign`
+- À faire avant soumission : parcours complet à l'écran (appel → Console → terrain → Labo → Cockpit) · agent `verifier` (`docs/REVIEW.md`) · `docs/AGENTS.md` à jour · nom du coéquipier et lien de démo dans le README
 
 ## Réel / Pas encore
 
-| Fonctionnalité | Réel (vu marcher sur l'URL / le téléphone) | Pas encore |
+« Vu » = vu marcher par l'orchestrateur sur l'URL de production, sauf mention.
+
+| Fonctionnalité | Réel | Pas encore / pas vérifié |
 |---|---|---|
-| Import Paris + Lyon | | |
-| Galerie `/design` | | |
-| Console Bureau temps réel | | |
-| Cockpit CEO | | |
-| Labo IA + ré-entraînement | | |
-| Page caméra terrain | | |
-| Agent vocal (navigateur + numéro) | | |
-| WhatsApp | | |
-| Anonymisation | | |
-| Modèle de validation (mode ombre) | | |
-| Modèle de diagnostic : `/api/predict` | 14h13, production : POST renvoie `{label, confidence}` | Ré-entraînement dans le Labo, sauvegarde dans `model_runs` |
+| Import Paris + Lyon | Tests de réconciliation import ↔ `data/` verts (38 tests) ; CLAIMS à 12 chiffres avec leurs requêtes | |
+| Console (`/bureau`) | 16h02 : `ConsoleScreen` sur données réelles (devis à envoyer, interventions du jour, avatars, icônes de panne) | Clic de validation sur une demande de Kelvin non rejoué par l'orchestrateur dans cette version de l'écran |
+| Cockpit (`/ceo`) | Chiffres réels (marge 48 / 29 %, délai 3 / 15 j, flux d'argent) | Passage au nouvel écran `CockpitScreen` en cours |
+| Cerveau (`/labo`, `/api/ask`) | 16h : 54 085 textes indexés ; réponses avec sources en 3 à 5 s (groupe froid `EQ-219244`, machines à glaçons Lyon, marge de Lyon) ; « Je ne sais pas » hors sujet | Questions portant sur le client d'une fiche : correction en cours chez `ml-data` |
+| Carte (`/map`) | Page en ligne, interventions du jour | Fond clair `MapScreen` en cours de branchement |
+| Modèle de diagnostic (`/api/predict`) | FROID-01 à 0,87 sur l'exemple ; 83,4 % sur 1 163 interventions jamais vues ; 4 versions dans `model_runs` | Ré-entraînement depuis l'écran non rejoué depuis la refonte |
+| Laya (comparaison) | Chiffres de `ml-laya` dans `services/laya/bench/RESULTS.md` ; point d'inférence Modal en CPU, à l'arrêt quand personne n'appelle (rapport `ml-laya`) | Benchmark non rejoué par l'orchestrateur |
+| Agent vocal Kelvin | Rejoint la room de production en 250 ms, crée l'intervention et la proposition en rejouant un appel en texte (rapport `voice-agent`) ; numéro +1 201 875 1724 routé vers LiveKit (relu par l'orchestrateur) | Appel au micro et appel téléphonique : à tester par Amil ; rendu audio non écouté ; 22 évals non lancées |
+| App terrain | `/terrain` en ligne (export web) ; parcours vidéo → panne → envoi vu sur simulateur et sur preview par `terrain-redesign`, sur un job de test | Rien sur un vrai iPhone (caméra, micro, dictée) ; aucun envoi sur une intervention réelle |
+| WhatsApp | Code en production (`/call/whatsapp/inbound`), test à blanc par `voice-agent` | **Pas fait** tant qu'un message réel n'a pas fait l'aller-retour : il faut l'inscription d'Amil au bac à sable Vonage |
+| Anonymisation | 0 fuite sur 20 textes pièges (tests) ; appliquée avant dataset et index du Cerveau | |
+| Modèle de validation (mode ombre) | | Pas fait |
+| Galerie `/design` | En ligne, étiquetée « Mockup — sample data » | |
 
 ## ui-designer
 
