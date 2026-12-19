@@ -47,7 +47,7 @@ import {
 
 const MAPBOX = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 
-const OUT_CODES = ["FROID-01", "FROID-02", "FROID-03", "GLACE-01", "GLACE-02", "ELEC-01", "ELEC-02", "COMP-01", "COMP-02", "VENT-01", "DETD-01", "SOND-01", "FUITE-01", "AUTRE"];
+const OUT_CODES = ["FROID-01", "FROID-02", "FROID-03", "FROID-04", "FROID-05", "GLACE-01", "GLACE-02", "ELEC-01", "MECA-01", "MECA-02", "EAU-01", "EAU-02", "CHAUD-01", "AUTRE"];
 
 function Block({ name, refs, children, wide }: { name: string; refs: string; children: ReactNode; wide?: boolean }) {
   return (

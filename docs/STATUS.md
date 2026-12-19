@@ -34,6 +34,12 @@
 
 ## ui-designer
 
+- **Fait (14h20) — étape A, concepts des composants** : direction visuelle en 5 règles + concept de chaque composant dans `design/DESIGN_NOTES.md`, tirés des 7 références d'Amil (copiées dans `design/references/`). Thème **brouillon** `packages/ui/theme.draft.ts` (pas de `packages/shared/theme.ts`) exposé en variables CSS `--k-*`.
+- **Fait** : 23 composants dans `packages/ui` (sans données, sans appel réseau). Page `/design/composants`, galerie `/design`, maquettes `/design/bureau` et `/design/labo` (première version, avant les idées par écran) — vues sur la preview, bandeau « Maquette — données factices » sur chaque page.
+- **Labo (maquette)** : un mini-réseau est vraiment entraîné dans le navigateur, sur un jeu **factice** (`_fixtures/toy-trainer.ts`) ; `/design/composants` rejoue `mockTrainingEvents()` (278 → 32 → 16 → 14, entrée échantillonnée).
+- **OpsMap** : fond Mapbox statique (`dark-v11`, sans dépendance) si `NEXT_PUBLIC_MAPBOX_TOKEN`, sinon trame + mention explicite.
+- **En attente** : feu vert de l'orchestrateur pour l'étape B (idées UI/UX par écran). **Pas encore** : maquettes `/design/terrain`, `/design/ceo`, landing, pitch-meta-glasses.
+
 ## backend
 
 ## ml-data
