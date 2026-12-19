@@ -2,13 +2,14 @@
 
 ## Vue d'ensemble (orchestrateur)
 
-- Heure : 16h52 à l'horloge du Mac. Soumission à 17h15.
-- Phase : gel. Dernière retouche design attendue de `ui-redesign` (barre de créneau de la Console), puis plus rien.
+- Heure : 17h02 à l'horloge du Mac. Soumission à 17h15.
+- Phase : gel. Tout est fusionné dans `main`, poussé et déployé en production (`64fde20`).
 - En ligne : https://kaoly-hack.vercel.app (public, sans connexion) · repo https://github.com/amilkourd/kaoly-hack · Supabase `kaoly-hack` (ref `pqyybhhtsnodylnabfqv`)
 - Contrôles à 16h51, sur la production : 8 pages en 200 ; `/api/predict` FROID-01 à 0,91 ; `/api/ask` (marge de Lyon) avec 3 sources, couverture 54 085 / 54 085 ; `/call/token` répond ; `scripts/check_submission.py` : tout passe ; `supabase/seed/parcours.mjs` : « parcours complet OK » ; build et 38 tests verts. Revue de l'agent `verifier` : `docs/REVIEW.md` (aucun point bloquant).
 - Design : après quatre refus d'Amil dans l'après-midi, direction retenue par lui à 16h40 parmi trois propositions : verre clair sur fond de glace pastel (image générée), fenêtre centrée et rail fin copiés sur sa référence, police Urbanist, graphiques à la place des nombres. Cockpit, Console, Brain et Map recomposés par `ui-redesign` (Fable 5.2).
 - Vu marcher par Amil : l'appel au +1 201 875 1724.
-- Pas vu marcher par quiconque : un appel au micro suivi d'un clic Approve dans la nouvelle Console ; le clic Retrain depuis le nouvel écran Brain ; l'app terrain sur un vrai téléphone ; WhatsApp (aucun message réel reçu).
+- Vu par l'orchestrateur dans un navigateur, sur la production, entre 16h55 et 17h00 : la chaîne complète **appel → Console → Approve** (appel rejoué en texte par `voice-agent` contre l'agent de production, room `appel-…` non test, client Pausa Café Vitry-sur-Seine ; la demande `INT-PAR-261219-0067` apparaît dans `/bureau`, clic Approve, relu en base : `planifiee`, technicien affecté, 2 déc. 8 h-10 h, décision `valide` journalisée) ; `/map` Paris (tuiles Mapbox claires, 30 interventions du jour lues en direct) et Lyon (9 interventions, quatre tuiles chargées) ; `/labo` : question sur la marge de Lyon refusée au rôle Lyon office (« réservés à la direction »), répondue au rôle CEO avec 3 sources ; clic **Retrain** : nouvelle ligne `model_runs` à 15:57:37 UTC, 83,4 % ; `/ceo` : marge 48 / 29 %, délai 3 / 15 jours, heures administratives.
+- Pas vu marcher par quiconque : un appel **au micro** depuis le navigateur (l'appel de la chaîne ci-dessus est rejoué en texte) ; l'app terrain sur un vrai téléphone ; WhatsApp (aucun message réel reçu) ; le tableau de bord à la largeur d'un téléphone.
 - Points ouverts pour Amil : nom du coéquipier et lien de démo dans le README.
 
 ## Réel / Pas encore
@@ -18,11 +19,11 @@
 | Fonctionnalité | Réel | Pas encore / pas vérifié |
 |---|---|---|
 | Import Paris + Lyon | Tests de réconciliation import ↔ `data/` verts (38 tests) ; CLAIMS à 12 chiffres avec leurs requêtes | |
-| Console (`/bureau`) | 16h02 : `ConsoleScreen` sur données réelles (devis à envoyer, interventions du jour, avatars, icônes de panne) | Clic de validation sur une demande de Kelvin non rejoué par l'orchestrateur dans cette version de l'écran |
-| Cockpit (`/ceo`) | Chiffres réels (marge 48 / 29 %, délai 3 / 15 j, flux d'argent) | Passage au nouvel écran `CockpitScreen` en cours |
-| Cerveau (`/labo`, `/api/ask`) | 16h : 54 085 textes indexés ; réponses avec sources en 3 à 5 s (groupe froid `EQ-219244`, machines à glaçons Lyon, marge de Lyon) ; « Je ne sais pas » hors sujet | Questions portant sur le client d'une fiche : correction en cours chez `ml-data` |
-| Carte (`/map`) | Page en ligne, interventions du jour | Fond clair `MapScreen` en cours de branchement |
-| Modèle de diagnostic (`/api/predict`) | FROID-01 à 0,87 sur l'exemple ; 83,4 % sur 1 163 interventions jamais vues ; 4 versions dans `model_runs` | Ré-entraînement depuis l'écran non rejoué depuis la refonte |
+| Console (`/bureau`) | 16h58 : la demande créée par Kelvin (`INT-PAR-261219-0067`) apparaît en tête, clic Approve vu dans le navigateur, relu en base (`planifiee`, technicien, décision journalisée) ; devis à envoyer et interventions du jour sur données réelles | Clic Reject non rejoué |
+| Cockpit (`/ceo`) | 17h00 : `CockpitScreen` en production, chiffres réels (marge 48 / 29 %, délai 3 / 15 j, flux d'argent, heures administratives) | |
+| Cerveau (`/labo`, `/api/ask`) | 16h57, dans le navigateur : marge de Lyon répondue au rôle CEO avec 3 sources, refusée au rôle Lyon office ; 54 085 textes indexés (54 086 depuis l'appel de 16h57, le dernier pas encore indexé) ; « Je ne sais pas » hors sujet | |
+| Carte (`/map`) | 16h55, dans le navigateur : `MapScreen` sur tuiles Mapbox claires, 30 interventions à Paris et 9 à Lyon lues en direct, aucune erreur console | |
+| Modèle de diagnostic (`/api/predict`) | FROID-01 à 0,91 sur l'exemple ; 83,4 % sur 1 163 interventions jamais vues ; clic Retrain vu à 16h57 depuis le nouvel écran Brain (5ᵉ version dans `model_runs`) | |
 | Laya (comparaison) | Chiffres de `ml-laya` dans `services/laya/bench/RESULTS.md` ; point d'inférence Modal en CPU, à l'arrêt quand personne n'appelle (rapport `ml-laya`) | Benchmark non rejoué par l'orchestrateur |
 | Agent vocal Kelvin | Rejoint la room de production en 250 ms, crée l'intervention et la proposition en rejouant un appel en texte (rapport `voice-agent`) ; numéro +1 201 875 1724 routé vers LiveKit (relu par l'orchestrateur) | Appel au micro et appel téléphonique : à tester par Amil ; rendu audio non écouté ; 22 évals non lancées |
 | App terrain | `/terrain` en ligne (export web) ; parcours vidéo → panne → envoi vu sur simulateur et sur preview par `terrain-redesign`, sur un job de test | Rien sur un vrai iPhone (caméra, micro, dictée) ; aucun envoi sur une intervention réelle |
