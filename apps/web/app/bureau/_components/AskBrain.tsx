@@ -1,6 +1,5 @@
 "use client";
 import { useRef, useState, type FormEvent } from "react";
-import { Button } from "@heroui/react";
 import { SiteBadge } from "@kaoly/ui";
 
 /** Contract: docs/PRODUCT.md §3 bis (POST /api/ask, implemented by ml-data). */
@@ -112,28 +111,44 @@ export function AskBrain(props: {
 
   return (
     <section aria-label="Ask the Brain" className="flex flex-col gap-3">
-      <form onSubmit={submit} className="flex flex-wrap items-center gap-3">
-        <label className="flex min-w-0 flex-1 flex-col gap-1">
-          <span>{props.contextLabel ? `Ask the Brain · about ${props.contextLabel}` : "Ask the Brain"}</span>
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask anything about Paris and Lyon, in any language" className="w-full" />
+      <form onSubmit={submit} className="flex items-center gap-2 rounded-full border border-(--k-border) bg-white py-1.5 pr-1.5 pl-5 focus-within:ring-2 focus-within:ring-(--k-text)/30">
+        <label className="min-w-0 flex-1">
+          <span className="sr-only">{props.contextLabel ? `Ask the Brain about ${props.contextLabel}` : "Ask the Brain"}</span>
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={props.contextLabel ? `Ask the Brain about ${props.contextLabel}…` : "Ask the Brain anything about Paris and Lyon…"}
+            className="w-full bg-transparent py-2 text-[16px] text-(--k-text) outline-none placeholder:text-(--k-muted)"
+          />
         </label>
-        <Button type="submit" isDisabled={state.kind === "asking" || !q.trim()}>
+        <button
+          type="submit"
+          disabled={state.kind === "asking" || !q.trim()}
+          className="h-[40px] shrink-0 rounded-full bg-(--k-night) px-5 text-[15px] font-medium text-white outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-(--k-text)/40 disabled:opacity-40"
+        >
           {state.kind === "asking" ? "Asking…" : "Ask"}
-        </Button>
+        </button>
       </form>
 
       {props.suggestions && props.suggestions.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {props.suggestions.map((s) => (
-            <Button key={s} size="sm" isDisabled={state.kind === "asking"} onPress={() => void ask(s)}>
+            <button
+              key={s}
+              type="button"
+              disabled={state.kind === "asking"}
+              onClick={() => void ask(s)}
+              className="rounded-full border border-(--k-border) bg-white px-3.5 py-1.5 text-[14px] text-(--k-text) outline-none transition-colors hover:bg-(--k-text)/[0.04] focus-visible:ring-2 focus-visible:ring-(--k-text)/40 disabled:opacity-40"
+            >
               {s}
-            </Button>
+            </button>
           ))}
         </div>
       )}
 
-      {state.kind === "asking" && <p role="status">Searching Paris and Lyon records…</p>}
-      {state.kind === "error" && <p role="alert">{state.message}</p>}
+      {state.kind === "asking" && <p role="status" className="text-(--k-muted)">Searching Paris and Lyon records…</p>}
+      {state.kind === "error" && <p role="alert" className="text-(--k-danger)">{state.message}</p>}
       {state.kind === "answered" && (
         <div className="flex flex-col gap-3">
           {state.result.known ? (

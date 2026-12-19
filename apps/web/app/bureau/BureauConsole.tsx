@@ -158,11 +158,15 @@ export function BureauConsole() {
 
         {loadError && <Notice tone="danger">Could not load the queue: {loadError}</Notice>}
 
-        <PageGrid columns="3">
-          <KpiTile label="To validate" value={loading ? "…" : count("a_valider")} />
-          <KpiTile label="To schedule" value={loading ? "…" : count("nouveau")} />
-          <KpiTile label="Issues" value={loading ? "…" : count("probleme")} />
-        </PageGrid>
+        {loading ? null : [count("a_valider"), count("nouveau"), count("probleme")].every((c) => c === "0") ? (
+          <Notice>Nothing waiting.</Notice>
+        ) : (
+          <PageGrid columns="3">
+            <KpiTile label="To validate" value={count("a_valider")} />
+            <KpiTile label="To schedule" value={count("nouveau")} />
+            <KpiTile label="Issues" value={count("probleme")} />
+          </PageGrid>
+        )}
 
         <PageGrid columns="console">
           <Queue loading={loading} incoming={incoming} planned={planned} selectedId={selectedId} onSelect={setSelectedId} liveIds={liveIds} predictionFor={predictionFor} />
@@ -255,21 +259,43 @@ function Queue(p: {
 
 // ───────── detail ─────────
 
+/** Every step reflects the stored state; a step that has not happened stays greyed (todo). */
 function timelineFor(i: QueueItem, d: Detail | null): TimelineStep[] {
-  const steps: Omit<TimelineStep, "state">[] = [];
-  const done: boolean[] = [];
   const imported = i.cree_par === "import";
-  steps.push({ label: imported ? "From the case files" : "Request received", at: imported ? undefined : hhmm(i.date_demande ?? i.created_at) });
-  done.push(true);
-  steps.push({ label: "Validated by the office", at: hhmm(i.validee_at) });
-  done.push(!!i.validee_at || (imported && i.statut !== "a_planifier"));
-  steps.push({ label: "Technician assigned", detail: i.technicien_id ? [techName(i), when(i.date_prevue, i.creneau)].filter(Boolean).join(" · ") : undefined });
-  done.push(!!i.technicien_id && !!i.date_prevue);
   const rep = d?.reports[0];
-  steps.push({ label: "Confirmed on site", at: hhmm(rep?.created_at) });
-  done.push(!!rep || i.statut === "terminee");
-  const firstTodo = done.indexOf(false);
-  return steps.map((s, k) => ({ ...s, state: done[k] ? "done" : k === firstTodo ? "current" : "todo" }));
+  const onSite = i.statut === "en_cours";
+  const reported = !!rep || (i.statut === "terminee" && !!(i.compte_rendu || i.code_panne));
+  const steps: TimelineStep[] = [
+    { label: imported ? "From the case files" : "Request received", at: imported ? undefined : hhmm(i.date_demande ?? i.created_at), state: "done" },
+  ];
+  if (!imported || i.validee_at) steps.push({ label: "Validated by the office", at: hhmm(i.validee_at), state: i.validee_at ? "done" : "todo" });
+  steps.push({
+    label: "Technician assigned",
+    detail: i.technicien_id ? [techName(i), when(i.date_prevue, i.creneau)].filter(Boolean).join(" · ") : undefined,
+    state: i.technicien_id && i.date_prevue ? "done" : "todo",
+  });
+  steps.push({ label: "On site", state: onSite ? "current" : i.statut === "terminee" || reported ? "done" : "todo" });
+  steps.push({ label: "Report", at: hhmm(rep?.created_at), state: reported ? "done" : "todo" });
+  return steps;
+}
+
+/** Dispatch notes come from the case files (French, with part and job references): the useful sentence in words, references in the tooltip. */
+function dispatchNote(note: string): string {
+  const rules: [RegExp, string][] = [
+    [/^Pièce \S+ reçue/i, "Part received, return visit planned with the customer."],
+    [/^En attente livraison pièce/i, "Waiting for a part before the return visit."],
+    [/^Pièce \S+ en rupture/i, "Part out of stock; call the customer back on delivery."],
+    [/^Technicien en route ou sur site/i, "Technician on the way or on site at the time of the case export."],
+    [/^Appel SAV pris en charge/i, "Service call taken; slot confirmed with the floor manager."],
+    [/^Dépannage urgent/i, "Urgent repair; the customer wants the arrival time confirmed."],
+  ];
+  for (const [re, out] of rules) if (re.test(note)) return out;
+  return note
+    .replace(/\([^)]*\b[A-Z]{2,}\d*(?:-[A-Z0-9]+)+[^)]*\)/g, "")
+    .replace(/\b[A-Z]{2,}\d*(?:-[A-Z0-9]+)+\b/g, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([.,;])/g, "$1")
+    .trim();
 }
 
 function DetailPanel({ item: i, role, prediction, realtimeLost, detail, error }: { item: QueueItem; role: DemoRole; prediction: Prediction | null; realtimeLost: boolean; detail: Detail | null; error: string | null }) {
@@ -351,8 +377,7 @@ function DetailPanel({ item: i, role, prediction, realtimeLost, detail, error }:
           confirmed={confirmed}
         />
         {i.symptome && !ok && prediction && "error" in prediction && <Notice className="mt-3">Diagnostic model unavailable.</Notice>}
-        {confirmed?.note && <p className="mt-3 text-[15px] text-(--k-muted)">{confirmed.note}</p>}
-        {i.notes_dispatch && <p className="mt-3 text-[15px] text-(--k-muted)">{i.notes_dispatch}</p>}
+        {i.notes_dispatch && <p className="mt-3 text-[15px] text-(--k-muted)" title={i.notes_dispatch}>{dispatchNote(i.notes_dispatch)}</p>}
 
         <div className="mt-7 flex flex-col gap-3">
           {closed ? (

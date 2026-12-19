@@ -203,11 +203,9 @@ export function CeoCockpit() {
               />
             }
           />
-          <GlassPanel radius="xl">
-            {flow.error ? <Notice tone="danger">{flow.error}</Notice> : !flow.data ? <Notice>Loading…</Notice> : !sankey ? <Notice>No data</Notice> : (
-              <MoneyFlow columns={sankey.columns} links={sankey.links} formatValue={(v) => `€${eurNum(v)}`} height={440} />
-            )}
-          </GlassPanel>
+          {flow.error ? <Notice tone="danger">{flow.error}</Notice> : !flow.data ? <Notice>Loading…</Notice> : !sankey ? <Notice>No data</Notice> : (
+            <MoneyFlow columns={sankey.columns} links={sankey.links} formatValue={(v) => `€${eurNum(v)}`} height={440} />
+          )}
         </Stack>
 
         <Stack>
