@@ -168,9 +168,7 @@ export function CeoCockpit() {
       <Page>
         <PageHeader title="CEO cockpit" subtitle="Service work only · estimated direct margin, before overheads" />
 
-        <GlassPanel>
-          <AskBrain role="ceo" suggestions={["Pourquoi la marge de Lyon est plus basse ?", "Où perd-on le plus d'argent ?"]} />
-        </GlassPanel>
+        <AskBrain role="ceo" suggestions={["Pourquoi la marge de Lyon est plus basse ?", "Où perd-on le plus d'argent ?"]} />
 
         {(sites.error || delays.error) && <Notice tone="danger">{[sites.error, delays.error].filter(Boolean).join(" ")}</Notice>}
         <PageGrid columns="2">

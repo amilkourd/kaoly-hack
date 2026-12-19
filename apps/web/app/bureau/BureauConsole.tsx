@@ -3,7 +3,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@heroui/react";
 import {
+  AskAnswer,
+  AskField,
   DiagnosisStages,
+  IconClose,
+  Panel,
+  RouteCard,
   GlassPanel,
   IconChat,
   IconConsole,
@@ -54,9 +59,9 @@ import {
   type Slot,
 } from "./_lib/data";
 import { useDetail, usePredictions, useQueue, type Prediction } from "./_lib/useBureau";
-import { faultName } from "./_lib/faults";
+import { faultName, machineName } from "./_lib/faults";
 import { ApprovalQueues } from "./ApprovalQueues";
-import { AskBrain } from "./_components/AskBrain";
+import { useAsk, useBrainCoverage } from "./_components/AskBrain";
 import { FrostShell } from "./_components/FrostShell";
 
 const MAPBOX = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
@@ -131,121 +136,146 @@ export function BureauConsole() {
   }, [all, incoming, planned, selectedId, wanted]);
   const cur = selectedId ? all.get(selectedId) ?? null : null;
   const { detail, error: detailError } = useDetail(cur?.id ?? null);
-  const count = (st: ReturnType<typeof uiStatus>) => String([...incoming, ...planned].filter((i) => uiStatus(i) === st).length);
   const last = rt.lastUpdate ? hhmm(rt.lastUpdate.toISOString()) : null;
+  const brain = useAsk({
+    role,
+    site: role === "bureau_lyon" ? "lyon" : role === "bureau_paris" ? "paris" : undefined,
+    interventionId: cur?.id,
+    equipementId: cur?.equipement_id,
+    clientId: cur?.client_id,
+  });
+  const coverage = useBrainCoverage();
+  const suggestions = cur?.equipement_id
+    ? [/froid|groupe|chambre|vitrine|armoire/i.test(cur.equipements?.type ?? "") ? "Dernière intervention sur ce groupe froid ?" : "Dernière intervention sur cette machine ?", "Quelles pannes reviennent chez ce client ?"]
+    : ["Quelles pannes reviennent le plus cette semaine ?"];
+  const open = (id: string) => {
+    setSelectedId(id);
+    brain.reset();
+  };
+  const asking = brain.status !== "idle";
 
   return (
     <FrostShell active="bureau">
-      <Page>
-        <PageHeader
-          title="Office console"
-          subtitle={day ? niceDay(day, { long: true }) : "Loading…"}
-          status={rt.state === "live" ? `Live${last ? ` · ${last}` : ""}` : rt.state === "connecting" ? "Connecting…" : "Live connection lost · decisions are disabled"}
-          actions={<RoleSwitcher roles={DEMO_ROLES} value={role} onChange={pickRole} />}
-        />
+      <div className="grid h-full min-h-[640px] grid-cols-1 gap-x-4 gap-y-3 py-6 pr-6 pl-6 xl:grid-cols-[minmax(340px,400px)_minmax(0,1fr)] xl:grid-rows-[62px_minmax(0,1fr)] xl:pl-0">
+        <AskField value={brain.value} onChange={brain.setValue} onSubmit={(q) => void brain.ask(q)} loading={brain.status === "loading"} placeholder={cur ? `Ask the Brain about ${clientLabel(cur)}` : "Ask the Brain"} />
+        <div className="flex min-w-0 items-center gap-4">
+          <h1 className="sr-only">Office console</h1>
+          <span className="truncate text-[15px] text-(--k-muted)" role="status">
+            {[day ? niceDay(day, { long: true }) : "Loading…", rt.state === "live" ? `Live${last ? ` · ${last}` : ""}` : rt.state === "connecting" ? "Connecting…" : "Live connection lost · decisions are disabled"].join(" · ")}
+          </span>
+          <span className="flex-1" />
+          <RoleSwitcher roles={DEMO_ROLES} value={role} onChange={pickRole} />
+        </div>
 
-        <GlassPanel>
-          <AskBrain
-            role={role}
-            site={role === "bureau_lyon" ? "lyon" : role === "bureau_paris" ? "paris" : undefined}
-            interventionId={cur?.id}
-            equipementId={cur?.equipement_id}
-            clientId={cur?.client_id}
-            contextLabel={cur ? clientLabel(cur) : null}
-            suggestions={cur?.equipement_id ? [/froid|groupe|chambre|vitrine|armoire/i.test(cur.equipements?.type ?? "") ? "Dernière intervention sur ce groupe froid ?" : "Dernière intervention sur cette machine ?", "Quelles pannes reviennent chez ce client ?"] : ["Quelles pannes reviennent le plus cette semaine ?"]}
-          />
-        </GlassPanel>
+        <Queue loading={loading} loadError={loadError} incoming={incoming} planned={planned} selectedId={asking ? null : selectedId} onSelect={open} liveIds={liveIds} predictionFor={predictionFor} />
 
-        {loadError && <Notice tone="danger">Could not load the queue: {loadError}</Notice>}
-
-        {loading ? null : [count("a_valider"), count("nouveau"), count("probleme")].every((c) => c === "0") ? (
-          <Notice>Nothing waiting.</Notice>
+        {asking ? (
+          <Panel as="section" aria-label="Answer" className="flex min-h-0 flex-col gap-7 overflow-y-auto p-9!">
+            <div className="flex items-center gap-3">
+              <span className="truncate text-[17px] text-(--k-muted)">{brain.asked}</span>
+              <button type="button" aria-label={cur ? `Back to ${clientLabel(cur)}` : "Close the answer"} title={cur ? `Back to ${clientLabel(cur)}` : "Close the answer"} onClick={brain.reset} className="ml-auto flex size-[44px] shrink-0 items-center justify-center rounded-full border border-(--k-border) outline-none hover:bg-(--k-surface) focus-visible:ring-2 focus-visible:ring-(--k-text)/40">
+                <IconClose size={20} />
+              </button>
+            </div>
+            <AskAnswer status={brain.status} answer={brain.answer} sources={brain.sources} error={brain.error} coverage={coverage} />
+          </Panel>
+        ) : cur ? (
+          <DetailPanel key={cur.id} item={cur} role={role} prediction={predictionFor(cur)} realtimeLost={rt.state === "lost"} detail={detail} error={detailError} suggestions={suggestions} onAsk={(q) => void brain.ask(q)} />
         ) : (
-          <PageGrid columns="3">
-            <KpiTile label="To validate" value={count("a_valider")} />
-            <KpiTile label="To schedule" value={count("nouveau")} />
-            <KpiTile label="Issues" value={count("probleme")} />
-          </PageGrid>
+          <Panel as="section" aria-label="Request" className="p-9!">
+            <Notice>{loading ? "Loading…" : "Select a request in the list."}</Notice>
+          </Panel>
         )}
+      </div>
 
-        <PageGrid columns="console">
-          <Queue loading={loading} incoming={incoming} planned={planned} selectedId={selectedId} onSelect={setSelectedId} liveIds={liveIds} predictionFor={predictionFor} />
-          {cur ? (
-            <DetailPanel key={cur.id} item={cur} role={role} prediction={predictionFor(cur)} realtimeLost={rt.state === "lost"} detail={detail} error={detailError} />
-          ) : (
-            <Stack>
-              <SectionHeader icon={<IconJob size={17} />} title="Request" />
-              <GlassPanel><Notice>{loading ? "Loading…" : "Select a request in the queue."}</Notice></GlassPanel>
-            </Stack>
-          )}
-          <Side cur={cur} detail={detail} />
-        </PageGrid>
-
+      <div className="flex flex-col gap-7 pr-6 pb-14 pl-6 xl:pl-0">
         <ApprovalQueues role={role} />
-
         {day && <Planning day={day} planned={planned} techs={techs} role={role} realtimeLost={rt.state === "lost"} />}
-
         <Notice>Fault names are inferred from customer reports (the case data has no official labels). The diagnostic model learned from Île-de-France; Lyon has no fault codes yet.</Notice>
-      </Page>
+      </div>
     </FrostShell>
   );
 }
 
 // ───────── queue ─────────
 
-function Rows({ items, p, timeOf, withCause }: { items: QueueItem[]; p: { selectedId: string | null; onSelect: (id: string) => void; liveIds: Set<string>; predictionFor: (i: QueueItem) => Prediction | null }; timeOf: (i: QueueItem) => string | undefined; withCause?: boolean }) {
+type RowCtx = { selectedId: string | null; onSelect: (id: string) => void; liveIds: Set<string>; predictionFor: (i: QueueItem) => Prediction | null };
+
+/** Bold title of a card: the fault in words when known (confirmed, else possible), otherwise the machine in English. */
+function cardTitle(i: QueueItem, pred: Prediction | null): string {
+  if (i.code_panne) return faultName(i.code_panne);
+  const ok = okPred(pred);
+  if (ok) return `Possible cause · ${faultName(ok.label)}`;
+  return machineName(i.equipements?.type) ?? i.materiel_libre ?? (i.type ? i.type : "Request");
+}
+
+function routeOf(i: QueueItem): OpsMapRoute | undefined {
+  if (i.clients?.lat == null || i.clients?.lng == null || i.employes?.lat == null || i.employes?.lng == null) return undefined;
+  const from = { lat: i.employes.lat, lng: i.employes.lng };
+  const to = { lat: i.clients.lat, lng: i.clients.lng };
+  return {
+    site: siteOf(i.site),
+    path: [[from.lng, from.lat], [to.lng, to.lat]],
+    eta: i.trajet_min ? { value: String(i.trajet_min), unit: "min", label: "planned travel" } : { value: crowKm(from, to).toFixed(1), unit: "km", label: "straight line from base" },
+  };
+}
+
+function Card({ i, p, time }: { i: QueueItem; p: RowCtx; time?: string }) {
+  const pred = p.predictionFor(i);
+  const ok = okPred(pred);
+  const steps = timelineFor(i, null);
+  const reached = steps.filter((s) => s.state === "done").length;
+  // Technician on the way: only when the record says so, with its real figures.
+  const r = i.statut === "en_cours" ? routeOf(i) : undefined;
+  const from = r ? { lat: i.employes!.lat!, lng: i.employes!.lng! } : null;
   return (
-    <RowList>
-      {items.map((i) => {
-        const ok = withCause ? okPred(p.predictionFor(i)) : null;
-        return (
-          <InterventionRow
-            key={i.id}
-            client={clientLabel(i)}
-            site={siteOf(i.site)}
-            equipment={equipmentLabel(i)}
-            predictedFault={ok ? `Possible cause · ${faultName(ok.label)}` : ""}
-            confidence={ok?.confidence ?? null}
-            status={uiStatus(i)}
-            statusLabel={statusLabel(i)}
-            live={p.liveIds.has(i.id)}
-            time={timeOf(i)}
-            technician={techName(i) ?? undefined}
-            selected={i.id === p.selectedId}
-            onSelect={() => p.onSelect(i.id)}
+    <InterventionRow
+      client={clientLabel(i)}
+      site={siteOf(i.site)}
+      equipment={[i.equipements?.marque, i.equipements?.modele].filter(Boolean).join(" ") || undefined}
+      predictedFault={cardTitle(i, pred)}
+      confidence={!i.code_panne && ok ? ok.confidence : null}
+      status={uiStatus(i)}
+      statusLabel={statusLabel(i)}
+      live={p.liveIds.has(i.id)}
+      time={time}
+      technician={techName(i) ?? undefined}
+      selected={i.id === p.selectedId}
+      onSelect={() => p.onSelect(i.id)}
+      progress={reached / steps.length}
+      footer={
+        r && from && techName(i) ? (
+          <RouteCard
+            title={techName(i)!}
+            subtitle="On site or on the way"
+            distance={{ value: crowKm(from, { lat: i.clients!.lat!, lng: i.clients!.lng! }).toFixed(1), unit: "km" }}
+            eta={i.trajet_min ? { value: String(i.trajet_min), unit: "min" } : null}
+            onRoute={() => p.onSelect(i.id)}
+            routeLabel="Open"
           />
-        );
-      })}
-    </RowList>
+        ) : undefined
+      }
+    />
   );
 }
 
-function Queue(p: {
-  loading: boolean;
-  incoming: QueueItem[];
-  planned: QueueItem[];
-  selectedId: string | null;
-  onSelect: (id: string) => void;
-  liveIds: Set<string>;
-  predictionFor: (i: QueueItem) => Prediction | null;
-}) {
+function Queue(p: RowCtx & { loading: boolean; loadError: string | null; incoming: QueueItem[]; planned: QueueItem[] }) {
   const [allToday, setAllToday] = useState(false);
+  const today = allToday ? p.planned : p.planned.slice(0, TODAY_VISIBLE);
   return (
-    <Stack>
-      <SectionHeader icon={<IconConsole size={17} />} title="Requests" hint={p.loading ? undefined : String(p.incoming.length)} />
+    <RowList aria-label="Requests">
+      {p.loadError && <Notice tone="danger">Could not load the queue: {p.loadError}</Notice>}
       {p.loading ? (
         <Notice>Loading…</Notice>
-      ) : p.incoming.length === 0 ? (
-        <Notice>No request waiting. New requests from Kelvin appear here live.</Notice>
-      ) : (
-        <Rows items={p.incoming} p={p} withCause timeOf={(i) => hhmm(i.date_demande ?? i.created_at)} />
-      )}
-      <SectionHeader icon={<IconTeam size={17} />} title="Today" hint={p.loading ? undefined : String(p.planned.length)} className="mt-3" />
-      {p.loading ? null : p.planned.length === 0 ? (
-        <Notice>Nothing planned today.</Notice>
       ) : (
         <>
-          <Rows items={allToday ? p.planned : p.planned.slice(0, TODAY_VISIBLE)} p={p} timeOf={(i) => i.creneau?.slice(0, 5)} />
+          {p.incoming.length === 0 ? (
+            <Notice className="px-2">No request waiting. New requests from Kelvin appear here live.</Notice>
+          ) : (
+            p.incoming.map((i) => <Card key={i.id} i={i} p={p} time={hhmm(i.date_demande ?? i.created_at)} />)
+          )}
+          {p.planned.length > 0 && <h2 className="mt-3 px-2 text-[15px] font-medium text-(--k-muted)">{`Today · ${p.planned.length}`}</h2>}
+          {today.map((i) => <Card key={i.id} i={i} p={p} time={i.creneau?.slice(0, 5)} />)}
           {p.planned.length > TODAY_VISIBLE && (
             <Button variant="ghost" className="self-start" onPress={() => setAllToday((v) => !v)}>
               {allToday ? "Show less" : `Show all ${p.planned.length}`}
@@ -253,7 +283,7 @@ function Queue(p: {
           )}
         </>
       )}
-    </Stack>
+    </RowList>
   );
 }
 
@@ -298,7 +328,7 @@ function dispatchNote(note: string): string {
     .trim();
 }
 
-function DetailPanel({ item: i, role, prediction, realtimeLost, detail, error }: { item: QueueItem; role: DemoRole; prediction: Prediction | null; realtimeLost: boolean; detail: Detail | null; error: string | null }) {
+function DetailPanel({ item: i, role, prediction, realtimeLost, detail, error, suggestions, onAsk }: { item: QueueItem; role: DemoRole; prediction: Prediction | null; realtimeLost: boolean; detail: Detail | null; error: string | null; suggestions: string[]; onAsk: (q: string) => void }) {
   const openedAt = useRef(Date.now());
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -364,77 +394,108 @@ function DetailPanel({ item: i, role, prediction, realtimeLost, detail, error }:
       : null;
   const off = busy || realtimeLost;
 
+  const route = i.technicien_id ? routeOf(i) : undefined;
+  const machine = machineName(i.equipements?.type) ?? i.materiel_libre;
+  const brand = [i.equipements?.marque, i.equipements?.modele].filter(Boolean).join(" ");
+
   return (
-    <Stack>
-      <SectionHeader icon={<IconJob size={17} />} title="Request" aside={<><SiteBadge site={siteOf(i.site)} /><StatusPill status={uiStatus(i)} label={statusLabel(i)} /></>} />
-      <GlassPanel>
-        <div className="font-display text-[24px] leading-[1.15] font-medium tracking-[-0.01em]">{clientLabel(i)}</div>
-        <p className="mt-1.5 text-[16px] text-(--k-muted)">{[equipmentLabel(i), [i.clients?.adresse, i.clients?.ville].filter(Boolean).join(", ")].filter(Boolean).join(", ")}</p>
-        <DiagnosisStages
-          className="mt-6"
-          report={i.symptome}
-          possibleCause={ok ? { label: faultName(ok.label), confidence: ok.confidence, note: ok.source === "stored" ? "Suggested when Kelvin took the request" : "Suggested by the diagnostic model just now" } : null}
-          confirmed={confirmed}
-        />
-        {i.symptome && !ok && prediction && "error" in prediction && <Notice className="mt-3">Diagnostic model unavailable.</Notice>}
-        {i.notes_dispatch && <p className="mt-3 text-[15px] text-(--k-muted)" title={i.notes_dispatch}>{dispatchNote(i.notes_dispatch)}</p>}
+    <Panel as="section" aria-label="Request" className="flex min-h-0 flex-col p-9!">
+      <div className="flex min-h-0 flex-1 flex-wrap gap-9 overflow-y-auto">
+        <div className="flex min-w-[280px] flex-1 flex-col">
+          <div className="flex items-center gap-3">
+            <StatusPill status={uiStatus(i)} label={statusLabel(i)} />
+            <SiteBadge site={siteOf(i.site)} />
+          </div>
+          <h2 className="mt-6 font-display text-[32px] leading-[1.1] font-semibold tracking-[-0.02em]">{clientLabel(i)}</h2>
+          <p className="mt-2 text-[17px] text-(--k-muted)">
+            <span title={brand || undefined}>{machine}</span>
+            {machine && (i.clients?.adresse || i.clients?.ville) ? ", " : ""}
+            {[i.clients?.adresse, i.clients?.ville].filter(Boolean).join(", ")}
+          </p>
+          <DiagnosisStages
+            className="mt-8"
+            report={i.symptome}
+            possibleCause={ok ? { label: faultName(ok.label), confidence: ok.confidence, note: ok.source === "stored" ? "Suggested when Kelvin took the request" : "Suggested by the diagnostic model just now" } : null}
+            confirmed={confirmed}
+          />
+          {i.symptome && !ok && prediction && "error" in prediction && <Notice className="mt-3">Diagnostic model unavailable.</Notice>}
+          {i.notes_dispatch && <p className="mt-4 text-[15px] text-(--k-muted)" title={i.notes_dispatch}>{dispatchNote(i.notes_dispatch)}</p>}
+          <RecordExtras detail={detail} />
+          <div className="mt-8 flex flex-wrap gap-2.5">
+            {suggestions.map((q) => (
+              <button key={q} type="button" onClick={() => onAsk(q)} className="h-[38px] max-w-full truncate rounded-full border border-(--k-border) bg-(--k-glass) px-4 text-[14px] font-medium text-(--k-text) outline-none hover:bg-(--k-surface) focus-visible:ring-2 focus-visible:ring-(--k-text)/40">
+                {q}
+              </button>
+            ))}
+          </div>
+        </div>
+        {route && (
+          <InterventionTimeline
+            className="w-full max-w-[520px] shrink-0 self-start xl:w-[46%]"
+            steps={timelineFor(i, detail)}
+            eta={route.eta ? { value: route.eta.value, unit: route.eta.unit } : undefined}
+            aside={<OpsMap variant="bare" focus="route" points={[]} route={route} mapboxToken={MAPBOX} />}
+          />
+        )}
+      </div>
 
-        <div className="mt-7 flex flex-col gap-3">
-          {closed ? (
-            <Notice>{i.statut === "annulee" ? "Cancelled." : "Done."}</Notice>
-          ) : decided ? (
-            <Notice>Validated by {i.validee_par ?? "the office"}{hhmm(i.validee_at) ? ` at ${hhmm(i.validee_at)}` : ""}.</Notice>
-          ) : !writable ? (
-            <Notice>Read only. Switch to the {siteName} office to decide.</Notice>
-          ) : proposal ? (
-            <>
-              <p className="text-[16px]">
-                <span className="text-(--k-muted)">Kelvin proposes · </span>
-                {proposal.technicien_nom} · {when(proposal.date, proposal.creneau)}
-              </p>
-              <ValidationBar shortcuts model={null} isDisabled={off} onValidate={() => void accept()} onReject={() => void decide("rejete")} />
+      <div className="mt-7 flex flex-col gap-3 rounded-[24px] bg-(--k-surface) p-5">
+        {closed ? (
+          <Notice>{i.statut === "annulee" ? "Cancelled." : "Done."}</Notice>
+        ) : decided ? (
+          <Notice>Validated by {i.validee_par ?? "the office"}{hhmm(i.validee_at) ? ` at ${hhmm(i.validee_at)}` : ""}.</Notice>
+        ) : !writable ? (
+          <Notice>Read only. Switch to the {siteName} office to decide.</Notice>
+        ) : proposal ? (
+          <>
+            <p className="text-[16px]">
+              <span className="text-(--k-muted)">Kelvin proposes · </span>
+              {proposal.technicien_nom} · {when(proposal.date, proposal.creneau)}
+            </p>
+            <ValidationBar shortcuts model={null} isDisabled={off} onValidate={() => void accept()} onReject={() => void decide("rejete")} />
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[15px] text-(--k-muted)">Other time</span>
+              {CRENEAUX.filter((c) => c !== proposal.creneau).map((c) => (
+                <Button key={c} size="sm" variant="secondary" isDisabled={off} onPress={() => void accept({ ...proposal, creneau: c })}>{c}</Button>
+              ))}
+            </div>
+            {proposal.alternatives?.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[15px] text-(--k-muted)">Other time</span>
-                {CRENEAUX.filter((c) => c !== proposal.creneau).map((c) => (
-                  <Button key={c} size="sm" variant="secondary" isDisabled={off} onPress={() => void accept({ ...proposal, creneau: c })}>{c}</Button>
-                ))}
-              </div>
-              {proposal.alternatives?.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[15px] text-(--k-muted)">Other technician</span>
-                  {proposal.alternatives.map((a) => (
-                    <Button key={`${a.technicien_id}-${a.date}-${a.creneau}`} size="sm" variant="secondary" isDisabled={off} onPress={() => void accept(a)}>
-                      {`${a.technicien_nom} · ${when(a.date, a.creneau)}`}
-                    </Button>
-                  ))}
-                </div>
-              )}
-            </>
-          ) : i.statut === "a_planifier" ? (
-            <ValidationBar shortcuts model={null} isDisabled={off} onValidate={() => void decide("valide")} onReject={() => void decide("rejete")} />
-          ) : null}
-
-          {writable && !closed && !i.technicien_id && !(proposal && !decided) && (
-            slots === null ? (
-              <Button variant="secondary" isDisabled={off} onPress={() => void suggest()}>Suggest a technician</Button>
-            ) : slots.length === 0 ? (
-              <Notice>No free technician in the next 3 days.</Notice>
-            ) : (
-              <div className="flex flex-col gap-2">
-                {slots.map((s) => (
-                  <Button key={`${s.technicien_id}-${s.date}-${s.creneau}`} variant="secondary" isDisabled={off} onPress={() => void assign(s)}>
-                    {`Assign ${s.technicien_nom} · ${when(s.date, s.creneau)} · ${s.distance_km} km`}
+                <span className="text-[15px] text-(--k-muted)">Other technician</span>
+                {proposal.alternatives.map((a) => (
+                  <Button key={`${a.technicien_id}-${a.date}-${a.creneau}`} size="sm" variant="secondary" isDisabled={off} onPress={() => void accept(a)}>
+                    {`${a.technicien_nom} · ${when(a.date, a.creneau)}`}
                   </Button>
                 ))}
               </div>
-            )
-          )}
-          {feedback && <Notice className="text-center">{feedback}</Notice>}
-          {actionError && <Notice tone="danger">Not saved: {actionError}</Notice>}
-          {error && <Notice tone="danger">Could not load the history: {error}</Notice>}
-        </div>
-      </GlassPanel>
-    </Stack>
+            )}
+          </>
+        ) : i.statut === "a_planifier" ? (
+          <ValidationBar shortcuts model={null} isDisabled={off} onValidate={() => void decide("valide")} onReject={() => void decide("rejete")} />
+        ) : (
+          <Notice>{i.technicien_id ? `Scheduled · ${[techName(i), when(i.date_prevue, i.creneau)].filter(Boolean).join(" · ")}` : "No decision needed."}</Notice>
+        )}
+
+        {writable && !closed && !i.technicien_id && !(proposal && !decided) && (
+          slots === null ? (
+            <Button variant="secondary" isDisabled={off} onPress={() => void suggest()}>Suggest a technician</Button>
+          ) : slots.length === 0 ? (
+            <Notice>No free technician in the next 3 days.</Notice>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {slots.map((s) => (
+                <Button key={`${s.technicien_id}-${s.date}-${s.creneau}`} variant="secondary" isDisabled={off} onPress={() => void assign(s)}>
+                  {`Assign ${s.technicien_nom} · ${when(s.date, s.creneau)} · ${s.distance_km} km`}
+                </Button>
+              ))}
+            </div>
+          )
+        )}
+        {feedback && <Notice className="text-center">{feedback}</Notice>}
+        {actionError && <Notice tone="danger">Not saved: {actionError}</Notice>}
+        {error && <Notice tone="danger">Could not load the history: {error}</Notice>}
+      </div>
+    </Panel>
   );
 }
 
@@ -458,18 +519,7 @@ function mediaChips(ctx: Record<string, unknown>): Chip[] {
 
 // ───────── map + conversation ─────────
 
-function Side({ cur, detail }: { cur: QueueItem | null; detail: Detail | null }) {
-  const route: OpsMapRoute | undefined = useMemo(() => {
-    if (!cur || cur.clients?.lat == null || cur.clients?.lng == null || cur.employes?.lat == null || cur.employes?.lng == null) return undefined;
-    const from = { lat: cur.employes.lat, lng: cur.employes.lng };
-    const to = { lat: cur.clients.lat, lng: cur.clients.lng };
-    return {
-      site: siteOf(cur.site),
-      path: [[from.lng, from.lat], [to.lng, to.lat]],
-      eta: cur.trajet_min ? { value: String(cur.trajet_min), unit: "min", label: "planned travel" } : { value: crowKm(from, to).toFixed(1), unit: "km", label: "straight line from base" },
-    };
-  }, [cur]);
-
+function RecordExtras({ detail }: { detail: Detail | null }) {
   const transcript: TranscriptItem[] = useMemo(() => {
     if (!detail) return [];
     const out: TranscriptItem[] = [];
@@ -482,45 +532,34 @@ function Side({ cur, detail }: { cur: QueueItem | null; detail: Detail | null })
     for (const a of detail.actions) out.push({ kind: "action", label: ACTION_LABELS[a.action] ?? "Agent action", at: hhmm(a.created_at) });
     return out;
   }, [detail]);
-
-  if (!cur) return <div />;
   const medias = detail?.medias ?? [];
   const summary = "cursor-pointer list-none text-[16px] font-medium text-(--k-text) underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden";
-
+  if (medias.length === 0 && transcript.length === 0) return null;
   return (
-    <Stack>
-      <SectionHeader icon={<IconTeam size={17} />} title="On the way" />
-      <InterventionTimeline
-        steps={timelineFor(cur, detail)}
-        eta={route?.eta ? { value: route.eta.value, unit: route.eta.unit } : undefined}
-        aside={route ? <OpsMap variant="bare" focus="route" points={[]} route={route} mapboxToken={MAPBOX} /> : undefined}
-      />
-      {medias.length > 0 && (
-        <Stack>
-          <SectionHeader icon={<IconChat size={17} />} title="Field video" />
-          {medias.map((m) => {
-            const ctx = (m.contexte && typeof m.contexte === "object" && !Array.isArray(m.contexte) ? m.contexte : {}) as Record<string, unknown>;
-            const url = process.env.NEXT_PUBLIC_SUPABASE_URL ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${m.storage_bucket}/${m.storage_path}` : undefined;
-            return (
-              <MediaCard
-                key={m.id}
-                title={m.type === "video" ? "Technician video" : "Field photo"}
-                subtitle={hhmm(m.created_at)}
-                videoSrc={m.type === "video" ? url : undefined}
-                poster={m.type === "photo" ? url : undefined}
-                chips={mediaChips(ctx)}
-              />
-            );
-          })}
-        </Stack>
+    <div className="mt-8 flex flex-col gap-4">
+      {medias.map((m) => {
+        const ctx = (m.contexte && typeof m.contexte === "object" && !Array.isArray(m.contexte) ? m.contexte : {}) as Record<string, unknown>;
+        const url = process.env.NEXT_PUBLIC_SUPABASE_URL ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${m.storage_bucket}/${m.storage_path}` : undefined;
+        return (
+          <MediaCard
+            key={m.id}
+            title={m.type === "video" ? "Technician video" : "Field photo"}
+            subtitle={hhmm(m.created_at)}
+            videoSrc={m.type === "video" ? url : undefined}
+            poster={m.type === "photo" ? url : undefined}
+            chips={mediaChips(ctx)}
+          />
+        );
+      })}
+      {transcript.length > 0 && (
+        <details>
+          <summary className={summary}>{`Conversation · ${transcript.length}`}</summary>
+          <div className="mt-4">
+            <TranscriptView items={transcript} />
+          </div>
+        </details>
       )}
-      {transcript.length > 0 && <details>
-        <summary className={summary}>{`Conversation · ${transcript.length}`}</summary>
-        <div className="mt-4">
-          <TranscriptView items={transcript} />
-        </div>
-      </details>}
-    </Stack>
+    </div>
   );
 }
 

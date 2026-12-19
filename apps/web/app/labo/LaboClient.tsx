@@ -23,7 +23,7 @@ import {
 import type { Dataset, TrainingEvent } from "@kaoly/ml";
 import { fetchLaboDataset, fetchRuns, saveModelRun, type SavedRun } from "@kaoly/ml/client";
 import { db } from "../bureau/_lib/supabase";
-import { AskBrain } from "../bureau/_components/AskBrain";
+import { AskBrain, useBrainCoverage } from "../bureau/_components/AskBrain";
 import { readStoredRole } from "../bureau/_lib/roles";
 import { FrostShell } from "../bureau/_components/FrostShell";
 
@@ -76,23 +76,10 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
   const [runsError, setRunsError] = useState<string | null>(null);
   const [servingId, setServingId] = useState<string | null | undefined>(undefined);
   const [brainRole, setBrainRole] = useState<string>("ceo");
-  const [coverage, setCoverage] = useState<string | null>(null);
+  const coverage = useBrainCoverage();
   useEffect(() => {
     const r = readStoredRole();
     if (r) setBrainRole(r);
-    // Index coverage (view by backend). Columns read tolerantly; nothing shown if the view is absent.
-    void (async () => {
-      const { data, error } = await (db() as unknown as { from: (t: string) => { select: (c: string) => PromiseLike<{ data: Record<string, unknown>[] | null; error: unknown }> } }).from("v_brain_coverage").select("*");
-      if (error || !data || data.length === 0) return;
-      const num = (row: Record<string, unknown>, keys: string[]) => { for (const k of keys) if (typeof row[k] === "number") return row[k] as number; return null; };
-      let indexed = 0, total = 0, ok = false;
-      for (const row of data) {
-        const a = num(row, ["indexed", "nb_indexes", "textes_indexes", "indexes", "n_indexed", "chunks_indexes"]);
-        const b = num(row, ["total", "nb_textes", "textes_total", "n_total", "sources_total"]);
-        if (a != null && b != null) { indexed += a; total += b; ok = true; }
-      }
-      if (ok) setCoverage(`${indexed.toLocaleString("en-GB")} of ${total.toLocaleString("en-GB")} texts indexed`);
-    })();
   }, []);
   const [event, setEvent] = useState<TrainingEvent | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
@@ -245,10 +232,10 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
       <Page>
         <PageHeader title="Brain" subtitle="Everything Paris and Lyon have written down, searchable" />
 
-        <GlassPanel>
+        <Stack gap="sm">
           <AskBrain role={brainRole} suggestions={["Pourquoi la marge de Lyon est plus basse ?", "Quelles pannes reviennent le plus à Lyon ?", "Dernière intervention sur un groupe froid à Lyon ?"]} />
-          {coverage && <Notice className="mt-4">{coverage}</Notice>}
-        </GlassPanel>
+          {coverage && <p className="px-2 text-[14px] text-(--k-faint) tabular-nums">{`${coverage.indexed.toLocaleString("en-GB")} of ${coverage.total.toLocaleString("en-GB")} texts indexed`}</p>}
+        </Stack>
 
         <PageGrid columns="2">
           <Stack>
