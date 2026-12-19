@@ -23,7 +23,13 @@ export type DatasetItem = {
 export type Dataset = {
   items: DatasetItem[];
   /** Compteurs réels des exemples collectés (dataset_items), renvoyés par /api/predict/dataset. */
-  collected?: { total: number; today: number; since: string | null };
+  collected?: {
+    total: number;          // vraies lignes collectées (hors tests), avec ou sans symptôme
+    today: number;          // dont aujourd'hui (jour de Paris)
+    withSymptom: number;    // utilisables pour symptôme → panne (ajoutées au train)
+    contextOnly: number;    // aucun symptôme dans le cas : contexte + vraie panne, comptées mais pas entraînées
+    since: string | null;
+  };
   labels: string[];           // classes, ordre stable
   /** true = jeu construit/complété à partir du cas, affiché comme tel dans l'UI. */
   demo: boolean;
@@ -80,6 +86,8 @@ export type TrainOptions = {
   epochs: number;
   onEvent?: (e: TrainingEvent) => void | Promise<void>;
   seed?: number;
+  /** Backend TF.js. Défaut "cpu" : rapide pour ce petit réseau, déterministe, et WebGL bloquait avant la 1re époque. */
+  backend?: "cpu" | "webgl" | "current";
   batchSize?: number;
   learningRate?: number;
 };
