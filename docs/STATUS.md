@@ -2,18 +2,20 @@
 
 ## Vue d'ensemble (orchestrateur)
 
-- Heure : 14h28
+- Heure : 14h40
 - Phase : P1 → P2 — contrainte annoncée par Amil à 13h53 : « on a une heure »
-- Portes : P0 ☑ (14h06) · BACKEND ☑ (14h20, smoke-rpc relancé par l'orchestrateur) · DESIGN ☐ (concepts de composants rendus à 14h26, idées UI/UX par écran en cours) · validation Amil ☐ · PARCOURS ☐ · Gel ☐
+- Portes : P0 ☑ (14h06) · BACKEND ☑ (14h20) · DESIGN ◐ (concepts de composants + idées UI/UX par écran rendus ; Amil travaille en direct avec `ui-designer` : thème clair, nom, logo, typo à venir) · validation Amil ☐ · PARCOURS ☐ · Gel ☐
 - En ligne : https://kaoly-hack.vercel.app (public) · repo https://github.com/amilkourd/kaoly-hack · Supabase `kaoly-hack` (ref `pqyybhhtsnodylnabfqv`, Paris)
-- Fusionné et en production : `agent/ml-data` (×2) et `agent/backend` — `/api/predict` vu répondre en production ; 29 tests verts
-- Agents en cours : `ui-designer` (étape B), `backend` (vues cockpit + CLAIMS), `ml-data` (model_runs + Storage), `voice-agent` (lancé 14h21)
+- Fusionné et en production : `agent/ml-data` (×3) et `agent/backend` — vus en production : `/api/predict` (sert le dernier run enregistré), `/api/predict/runs` (2 runs réels : 80,1 % puis 83,4 %), `/api/predict/dataset` ; 30 tests verts
+- Correction : le réseau de diagnostic est 157→32→16→14 (et non 278→…)
+- Agents en cours : `ui-designer` (avec Amil), `backend` (vues cockpit + CLAIMS), `voice-agent` (identifiants LiveKit reçus à 14h36), `ml-laya` (Laya multilingue entraîné sur Modal, jeton validé à 14h37)
+- Interruption : un Stop sur le thread principal vers 14h30 a arrêté les 4 agents ; tous relancés à 14h32
+- Identifiants en place (`.env.local` + Vercel) : Supabase, Mapbox, Vonage, LiveKit (projet dédié `kaoly`, pas `warren`). Modal : profil `snakoffice`
+- Vonage : numéro US +1 201 875 1724 libre → celui de l'agent. Numéro GB déjà lié à une autre application → on n'y touche pas
 - Déploiement : Vercel n'est pas branché sur GitHub → production déployée par l'orchestrateur en CLI, previews par les agents en CLI
-- Vonage : clés reçues (dans `.env.local` et Vercel). Numéro US +1 201 875 1724 libre (voix) → celui de l'agent. Numéro GB déjà lié à une autre application Vonage → on n'y touche pas
-- Blocages : projet LiveKit dédié — la CLI ne sait pas en créer, il faut qu'Amil se connecte à cloud.livekit.io (onglet navigateur du thread principal)
-- Manque côté Amil : connexion LiveKit · nom du produit · thème du cofounder
-- Décisions qui attendent Amil : retours sur les concepts de composants ; lancer `web-builder` sans attendre la validation des maquettes ?
-- Prochaine action : relayer l'étape B du designer ; créer le projet LiveKit dès la connexion et envoyer les clés à `voice-agent`
+- Blocages : aucun
+- Manque côté Amil : validation du design (signal pour lancer `web-builder` et `mobile-builder`) · nom du produit
+- Prochaine action : fusionner `voice-agent` dès que /call marche ; lancer les builders à la validation du design
 
 ## Réel / Pas encore
 
