@@ -57,7 +57,7 @@ export function LiveCall() {
   const path = usePathname() ?? "";
   const hidden = path.startsWith("/call") || path.startsWith("/design");
   const [call, setCall] = useState<Appel | null>(null);
-  const [client, setClient] = useState<string | null>(null);
+  const [clientRow, setClientRow] = useState<{ id: string; name: string } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const lastSeen = useRef(0);
   const linger = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -122,13 +122,13 @@ export function LiveCall() {
   // Nom du client, dès que l'agent l'a retrouvé dans la base.
   const clientId = call?.client_id ?? null;
   useEffect(() => {
-    setClient(null);
     if (!clientId) return;
     let alive = true;
     void (async () => {
       const { data } = await db().from("clients").select("enseigne, raison_sociale").eq("id", clientId).maybeSingle();
       const c = data as { enseigne?: string | null; raison_sociale?: string | null } | null;
-      if (alive && c) setClient(c.enseigne || c.raison_sociale || null);
+      const name = c?.enseigne || c?.raison_sociale;
+      if (alive && name) setClientRow({ id: clientId, name });
     })();
     return () => {
       alive = false;
@@ -137,6 +137,8 @@ export function LiveCall() {
 
   if (hidden || !call) return null;
 
+  // Le nom n'est affiché que s'il appartient bien à l'appel en cours.
+  const client = clientRow && clientRow.id === call.client_id ? clientRow.name : null;
   const said = lines(call.transcript).slice(-2);
   const start = Date.parse(call.started_at ?? call.created_at ?? "") || now;
   const end = call.ended_at ? Date.parse(call.ended_at) : now;
