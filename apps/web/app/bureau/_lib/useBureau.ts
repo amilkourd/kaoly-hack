@@ -37,8 +37,13 @@ export function useQueue() {
   }, []);
 
   const refreshOne = useCallback(async (id: string) => {
-    const row = await fetchOne(id);
+    const row = await fetchOne(id).catch(() => null);
     if (row) place(row);
+    else {
+      // Deleted, or a test row hidden by the est_test filter.
+      setIncoming((xs) => xs.filter((x) => x.id !== id));
+      setPlanned((xs) => xs.filter((x) => x.id !== id));
+    }
   }, [place]);
 
   useEffect(() => {

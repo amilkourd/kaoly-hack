@@ -15,6 +15,13 @@ const SCREENS: { href: string; label: string; detail: string; roles: DemoRole[];
     roles: ["bureau_paris", "bureau_lyon", "ceo"],
     withRole: true,
   },
+  {
+    href: "/call",
+    label: "Call Kelvin",
+    detail: "Talk to Frost's AI assistant from your browser. The request lands in the office console.",
+    roles: ["bureau_paris", "bureau_lyon", "ceo"],
+    withRole: false,
+  },
 ];
 
 export function EntryChooser() {

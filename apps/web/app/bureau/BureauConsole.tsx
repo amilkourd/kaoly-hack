@@ -45,7 +45,8 @@ const MAPBOX = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 type Site = "paris" | "lyon";
 const siteOf = (s: string): Site => (s === "lyon" ? "lyon" : "paris");
 const uiStatus = (i: QueueItem) => toUiStatus(i.statut, { valideeAt: i.validee_at, creePar: i.cree_par });
-const faultText = (code: string) => (CODES_PANNE[code] ? `${code} · ${CODES_PANNE[code]}` : code);
+/** Codes are real; the case has no official labels: CODES_PANNE is inferred from customer reports, so it stays secondary. */
+const inferredLabel = (code: string) => (CODES_PANNE[code] ? `“${CODES_PANNE[code]}” (label inferred from customer reports)` : null);
 
 const ACTION_LABELS: Record<string, string> = {
   find_client: "Customer found",
@@ -230,7 +231,7 @@ function timelineFor(i: QueueItem, pred: Prediction | null, d: Detail | null): T
   done.push(true);
   if (i.symptome) {
     const ok = pred && "label" in pred ? pred : null;
-    steps.push({ label: "Possible cause", detail: ok ? `${faultText(ok.label)} · ${Math.round(ok.confidence * 100)} %` : undefined });
+    steps.push({ label: "Possible cause", detail: ok ? `${ok.label} · ${Math.round(ok.confidence * 100)} %` : undefined });
     done.push(!!ok);
   }
   steps.push({ label: "Validated by the office", detail: i.validee_par ?? undefined, at: hhmm(i.validee_at) });
@@ -330,8 +331,9 @@ function DetailPanel({ item: i, role, prediction, realtimeLost, detail, error }:
         </div>
         {i.symptome && (
           <div>
-            <dt>{ok ? `Possible cause · ${faultText(ok.label)}` : "Possible cause"}</dt>
+            <dt>{ok ? `Possible cause · ${ok.label}` : "Possible cause"}</dt>
             <dd>
+              {ok && inferredLabel(ok.label) && <>{inferredLabel(ok.label)}. </>}
               {ok
                 ? ok.source === "stored"
                   ? `Suggested by the diagnostic model when the request was created (${i.cree_par}).`
