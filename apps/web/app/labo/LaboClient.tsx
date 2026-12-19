@@ -137,7 +137,11 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
       setPhase({ kind: "loading" });
       const ds = await fetchLaboDataset();
       setDataset(ds);
-      const { trainFull } = await import("@kaoly/ml/train");
+      const [{ trainFull }, tf] = await Promise.all([import("@kaoly/ml/train"), import("@tensorflow/tfjs")]);
+      // CPU backend: this small network trains in well under a second per epoch, and the WebGL backend
+      // stalled before the first epoch in some embedded browsers.
+      await tf.setBackend("cpu");
+      await tf.ready();
       setEvent(null);
       setCurve([]);
       setPhase({ kind: "training" });
