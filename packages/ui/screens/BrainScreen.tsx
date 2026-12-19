@@ -75,30 +75,28 @@ export function BrainScreen({ ask, model, assistant = { name: "Kelvin", role: "A
   const idle = ask.status === "idle";
   return (
     <div className={cx("flex flex-col gap-4 lg:h-full", className)}>
-      <div className="flex w-full max-w-[560px] shrink-0 flex-col gap-3">
-        <AskField value={ask.value} onChange={ask.onChange} onSubmit={ask.onSubmit} loading={ask.status === "loading"} className="h-[46px]! border border-white/80 bg-white/[0.55]! pl-5! shadow-none! [&_input]:text-[14px]!" />
-        {(ask.status === "unknown" || ask.status === "error") && !!ask.suggestions?.length && <AskSuggestions suggestions={ask.suggestions} onPick={(q) => { ask.onChange(q); ask.onSubmit(q); }} />}
-      </div>
       <div className={cx("grid items-stretch gap-4 lg:grid-rows-[minmax(0,1fr)]", children ? "lg:h-full lg:shrink-0" : "lg:min-h-0 lg:flex-1", model && "lg:grid-cols-[minmax(0,1fr)_minmax(280px,30%)]")}>
-        <section aria-label="Answer" className={cx(GLASS_CARD, "flex min-h-0 flex-col overflow-y-auto [scrollbar-width:none] max-lg:min-h-[320px]", idle && "self-start")}>
+        {/* Une seule carte haute : le champ de question en haut, les questions en grandes tuiles (à vide), puis la réponse et ses sources. */}
+        <section aria-label="Ask the Brain" className={cx(GLASS_CARD, "flex min-h-0 flex-col gap-4 overflow-y-auto [scrollbar-width:none] max-lg:min-h-[360px]")}>
+          <AskField value={ask.value} onChange={ask.onChange} onSubmit={ask.onSubmit} loading={ask.status === "loading"} className="h-[46px]! shrink-0 border border-white/80 bg-white/[0.7]! pl-5! shadow-none! [&_input]:text-[14px]!" />
           {idle ? (
             ask.suggestions?.length ? (
-              <div className="flex flex-1 flex-col">
-                <div className="flex items-center gap-3"><span className={DISC}><IconSearch size={18} /></span><h2 className="text-[16px]! leading-none font-medium">Ask the Brain</h2></div>
-                <div className="mt-4 grid flex-1 content-start gap-3 sm:grid-cols-2">
-                  {ask.suggestions.map((q) => (
-                    <button key={q} type="button" onClick={() => { ask.onChange(q); ask.onSubmit(q); }} className="flex min-h-[104px] flex-col justify-between gap-3 rounded-[18px] border border-white/60 bg-white/[0.46] p-3.5 text-left outline-none transition-colors hover:bg-white/80 focus-visible:ring-2 focus-visible:ring-(--k-text)/40">
-                      <span className={DISC}><IconSearch size={18} /></span>
-                      <span className="text-[15px] leading-snug font-medium text-[#111]">{q}</span>
-                    </button>
-                  ))}
-                </div>
+              <div className={cx("grid min-h-0 flex-1 auto-rows-fr gap-3", ask.suggestions.length > 2 && "sm:grid-cols-2")}>
+                {ask.suggestions.map((q) => (
+                  <button key={q} type="button" onClick={() => { ask.onChange(q); ask.onSubmit(q); }} className="flex min-h-[104px] flex-col justify-between gap-3 rounded-[18px] border border-white/60 bg-white/[0.46] p-4 text-left outline-none transition-colors hover:bg-white/70 focus-visible:ring-2 focus-visible:ring-[#111]/40">
+                    <span className={DISC}><IconSearch size={18} /></span>
+                    <span className="text-[clamp(16px,1.55vw,22px)] leading-snug font-light text-balance text-[#111]">{q}</span>
+                  </button>
+                ))}
               </div>
             ) : (
               <EmptyState icon={<IconSearch size={24} />} label="Ask the Brain" />
             )
           ) : (
-            <AskAnswer status={ask.status} title={ask.title} answer={ask.answer} sources={ask.sources} error={ask.error} coverage={ask.coverage} onSourceSelect={ask.onSourceSelect} assistant={assistant} />
+            <>
+              {(ask.status === "unknown" || ask.status === "error") && !!ask.suggestions?.length && <AskSuggestions suggestions={ask.suggestions} onPick={(q) => { ask.onChange(q); ask.onSubmit(q); }} />}
+              <AskAnswer status={ask.status} title={ask.title} answer={ask.answer} sources={ask.sources} error={ask.error} coverage={ask.coverage} onSourceSelect={ask.onSourceSelect} assistant={assistant} />
+            </>
           )}
         </section>
         {model && (
