@@ -2,21 +2,18 @@
 
 ## Vue d'ensemble (orchestrateur)
 
-- Heure : 14h47
-- Phase : P1 → P2 — contrainte annoncée par Amil à 13h53 : « on a une heure »
-- Portes : P0 ☑ (14h06) · BACKEND ☑ (14h20) · DESIGN ◐ (concepts de composants + idées UI/UX par écran rendus ; Amil travaille en direct avec `ui-designer` : thème clair, nom, logo, typo à venir) · validation Amil ☐ · PARCOURS ☐ · Gel ☐
+- Heure : 15h02
+- Phase : P2 (production des écrans) en parallèle d'une refonte du design
+- Portes : P0 ☑ · BACKEND ☑ (14h20) · DESIGN ✗ refusé par Amil (« AI slop ») → refonte par `ui-redesign` (Fable 5.2, effort xhigh), fidèle aux 7 références · validation Amil ☐ · PARCOURS ☐ · Gel ☐
 - En ligne : https://kaoly-hack.vercel.app (public) · repo https://github.com/amilkourd/kaoly-hack · Supabase `kaoly-hack` (ref `pqyybhhtsnodylnabfqv`, Paris)
-- Fusionné et en production : `agent/ml-data` (×3) et `agent/backend` — vus en production : `/api/predict` (sert le dernier run enregistré), `/api/predict/runs` (2 runs réels : 80,1 % puis 83,4 %), `/api/predict/dataset` ; 30 tests verts
-- Correction : le réseau de diagnostic est 157→32→16→14 (et non 278→…)
-- Agents en cours : `ui-designer` (avec Amil), `backend` (vues cockpit + CLAIMS), `voice-agent` (identifiants LiveKit reçus à 14h36), `ml-laya` (Laya multilingue entraîné sur Modal, jeton validé à 14h37)
-- Interruption : un Stop sur le thread principal vers 14h30 a arrêté les 4 agents ; tous relancés à 14h32
-- Identifiants en place (`.env.local` + Vercel) : Supabase, Mapbox, Vonage, LiveKit (projet dédié `kaoly`, pas `warren`). Modal : profil `snakoffice`
-- Vonage : numéro US +1 201 875 1724 libre → celui de l'agent. Numéro GB déjà lié à une autre application → on n'y touche pas
+- Décisions d'Amil : produit **Frost**, assistant **Kelvin** (`design/BRANDING.md`) · thème clair, fond glacier (`design/assets/frost-glacier-sans-logo-4K.png`), Bricolage Grotesque, logo SVG · **interface en anglais** (données du cas laissées en français) · app terrain testée sur le simulateur iPhone · benchmark du modèle Laya entraîné
+- Fusionné et en production (14h58) : `agent/ml-data` (×3), `agent/backend` (×2 : schéma, RPC, vues cockpit, `v_flux_argent`, tables v2, CLAIMS à 12 chiffres), `agent/ui-designer` (packages/ui v0 + maquettes /design, base de travail en cours de refonte) ; 30 tests verts
+- Agents en cours : `ui-redesign` (Fable xhigh), `web-builder` (accueil + /bureau, puis /labo, /ceo), `mobile-builder` (Expo, simulateur iPhone 18 Pro), `voice-agent` (LiveKit projet `kaoly`), `ml-laya` (Laya sur Modal + benchmark), `backend` (write_report / add_media de bout en bout, upload medias, anonymisation)
+- Arrêté : `ui-designer` (remplacé par `ui-redesign`)
 - Déploiement : Vercel n'est pas branché sur GitHub → production déployée par l'orchestrateur en CLI, previews par les agents en CLI
 - Blocages : aucun
-- Marque (14h45, `design/BRANDING.md`) : produit **Frost**, assistant **Kelvin**, fond glacier, Bricolage Grotesque, thème clair → `ui-designer` refait tout, logo SVG et icônes compris
-- Manque côté Amil : validation du design (signal pour lancer `web-builder` et `mobile-builder`)
-- Prochaine action : fusionner `voice-agent` dès que /call marche ; lancer les builders à la validation du design
+- À faire avant soumission : retirer ou étiqueter clairement /design (données factices) · README final avec schéma d'orchestration · `scripts/check_submission.py`
+- Prochaine action : fusionner au fil de l'eau `ui-redesign` → prévenir `web-builder` ; montrer à Amil l'étape 1 du redesign (composants à côté de leurs références)
 
 ## Réel / Pas encore
 
@@ -63,7 +60,14 @@
 - **14h50** : tables v2 importées (`contrats` 1 675, `pieces` 571 avec stock magasins, `pieces_utilisees` 9 128, `appels_aircall` 93 113). Vues cockpit en base, lisibles avec la clé anon (< 600 ms) : `v_kpi_ceo`, `v_marge_site`, `v_marge_technicien`, `v_marge_panne`, `v_marge_client`, `v_delais`, `v_utilisation_techniciens`, `v_flux_argent` (Sankey), `v_interventions_finance` (détail par intervention : historique matérialisé + interventions de l'app en direct), `v_cout_techniciens_site`. Après un ré-import : `select refresh_cockpit();` (service_role).
 - **`docs/CLAIMS.md`** : 12 chiffres, chacun avec sa requête relançable et son résultat (`node supabase/seed/claims.mjs` régénère le fichier). Les chiffres 1, 6, 7 et 8 ont aussi été recalculés directement sur les CSV en Python : identiques.
 - Hypothèses de marge (affichées dans CLAIMS) : coût technicien = milieu de tranche × présence ; trajet Lyon imputé à 48 min (moyenne Paris) ; marge avant frais généraux ; installations / ventes de matériel exclues de la marge (leurs coûts ne sont pas dans les données).
-- Pas encore : `write_report` / `add_media` testés de bout en bout, test de réconciliation automatisé, devis, RLS fine par rôle.
+- **15h05** : `write_report` et `add_media` testés de bout en bout avec la clé anon (`node supabase/seed/smoke-rpc.mjs` : upload vidéo → add_media → write_report → intervention clôturée → dataset_items anonymisé, + 5 cas refusés vérifiés).
+  - Upload vidéo : **upload direct avec la clé anon** dans le bucket `medias`, chemin obligatoire `interventions/<intervention_id>/<fichier>` (l'intervention doit exister), 50 Mo max, types vidéo / photo / audio uniquement (text/html refusé, chemin hors `interventions/` refusé). Pas d'écrasement (`upsert: false`). Bucket public en lecture (URL publique). Puis `add_media`, qui vérifie que le fichier existe.
+  - Anonymisation (demande ml-data 14:38) : fonction SQL `anonymize_text(text)` (mêmes règles que `packages/ml/anonymize.ts` + noms connus de la base) ; `write_report` n'écrit plus que du texte anonymisé dans `dataset_items.entree` / `texte_anonymise`, plus des champs structurés dans `features` (`anonymise: true`). Le texte brut reste dans `rapports` / `interventions` (données opérationnelles), jamais dans le dataset.
+  - Assistant vocal = **Kelvin** : valeur par défaut de `cree_par` (create_intervention) et de `p_agent` (find_client, propose_slot) ; les lignes existantes `agent_vocal` renommées `Kelvin`.
+- **15h20** : garde-fou des tests de build. Colonne `est_test` sur `interventions`, `appels`, `messages`, `medias`, `rapports`, `validations`, `dataset_items`, `agent_actions`, posée automatiquement par trigger. **Convention : un `cree_par` / `p_agent` / `p_created_by` / `p_role` qui contient « test », ou un symptôme qui commence par « [TEST] », marque la ligne comme test** ; tout ce qui est rattaché à une intervention de test suit. Les vues cockpit (`v_interventions_finance` et tout ce qui en dépend, `v_kpi_ceo`) excluent les tests. Purge : `node supabase/seed/purge-tests.mjs` (aperçu) puis `--yes` (fichiers du bucket + `purge_tests()`, réservée à service_role) ; `mark_test(id, bool)` pour marquer à la main (service_role). Les essais du voice-agent de 14h26-14h39 sont marqués test (1 intervention, 5 appels, 7 actions), pas supprimés. Les 12 chiffres de CLAIMS ont été régénérés avec des lignes de test présentes : identiques.
+- **15h20** : réconciliation automatisée `supabase/tests/reconcile.test.ts` (dans `npm test`), 5/5 verts, détail dans `docs/DATA_INVENTORY.md`. Suite complète : 35 tests verts.
+- À savoir pour l'UI en anglais : les RPC lèvent des erreurs en français (« intervention inconnue: … », « créneau déjà pris: … », « fichier absent du bucket medias: … », « resultat invalide: … », « type invalide: … », « client inconnu: … »). Ne pas les afficher telles quelles ; s'appuyer sur `error.code` (`P0002` = introuvable, `P0001` = créneau pris, `22023` = valeur invalide).
+- Pas encore : devis, RLS fine par rôle.
 - Bloqué : rien.
 
 ## ml-data
@@ -91,6 +95,18 @@
   - modèle de validation en mode ombre.
 
 ## voice-agent
+
+**Kelvin en ligne (15h15)** — agent LiveKit Agents (Node) déployé sur LiveKit Cloud, projet `kaoly-hu3e55jb`, agent `CA_d9D4cxdo4Esq`, eu-central (jamais `warren`). Preview `/call` : https://kaoly-hack-cc17bth3m-snak1.vercel.app/call
+
+- Numéro : **option A** (Vonage → SIP → trunk LiveKit) retenue, pas encore branchée.
+- Fait et vu marcher :
+  - Outils sur la vraie base (`node services/voice-agent/src/smoke-tools.ts`) : `find_client` → `list_equipements` → `/api/predict` → `create_intervention` → `propose_slot` (part du 2/12) → `assign_tech` → `appels` lié, ~0,9 s pour la chaîne, nettoyé ensuite.
+  - De bout en bout sur l'agent déployé, via la route `/call/token` de la preview (`node services/voice-agent/src/e2e-chat.ts <url>`, texte sur `lk.chat` à la place du micro) : Kelvin ouvre en anglais, bascule en français, trouve le client (demande de choisir entre 2 adresses Pausa Café Lyon 5e), reformule, diagnostique, crée l'intervention (P1, FROID-01), propose « mercredi 2 décembre, 8 h-10 h ». Transcription écrite dans `appels`, liée à l'intervention. Données de test supprimées ensuite.
+  - `/call` (anglais, variables CSS uniquement) : jeton OK sur la preview, page « Call Kelvin », état de l'agent, transcription en direct, actions intercalées, intervention relue en base + Realtime.
+- Pas vérifié : un appel au **micro** (STT Deepgram nova-3 `multi` et lecture audio dans le navigateur) — personne n'a encore parlé à Kelvin. Latence perçue : ~1 s avant que l'agent commence à parler sur le premier tour (attributs `thinking` → `speaking`), non mesurée au micro.
+- Modèles LiveKit Inference (aucune autre clé) : STT `deepgram/nova-3` (multi), LLM `google/gemini-3.5-flash`, TTS `gradium/default` voix Lilou (fr-FR). Surchargeables par `VOICE_*`.
+- Redéployer l'agent : `services/voice-agent/deploy.sh` (lit `.env.local`, passe URL/clé explicitement, refuse `warren`).
+- Pas encore : numéro Vonage US en SIP, WhatsApp, 20 scénarios `docs/EVALS.md`, 10 appels simultanés.
 
 ## web-builder
 

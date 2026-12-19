@@ -75,3 +75,17 @@ Comptes calculés avec `examples/load_data.py` (stdlib Python) ; ils seront re-v
 ## Planning actif (1er → 5 déc. 2026)
 
 190 interventions planifiées (143 Gennevilliers, 47 Vénissieux ; 131 `planifiee`, 43 `en_attente_piece`, 16 `en_cours`), créneaux 08:00-10:00 / 10:00-12:00 / 13:30-15:30 / 15:30-17:30, techniciens en `Exxx` sur les deux sites. Planning RH : 235 jours travaillés, 19 congés, 5 formations, 3 maladies sur la fenêtre.
+
+## Réconciliation automatisée (import ↔ `data/`)
+
+`npx vitest run supabase/tests/reconcile.test.ts` (inclus dans `npm test` ; se saute sans `.env.local`). Les CSV sont relus avec un parseur minimal indépendant de l'import puis comparés à la base en ligne. **Résultat du 19/12 à 15h20 : 5/5 verts.**
+
+| Contrôle | Paris | Lyon |
+|---|---|---|
+| Factures : nombre, total HT et total TTC au centime | 31 663 · 20 610 246,42 € HT | 9 661 · 6 131 615,54 € HT |
+| Interventions historiques (1 ligne par identifiant) | 40 951 (= 41 277 lignes − 326 doublons exacts) | 12 942 |
+| Interventions planifiées 01→05/12 | 143 | 47 |
+| Somme des durées Lyon (« 1h16 » / « 58 » → minutes) | — | identique |
+| Clients / équipements | 4 152 / 21 778 | 1 229 / 6 802 |
+| Contrats : nombre et total annuel HT | identiques | identiques |
+| Planning, salariés, pièces utilisées (lignes + quantités), appels Aircall, catalogue pièces | identiques | identiques |
