@@ -25,6 +25,7 @@ import { InterventionRow } from "../components/InterventionRow";
 import { RouteCard } from "../components/RouteCard";
 import { ValidationBar } from "../components/ValidationBar";
 import { cx } from "../components/cx";
+import { ArcGauge } from "../components/ArcGauge";
 import { EmptyState } from "./ScreenShell";
 
 export type ConsolePerson = { id: string; name: string; src?: string | null };
@@ -71,6 +72,8 @@ export type ConsoleDetail = {
   cause?: string | null;
   /** false / absent : « Likely cause » (le modèle). true : « Confirmed on site » (le technicien). */
   causeConfirmed?: boolean;
+  /** 0..1 : confiance du modèle dans la cause probable, en petit arc. */
+  causeConfidence?: number | null;
   attachments?: ConsoleAttachment[];
   /** Lien `tel:` de rappel. Sans lien ni `onCallBack`, la pilule « Call back » n'est pas affichée. */
   callHref?: string | null;
@@ -240,6 +243,9 @@ export function ConsoleScreen({ requests, selectedId, onSelect, onOpen, detail, 
             {(detail?.cause || cur.fault) && (
               <div className="mt-8 flex items-center gap-4">
                 {cur.fault && <FaultIcon kind={cur.fault} size={44} />}
+                {!detail?.causeConfirmed && typeof detail?.causeConfidence === "number" && (
+                  <ArcGauge value={detail.causeConfidence} display={`${Math.round(detail.causeConfidence * 100)}%`} size={96} tone="green" />
+                )}
                 {detail?.cause && (
                   <p className="text-[20px] leading-snug text-(--k-faint)">
                     <span className="font-semibold text-(--k-muted)">{detail.causeConfirmed ? "Confirmed on site:" : "Likely cause:"}</span> {detail.cause}
