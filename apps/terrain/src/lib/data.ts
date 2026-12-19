@@ -18,6 +18,7 @@ export type Job = {
   equipement_id: string | null;
   client_id: string | null;
   intervention_origine: string | null;
+  est_test: boolean;
   client: { raison_sociale: string; enseigne: string | null; adresse: string | null; ville: string | null } | null;
   equipement: { type: string | null; marque: string | null; modele: string | null; fluide: string | null; localisation: string | null; date_mise_en_service: string | null } | null;
 };
@@ -54,7 +55,7 @@ export async function loadTechnicians(): Promise<Technician[]> {
 }
 
 const JOB_SELECT =
-  'id, site, creneau, type, priorite, statut, symptome, panne_predite, confiance, notes_dispatch, materiel_libre, equipement_id, client_id, intervention_origine, ' +
+  'id, site, creneau, type, priorite, statut, symptome, panne_predite, confiance, notes_dispatch, materiel_libre, equipement_id, client_id, intervention_origine, est_test, ' +
   'client:clients(raison_sociale, enseigne, adresse, ville), equipement:equipements(type, marque, modele, fluide, localisation, date_mise_en_service)';
 
 // Réglage de débogage discret : EXPO_PUBLIC_SHOW_TESTS=1 affiche aussi les interventions de test (est_test).
@@ -162,7 +163,7 @@ export const FAULT_CODES: { code: string; label: string }[] = [
 
 export const JOB_TYPE: Record<string, string> = {
   depannage: 'Repair',
-  revisite: 'Return visit',
+  revisite: 'Revisit',
   preventive: 'Preventive',
   controle_etancheite: 'Leak check',
   installation: 'Install',

@@ -20,7 +20,7 @@ import {
   Phone,
   RotateCcw,
   Snowflake,
-  Sparkle,
+  Stethoscope,
   Store,
   Wrench,
   X,
@@ -29,6 +29,7 @@ import { Chip, Counters, ICON, Segmented } from '@/components/ui';
 import { C, F, R } from '@/lib/theme';
 import {
   countVideos,
+  SHOW_TESTS,
   FAULT_CODES,
   JOB_TYPE,
   loadDemoToday,
@@ -351,13 +352,15 @@ export default function CaptureScreen() {
       <ScrollView
         contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 40, alignItems: 'center' }}
         automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
       >
         <View style={{ width: pageW, paddingHorizontal: 12 }}>
           {/* En-tête (R4 : titre à gauche, pilule à droite) */}
           <View style={st.header}>
             <View style={{ flexShrink: 1 }}>
-              <Text style={st.eyebrow}>{demoDay ? `${fmtDay(demoDay)} · demo day` : ' '}</Text>
+              <Text style={st.eyebrow}>{demoDay ? `${fmtDay(demoDay)} · demo day` : ' '}
+                {SHOW_TESTS ? <Text style={{ color: C.alert }}>  · tests</Text> : null}</Text>
               <Text style={st.title} numberOfLines={1}>
                 {tech?.nom ?? 'Frost'}
               </Text>
@@ -405,6 +408,7 @@ export default function CaptureScreen() {
                   <Text style={st.thumbType} numberOfLines={1}>
                     {JOB_TYPE[j.type ?? ''] ?? j.type ?? 'Job'}
                   </Text>
+                  {j.est_test ? <Text style={st.thumbTest}>TEST</Text> : null}
                   {isDone ? (
                     <View style={st.thumbDone}>
                       <Check size={11} strokeWidth={2.4} color={C.white} />
@@ -438,7 +442,7 @@ export default function CaptureScreen() {
                       <Text style={st.topPillValue}>{temperature}</Text>
                       <View>
                         <Text style={st.topPillLabel}>Temperature</Text>
-                        <Text style={st.topPillSub}>Reported</Text>
+                        <Text style={st.topPillSub}>Customer report</Text>
                       </View>
                     </>
                   ) : (
@@ -548,6 +552,8 @@ export default function CaptureScreen() {
                 placeholder={speechError ? 'Type the finding (in French is fine)' : 'Hold the wave on the video to dictate, or type here'}
                 placeholderTextColor={C.inkFaint}
                 multiline
+                submitBehavior="blurAndSubmit"
+                returnKeyType="done"
                 editable={!done && send.phase !== 'uploading' && send.phase !== 'saving'}
                 style={st.input}
               />
@@ -645,16 +651,16 @@ export default function CaptureScreen() {
                   <Chip icon={History}>
                     {ctx.history.length === 0
                       ? 'No past jobs on this machine'
-                      : `${ctx.history.length} past job${ctx.history.length > 1 ? 's' : ''} · last ${ctx.history[0].code_panne ?? ctx.history[0].type ?? ''} ${ctx.history[0].date ?? ''}`}
+                      : `${ctx.history.length} past job${ctx.history.length > 1 ? 's' : ''} · last ${ctx.history[0].code_panne ?? JOB_TYPE[ctx.history[0].type ?? ''] ?? ctx.history[0].type ?? ''} · ${ctx.history[0].date ?? ''}`}
                   </Chip>
                   <Chip icon={Phone}>{ctx.call ? `Call transcript · ${new Date(ctx.call.started_at).toLocaleDateString('en-GB')}` : 'No call linked to this job'}</Chip>
                   {job.panne_predite ? (
-                    <Chip icon={Sparkle} tone="accent">
+                    <Chip icon={Stethoscope} tone="accent">
                       Possible cause · {job.panne_predite}
                       {job.confiance != null ? ` · ${Math.round(job.confiance * 100)}%` : ''}
                     </Chip>
                   ) : (
-                    <Chip icon={Sparkle}>No model suggestion for this job</Chip>
+                    <Chip icon={Stethoscope}>No model suggestion for this job</Chip>
                   )}
                   {symptom ? <Chip icon={FileText}>Reported · {symptom}</Chip> : null}
                   <Chip icon={Clock}>{capturedAt ? `Filmed ${fmtClock(capturedAt)}` : 'Time added when you film'}</Chip>
@@ -790,7 +796,7 @@ function HoldToDictate({ listening, volume, onIn, onOut, disabled }: { listening
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel="Hold to dictate"
-      style={[st.glassBtn, { width: 64 }, listening && { backgroundColor: C.accent, borderColor: C.accent }, disabled && { opacity: 0.38 }]}
+      style={[st.glassBtn, { width: 58 }, listening && { backgroundColor: C.accent, borderColor: C.accent }, disabled && { opacity: 0.38 }]}
     >
       {listening ? (
         <View style={st.wave}>
@@ -825,6 +831,7 @@ const st = StyleSheet.create({
   thumbActive: { width: 76, height: 76, borderRadius: 20, borderWidth: 3, borderColor: C.ink },
   thumbTime: { fontFamily: F.mono, fontSize: 13, color: C.ink },
   thumbType: { fontSize: 10, color: C.inkSoft, marginTop: 3 },
+  thumbTest: { position: 'absolute', bottom: 4, fontFamily: F.mono, fontSize: 8, color: C.alert },
   thumbDone: { position: 'absolute', top: 5, right: 5, width: 16, height: 16, borderRadius: 8, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' },
   panel: { backgroundColor: C.panel, borderRadius: R.panel, padding: 6, paddingBottom: 18, marginBottom: 12 },
   media: { borderRadius: R.media, overflow: 'hidden', backgroundColor: C.viewfinder },
