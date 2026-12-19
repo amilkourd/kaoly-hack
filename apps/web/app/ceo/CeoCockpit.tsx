@@ -4,6 +4,7 @@ import { DenseTable, KpiTile, MoneyFlow, RoleSwitcher, type DenseColumn, type Mo
 import type { Tables } from "@kaoly/shared";
 import { db } from "../bureau/_lib/supabase";
 import { faultName } from "../bureau/_lib/faults";
+import { AskBrain } from "../bureau/_components/AskBrain";
 
 type View<T extends string> = T extends keyof import("@kaoly/shared").Database["public"]["Views"] ? import("@kaoly/shared").Database["public"]["Views"][T]["Row"] : never;
 type Site = "paris" | "lyon";
@@ -166,6 +167,8 @@ export function CeoCockpit() {
         </div>
         <a href="/" className="ml-auto underline-offset-4 hover:underline">Home</a>
       </header>
+
+      <AskBrain role="ceo" suggestions={["Pourquoi la marge de Lyon est plus basse ?", "Où perd-on le plus d'argent ?"]} />
 
       <section aria-label="Paris vs Lyon" className="flex flex-col gap-4">
         <h2>Paris vs Lyon</h2>

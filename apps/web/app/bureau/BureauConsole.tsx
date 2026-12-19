@@ -26,6 +26,7 @@ import {
 import { CRENEAUX, type CreneauPropose, type Proposition } from "@kaoly/shared";
 import { DEMO_ROLES, canWrite, isDemoRole, readStoredRole, storeRole, type DemoRole } from "./_lib/roles";
 import {
+  fetchOne,
   acceptProposition,
   assignTech,
   clientLabel,
@@ -43,6 +44,7 @@ import {
 import { useDetail, usePredictions, useQueue, type Prediction } from "./_lib/useBureau";
 import { faultName } from "./_lib/faults";
 import { ApprovalQueues } from "./ApprovalQueues";
+import { AskBrain } from "./_components/AskBrain";
 
 const MAPBOX = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 type Site = "paris" | "lyon";
@@ -85,13 +87,24 @@ export function BureauConsole() {
   const predictionFor = usePredictions(incoming);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // ?intervention=… (a Brain source): open that record even if it is not in today's queue.
+  const [extra, setExtra] = useState<QueueItem | null>(null);
+  const wanted = params.get("intervention");
+  useEffect(() => {
+    if (!wanted) return;
+    let off = false;
+    setSelectedId(wanted);
+    fetchOne(wanted).then((row) => { if (!off) setExtra(row); }).catch(() => { if (!off) setExtra(null); });
+    return () => { off = true; };
+  }, [wanted]);
   const all = useMemo(() => {
     const m = new Map<string, QueueItem>();
     for (const i of [...incoming, ...planned]) m.set(i.id, i);
+    if (extra && !m.has(extra.id)) m.set(extra.id, extra);
     return m;
-  }, [incoming, planned]);
+  }, [incoming, planned, extra]);
   useEffect(() => {
-    if (selectedId && all.has(selectedId)) return;
+    if (selectedId && (all.has(selectedId) || selectedId === wanted)) return;
     const first = incoming[0] ?? planned[0];
     if (first) setSelectedId(first.id);
   }, [all, incoming, planned, selectedId]);
@@ -117,6 +130,16 @@ export function BureauConsole() {
           <RoleSwitcher roles={DEMO_ROLES} value={role} onChange={pickRole} />
         </div>
       </header>
+
+      <AskBrain
+        role={role}
+        site={role === "bureau_lyon" ? "lyon" : role === "bureau_paris" ? "paris" : undefined}
+        interventionId={cur?.id}
+        equipementId={cur?.equipement_id}
+        clientId={cur?.client_id}
+        contextLabel={cur ? clientLabel(cur) : null}
+        suggestions={cur?.equipement_id ? ["Dernière intervention sur ce groupe froid ?", "Quelles pannes reviennent chez ce client ?"] : ["Quelles pannes reviennent le plus cette semaine ?"]}
+      />
 
       {loadError && <p role="alert">Could not load the queue: {loadError}</p>}
 

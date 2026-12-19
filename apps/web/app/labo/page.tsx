@@ -3,7 +3,7 @@ import path from "node:path";
 import type { Metadata } from "next";
 import { LaboClient, type Benchmark } from "./LaboClient";
 
-export const metadata: Metadata = { title: "AI lab · Frost" };
+export const metadata: Metadata = { title: "Brain · Frost" };
 
 /**
  * Model benchmark (services/laya/bench/results.json, produced offline by services/laya/bench/run.sh).

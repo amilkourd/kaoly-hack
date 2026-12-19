@@ -24,8 +24,8 @@ const SCREENS: { href: string; label: string; detail: string; roles: DemoRole[];
   },
   {
     href: "/labo",
-    label: "Open the AI lab",
-    detail: "Retrain the diagnostic model in your browser and watch its accuracy by version.",
+    label: "Open the Brain",
+    detail: "Ask anything about Paris and Lyon. Retrain the diagnostic model in your browser.",
     roles: ["bureau_paris", "bureau_lyon", "ceo"],
     withRole: false,
   },

@@ -15,6 +15,8 @@ import {
 import type { Dataset, TrainingEvent } from "@kaoly/ml";
 import { fetchLaboDataset, fetchRuns, saveModelRun, type SavedRun } from "@kaoly/ml/client";
 import { db } from "../bureau/_lib/supabase";
+import { AskBrain } from "../bureau/_components/AskBrain";
+import { readStoredRole } from "../bureau/_lib/roles";
 
 export type BenchmarkRow = {
   key: string;
@@ -64,6 +66,25 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
   const [runs, setRuns] = useState<Run[] | null>(null);
   const [runsError, setRunsError] = useState<string | null>(null);
   const [servingId, setServingId] = useState<string | null | undefined>(undefined);
+  const [brainRole, setBrainRole] = useState<string>("ceo");
+  const [coverage, setCoverage] = useState<string | null>(null);
+  useEffect(() => {
+    const r = readStoredRole();
+    if (r) setBrainRole(r);
+    // Index coverage (view by backend). Columns read tolerantly; nothing shown if the view is absent.
+    void (async () => {
+      const { data, error } = await (db() as unknown as { from: (t: string) => { select: (c: string) => PromiseLike<{ data: Record<string, unknown>[] | null; error: unknown }> } }).from("v_brain_coverage").select("*");
+      if (error || !data || data.length === 0) return;
+      const num = (row: Record<string, unknown>, keys: string[]) => { for (const k of keys) if (typeof row[k] === "number") return row[k] as number; return null; };
+      let indexed = 0, total = 0, ok = false;
+      for (const row of data) {
+        const a = num(row, ["indexed", "nb_indexes", "textes_indexes", "indexes", "n_indexed", "chunks_indexes"]);
+        const b = num(row, ["total", "nb_textes", "textes_total", "n_total", "sources_total"]);
+        if (a != null && b != null) { indexed += a; total += b; ok = true; }
+      }
+      if (ok) setCoverage(`${indexed.toLocaleString("en-GB")} of ${total.toLocaleString("en-GB")} texts indexed`);
+    })();
+  }, []);
   const [event, setEvent] = useState<TrainingEvent | null>(null);
   const [curve, setCurve] = useState<AccuracyPoint[]>([]);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
@@ -211,12 +232,16 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
     <main className="flex flex-col gap-4 p-4">
       <header className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <div className="flex flex-col">
-          <h1>AI lab</h1>
-          <p>Diagnostic model: customer report → fault code found by the technician.</p>
+          <h1>Brain</h1>
+          <p>Everything Paris and Lyon have written down, searchable. Below, the diagnostic model it trains.</p>
         </div>
         <a href="/" className="ml-auto underline-offset-4 hover:underline">Home</a>
       </header>
 
+      <AskBrain role={brainRole} suggestions={["Pourquoi la marge de Lyon est plus basse ?", "Quelles pannes reviennent le plus à Lyon ?", "Dernière intervention sur un groupe froid à Lyon ?"]} />
+      {coverage && <p>{coverage}</p>}
+
+      <h2>Diagnostic model</h2>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]">
         <section aria-label="Training" className="flex min-w-0 flex-col gap-3">
           <div className="flex flex-wrap items-center gap-3">
