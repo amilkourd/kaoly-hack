@@ -21,11 +21,11 @@ import { IconArrowUpRight, IconCall, IconClose, IconField, IconFile, IconInbox, 
 import { AskAnswer, AskField, type AskSource, type AskStatus } from "../components/AskBar";
 import { Avatar, InitialsDisc } from "../components/Avatar";
 import { FaultIcon, IconDisc, type FaultKey } from "../components/FaultIcon";
-import { InterventionRow } from "../components/InterventionRow";
 import { RouteCard } from "../components/RouteCard";
 import { ValidationBar } from "../components/ValidationBar";
 import { cx } from "../components/cx";
 import { ArcGauge } from "../components/ArcGauge";
+import { CARD_TITLE, GLASS_CARD, GLASS_ROUND, GLASS_TILE } from "../components/glass";
 import { EmptyState } from "./ScreenShell";
 
 export type ConsolePerson = { id: string; name: string; src?: string | null };
@@ -130,10 +130,32 @@ export type ConsoleScreenProps = {
   className?: string;
 };
 
-const ROUND = "flex size-[52px] shrink-0 items-center justify-center rounded-full border border-(--k-border) bg-(--k-glass) text-(--k-text) outline-none transition-colors hover:bg-(--k-surface) focus-visible:ring-2 focus-visible:ring-(--k-text)/40 focus-visible:ring-offset-2";
+const COL = "flex min-h-0 min-w-0 flex-col gap-4 overflow-y-auto [scrollbar-width:none]";
+
+/** Une ligne de la liste (64 px) : avatar, client, la panne dessous, le créneau, l'icône de panne. */
+function Row({ r, selected, onSelect }: { r: ConsoleRequest; selected: boolean; onSelect?: () => void }) {
+  const inner = (
+    <>
+      {r.technician ? <Avatar seed={r.technician.id} name={r.technician.name} src={r.technician.src} size={38} /> : <InitialsDisc name={r.client.name} src={r.client.src} size={38} tone={discTone(r.id)} />}
+      <span className="min-w-0 flex-1 text-left">
+        <span className="flex items-center gap-1.5">
+          <span className="truncate text-[14px] leading-tight font-medium text-[#111]">{r.client.name}</span>
+          {r.live && <span role="img" aria-label="Live" className="size-[7px] shrink-0 rounded-full bg-[#8cc46a]" />}
+        </span>
+        <span className="mt-1 flex items-center gap-2 text-[12px] leading-tight text-[rgba(17,17,17,0.6)]">
+          <span className="min-w-0 flex-1 truncate">{r.title}</span>
+          {r.slot && <span className="shrink-0 tabular-nums">{r.slot}</span>}
+        </span>
+      </span>
+      {r.fault && <FaultIcon kind={r.fault} size={32} />}
+    </>
+  );
+  const cls = cx("flex h-16 w-full shrink-0 items-center gap-3 rounded-[18px] px-2.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#111]/40", selected ? "bg-white/85 shadow-[0_6px_18px_-10px_rgba(40,70,100,0.35)]" : onSelect && "hover:bg-white/45");
+  return <div role="listitem">{onSelect ? <button type="button" aria-pressed={selected} onClick={onSelect} className={cls}>{inner}</button> : <div className={cls}>{inner}</div>}</div>;
+}
 
 function Attachment({ a, onOpen }: { a: ConsoleAttachment; onOpen?: (a: ConsoleAttachment) => void }) {
-  const thumbCls = "h-[104px] w-[116px] shrink-0 rounded-[14px] bg-(--k-surface3) object-cover";
+  const thumbCls = "h-[52px] w-[64px] shrink-0 rounded-[12px] bg-white/60 object-cover";
   const body = (
     <>
       {a.thumb || a.videoSrc ? (
@@ -145,23 +167,24 @@ function Attachment({ a, onOpen }: { a: ConsoleAttachment; onOpen?: (a: ConsoleA
             <video src={`${a.videoSrc}#t=0.1`} preload="metadata" muted playsInline className={thumbCls} />
           )}
           {a.kind !== "photo" && a.kind !== "file" && (
-            <span className="absolute top-1/2 left-1/2 flex size-[40px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-(--k-text)"><IconPlay size={18} /></span>
+            <span className="absolute top-1/2 left-1/2 flex size-[26px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-[#111]"><IconPlay size={13} /></span>
           )}
         </span>
       ) : (
-        <IconDisc tone={a.kind === "file" ? "blue" : "peach"} size={64}>
-          {a.kind === "file" ? <IconFile size={26} /> : a.kind === "photo" ? <IconField size={26} /> : <IconPlay size={26} />}
+        <IconDisc tone={a.kind === "file" ? "blue" : "peach"} size={40}>
+          {a.kind === "file" ? <IconFile size={18} /> : a.kind === "photo" ? <IconField size={18} /> : <IconPlay size={18} />}
         </IconDisc>
       )}
       <span className="min-w-0 flex-1 text-left">
-        <span className="block truncate font-display text-[19px] leading-tight font-medium text-(--k-text)">{a.title}</span>
-        {a.meta && <span className="mt-1.5 block truncate text-[16px] leading-tight text-(--k-faint) tabular-nums">{a.meta}</span>}
+        <span className="block truncate text-[14px] leading-tight font-medium text-[#111]">{a.title}</span>
+        {a.meta && <span className="mt-1 block truncate text-[12px] leading-tight text-[rgba(17,17,17,0.6)] tabular-nums">{a.meta}</span>}
       </span>
     </>
   );
-  const cls = "flex w-full min-w-0 items-center gap-5 rounded-[20px] bg-(--k-surface) p-4 outline-none";
-  if (a.href) return <a href={a.href} target="_blank" rel="noreferrer" className={cx(cls, "transition-colors hover:bg-(--k-surface2) focus-visible:ring-2 focus-visible:ring-(--k-text)/40")}>{body}</a>;
-  if (onOpen) return <button type="button" onClick={() => onOpen(a)} className={cx(cls, "transition-colors hover:bg-(--k-surface2) focus-visible:ring-2 focus-visible:ring-(--k-text)/40")}>{body}</button>;
+  const cls = cx(GLASS_TILE, "flex w-full shrink-0 items-center gap-3 p-2.5! outline-none");
+  const live = "transition-colors hover:bg-white/70 focus-visible:ring-2 focus-visible:ring-[#111]/40";
+  if (a.href) return <a href={a.href} target="_blank" rel="noreferrer" className={cx(cls, live)}>{body}</a>;
+  if (onOpen) return <button type="button" onClick={() => onOpen(a)} className={cx(cls, live)}>{body}</button>;
   return <div className={cls}>{body}</div>;
 }
 
@@ -169,124 +192,118 @@ export function ConsoleScreen({ requests, selectedId, onSelect, onOpen, detail, 
   const cur = requests.find((r) => r.id === selectedId) ?? null;
   const asking = !!ask && ask.status !== "idle";
   const decide = !!(onReject || onVoice || onApprove);
+  const tech = detail?.technician ?? cur?.technician ?? null;
+  const slot = detail?.slot ?? cur?.slot ?? null;
+  const conf = !detail?.causeConfirmed && typeof detail?.causeConfidence === "number" ? detail.causeConfidence : null;
+  const place = detail?.place ?? null;
+  const route = !place && cur?.route ? cur.route : null;
+  const files = detail?.attachments ?? [];
+  const causeCard = !!(detail?.cause || decide);
+  const side = !!((causeCard && (tech || slot)) || place || route || files.length);
+  const visit = (tech || slot) && (
+    <section aria-label="Visit" className={cx(GLASS_CARD, "flex shrink-0 flex-col gap-3.5")}>
+      {tech && (
+        <div className="flex items-center gap-3">
+          <Avatar seed={tech.id} name={tech.name} src={tech.src} size={44} />
+          <span className="min-w-0 flex-1 truncate text-[16px] leading-tight font-medium text-[#111]">{tech.name}</span>
+        </div>
+      )}
+      {slot && <p className="text-[22px] leading-tight font-light text-[#111] tabular-nums">{slot}</p>}
+    </section>
+  );
   return (
-    <div className={cx("grid h-full min-h-0 gap-5 max-lg:h-auto lg:grid-cols-[minmax(330px,36%)_minmax(0,1fr)]", className)}>
+    <div className={cx("grid min-h-0 content-start gap-4 lg:h-full lg:grid-cols-[1fr_1.42fr_1.19fr] lg:grid-rows-[minmax(0,1fr)]", className)}>
       <div className="flex min-h-0 min-w-0 flex-col gap-4">
-        {ask && <AskField value={ask.value} onChange={ask.onChange} onSubmit={ask.onSubmit} loading={ask.status === "loading"} />}
+        {ask && <AskField value={ask.value} onChange={ask.onChange} onSubmit={ask.onSubmit} loading={ask.status === "loading"} className="h-[46px]! shrink-0 border border-white/80 bg-white/[0.55]! pl-5! shadow-none! [&_input]:text-[14px]!" />}
         {requests.length === 0 ? (
-          <div className="min-h-0 flex-1 rounded-[26px] bg-(--k-glass) shadow-(--k-shadow)"><EmptyState icon={<IconInbox size={30} />} label="Nothing waiting" tone="green" /></div>
+          <div className={cx(GLASS_CARD, "min-h-[160px]")}><EmptyState icon={<IconInbox size={24} />} label="Nothing waiting" tone="green" className="min-h-[120px]!" /></div>
         ) : (
-          <div role="list" aria-label="Requests" className="-mx-4 -mb-5 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-5 [scrollbar-width:none]">
-            {requests.map((r) => (
-              <InterventionRow
-                key={r.id}
-                client={r.client.name}
-                site={r.site ?? "paris"}
-                predictedFault={r.title}
-                status={r.status ?? "nouveau"}
-                time={r.slot ?? undefined}
-                technician={r.technician}
-                fault={r.fault}
-                selected={r.id === selectedId}
-                onSelect={onSelect ? () => onSelect(r.id) : undefined}
-                onOpen={onOpen ? () => onOpen(r.id) : undefined}
-                progress={r.progress}
-                live={r.live}
-                avatar={r.technician ? undefined : <InitialsDisc name={r.client.name} src={r.client.src} size={50} tone={discTone(r.id)} />}
-                footer={
-                  r.route ? (
-                    <RouteCard
-                      title={r.client.name}
-                      subtitle={r.client.place ?? undefined}
-                      distance={r.route.distance}
-                      eta={r.route.eta}
-                      routeHref={r.route.href ?? undefined}
-                      onRoute={!r.route.href && onRoute ? () => onRoute(r.id) : undefined}
-                    />
-                  ) : undefined
-                }
-              />
-            ))}
+          <div role="list" aria-label="Requests" className={cx(GLASS_CARD, "flex min-h-0 flex-col gap-1 overflow-y-auto p-2.5! [scrollbar-width:none]")}>
+            {requests.map((r) => <Row key={r.id} r={r} selected={r.id === selectedId} onSelect={onSelect ? () => onSelect(r.id) : undefined} />)}
           </div>
         )}
       </div>
 
-      <section aria-label={asking ? "Answer" : "Request"} className="flex min-h-0 min-w-0 flex-col overflow-y-auto rounded-[34px] bg-(--k-glass) p-8 shadow-(--k-shadow) [scrollbar-width:none] xl:p-12">
-        {asking ? (
-          <>
-            <div className="mb-8 flex items-start justify-end">
-              {ask!.onClose && <button type="button" aria-label="Close" onClick={ask!.onClose} className={ROUND}><IconClose size={22} /></button>}
+      {asking ? (
+        <section aria-label="Answer" className={cx(GLASS_CARD, "flex min-h-0 items-start gap-4 self-start overflow-y-auto max-h-full lg:col-span-2 [scrollbar-width:none]")}>
+          <AskAnswer status={ask!.status} answer={ask!.answer} sources={ask!.sources} error={ask!.error} onSourceSelect={ask!.onSourceSelect} className="flex-1" />
+          {ask!.onClose && <button type="button" aria-label="Close" onClick={ask!.onClose} className={GLASS_ROUND}><IconClose size={18} /></button>}
+        </section>
+      ) : !cur ? (
+        <section aria-label="Request" className={cx(GLASS_CARD, "self-start lg:col-span-2")}>
+          <EmptyState icon={<IconInbox size={24} />} label={requests.length ? "Select a request" : "All caught up"} className="min-h-[120px]!" />
+        </section>
+      ) : (
+        <>
+          <div className={cx(COL, !side && "lg:col-span-2")}>
+            <section aria-label="Request" className={cx(GLASS_CARD, "flex shrink-0 flex-col gap-4")}>
+              <header className="flex items-center gap-3">
+                <InitialsDisc name={cur.client.name} src={cur.client.src} size={52} tone="peach" />
+                <h2 className="min-w-0 flex-1 text-[17px]! leading-tight font-medium text-[#111]">{cur.client.name}</h2>
+                {aside}
+                {detail?.callHref ? (
+                  <a href={detail.callHref} aria-label="Call back" title="Call back" className={GLASS_ROUND}><IconCall size={19} /></a>
+                ) : onCallBack ? (
+                  <button type="button" onClick={onCallBack} aria-label="Call back" title="Call back" className={GLASS_ROUND}><IconCall size={19} /></button>
+                ) : null}
+                {onOpen && <button type="button" aria-label="Open the full record" title="Open the full record" onClick={() => onOpen(cur.id)} className={GLASS_ROUND}><IconArrowUpRight size={19} /></button>}
+              </header>
+              <div className="flex items-center gap-3.5">
+                {cur.fault && <FaultIcon kind={cur.fault} size={46} />}
+                <p className="min-w-0 flex-1 text-[clamp(20px,1.75vw,26px)] leading-[1.2] font-light tracking-[-0.01em] text-balance text-[#111]">
+                  {detail?.quote ? `“${detail.quote.replace(/^["“”«\s]+|["“”»\s]+$/g, "")}”` : cur.title}
+                </p>
+              </div>
+            </section>
+
+            {!causeCard && visit}
+            {causeCard && (
+              <section aria-label={detail?.causeConfirmed ? "Confirmed on site" : "Likely cause"} title={detail?.hint ?? undefined} className={cx(GLASS_CARD, "flex min-h-0 flex-col gap-3.5", conf !== null ? "min-h-[250px] flex-1" : "shrink-0")}>
+                {detail?.cause && <h2 className={cx(CARD_TITLE, "flex h-[24px] shrink-0 items-center")}>{detail.causeConfirmed ? "Confirmed on site" : "Likely cause"}</h2>}
+                {conf !== null && (
+                  <div className="flex min-h-[90px] flex-1 flex-col">
+                    <ArcGauge fluid sweep={270} value={conf} display={`${Math.round(conf * 100)}%`} />
+                  </div>
+                )}
+                {detail?.cause && <p className="shrink-0 text-[15px] leading-snug text-[#111]">{detail.cause}</p>}
+                {decide && <ValidationBar className="shrink-0" onReject={onReject} onEdit={onVoice} onValidate={onApprove} isDisabled={decisionDisabled} model={null} />}
+              </section>
+            )}
+          </div>
+
+          {side && (
+            <div className={COL}>
+              {causeCard && visit}
+              {place && (
+                <RouteCard
+                  className="shrink-0"
+                  title={place.title}
+                  subtitle={place.subtitle ?? undefined}
+                  distance={place.distance && place.eta ? place.distance : null}
+                  eta={place.distance && place.eta ? place.eta : null}
+                  routeHref={place.href ?? undefined}
+                />
+              )}
+              {route && (
+                <RouteCard
+                  className="shrink-0"
+                  title={cur.client.name}
+                  subtitle={cur.client.place ?? undefined}
+                  distance={route.distance}
+                  eta={route.eta}
+                  routeHref={route.href ?? undefined}
+                  onRoute={!route.href && onRoute ? () => onRoute(cur.id) : undefined}
+                />
+              )}
+              {files.length > 0 && (
+                <section aria-label="Attachments" className={cx(GLASS_CARD, "flex shrink-0 flex-col gap-2.5 p-3!")}>
+                  {files.map((a) => <Attachment key={a.id} a={a} onOpen={onAttachmentOpen} />)}
+                </section>
+              )}
             </div>
-            <AskAnswer status={ask!.status} answer={ask!.answer} sources={ask!.sources} error={ask!.error} onSourceSelect={ask!.onSourceSelect} />
-          </>
-        ) : !cur ? (
-          <EmptyState icon={<IconInbox size={30} />} label={requests.length ? "Select a request" : "All caught up"} />
-        ) : (
-          <>
-            <header className="flex items-center gap-6">
-              <InitialsDisc name={cur.client.name} src={cur.client.src} size={92} tone="peach" />
-              <h1 className="min-w-0 flex-1 text-[20px]! leading-[1.2] font-medium">{cur.client.name}</h1>
-              {aside}
-              {(detail?.callHref || onCallBack) &&
-                (detail?.callHref ? (
-                  <a href={detail.callHref} className="flex h-[58px] shrink-0 items-center gap-3 rounded-full border border-(--k-border-strong) bg-(--k-glass) px-6 text-[17px] text-(--k-text) outline-none transition-colors hover:bg-(--k-surface) focus-visible:ring-2 focus-visible:ring-(--k-text)/40"><IconCall size={21} />Call back</a>
-                ) : (
-                  <button type="button" onClick={onCallBack} className="flex h-[58px] shrink-0 items-center gap-3 rounded-full border border-(--k-border-strong) bg-(--k-glass) px-6 text-[17px] text-(--k-text) outline-none transition-colors hover:bg-(--k-surface) focus-visible:ring-2 focus-visible:ring-(--k-text)/40"><IconCall size={21} />Call back</button>
-                ))}
-              {onOpen && <button type="button" aria-label="Open the full record" title="Open the full record" onClick={() => onOpen(cur.id)} className={ROUND}><IconArrowUpRight size={22} /></button>}
-            </header>
-
-            <p className="mt-10 font-display text-[clamp(24px,2.5vw,36px)] leading-[1.25] font-light tracking-[-0.01em] text-balance text-(--k-text)">
-              {detail?.quote ? `“${detail.quote.replace(/^["“”«\s]+|["“”»\s]+$/g, "")}”` : cur.title}
-            </p>
-
-            {(detail?.cause || cur.fault) && (
-              <div className="mt-8 flex items-center gap-4">
-                {cur.fault && <FaultIcon kind={cur.fault} size={44} />}
-                {!detail?.causeConfirmed && typeof detail?.causeConfidence === "number" && (
-                  <ArcGauge value={detail.causeConfidence} display={`${Math.round(detail.causeConfidence * 100)}%`} size={110} />
-                )}
-                {detail?.cause && (
-                  <p className="text-[20px] leading-snug text-(--k-faint)">
-                    <span className="font-medium text-(--k-muted)">{detail.causeConfirmed ? "Confirmed on site:" : "Likely cause:"}</span> {detail.cause}
-                  </p>
-                )}
-              </div>
-            )}
-
-            {(detail?.slot || detail?.technician) && (
-              <div className="mt-8 flex items-center gap-4">
-                {detail.technician && <Avatar seed={detail.technician.id} name={detail.technician.name} src={detail.technician.src} size={56} />}
-                {detail.technician && <span className="min-w-0 truncate text-[20px] leading-tight font-medium text-(--k-text)">{detail.technician.name}</span>}
-                {detail.slot && <span className="ml-auto shrink-0 font-display text-[22px] leading-none font-light text-(--k-muted) tabular-nums">{detail.slot}</span>}
-              </div>
-            )}
-
-            {detail?.place && (
-              <RouteCard
-                className="mt-6"
-                title={detail.place.title}
-                subtitle={detail.place.subtitle ?? undefined}
-                distance={detail.place.distance && detail.place.eta ? detail.place.distance : null}
-                eta={detail.place.distance && detail.place.eta ? detail.place.eta : null}
-                routeHref={detail.place.href ?? undefined}
-              />
-            )}
-
-            {!!detail?.attachments?.length && (
-              <div className="mt-6 flex flex-col gap-3">
-                {detail.attachments.map((a) => <Attachment key={a.id} a={a} onOpen={onAttachmentOpen} />)}
-              </div>
-            )}
-
-            {decide && (
-              <div className="mt-auto pt-10" title={detail?.hint ?? undefined}>
-                <ValidationBar size="lg" onReject={onReject} onEdit={onVoice} onValidate={onApprove} isDisabled={decisionDisabled} model={null} />
-              </div>
-            )}
-          </>
-        )}
-      </section>
+          )}
+        </>
+      )}
     </div>
   );
 }

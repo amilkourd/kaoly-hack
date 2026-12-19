@@ -52,7 +52,7 @@ export function AppShell({ items, activeId, onSelect, backdrop, footerItems, acc
   return (
     <div className={cx("flex h-dvh items-center justify-center p-2 text-[#111] lg:p-6", className)}>
       {note && <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-[44px] items-center justify-center text-[13px] leading-none [&>*]:pointer-events-auto">{note}</div>}
-      <div className={cx(GLASS_FRAME, "flex size-full gap-5 p-[18px] lg:h-[max(72vh,620px)] lg:max-h-full lg:w-[min(80vw,1360px)] lg:min-w-[980px] lg:max-w-full")}>
+      <div className={cx(GLASS_FRAME, "flex size-full gap-5 p-[18px] lg:h-[max(82vh,600px)] lg:max-h-full lg:w-[min(86vw,1480px)] lg:min-w-[980px] lg:max-w-full")}>
         <nav aria-label="Main" className={cx(GLASS_CARD, "flex w-[76px] shrink-0 flex-col items-center gap-2 overflow-y-auto rounded-[28px]! p-3! [scrollbar-width:none]")}>
           <a href={homeHref} aria-label="Frost — home" className={cx(ITEM, "mb-3 text-[#111]")}>
             <FrostLogo variant="symbol" size={26} />
@@ -81,7 +81,7 @@ export function AppShell({ items, activeId, onSelect, backdrop, footerItems, acc
               {account}
             </div>
           </header>
-          <div className="relative min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]">{children}</div>
+          <div className="relative min-h-0 flex-1 max-lg:overflow-y-auto"><div className="lg:absolute lg:inset-0 lg:overflow-y-auto [scrollbar-width:none]">{children}</div></div>
         </div>
       </div>
     </div>

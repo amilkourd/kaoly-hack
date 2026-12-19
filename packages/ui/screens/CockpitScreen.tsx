@@ -96,7 +96,7 @@ const ROUND = cx(GLASS_ROUND, "size-[34px]!");
 function SiteCard({ s, onOpen, className }: { s: CockpitSite; onOpen?: (id: string) => void; className?: string }) {
   const m = (s.metrics ?? []).find((x) => x.ratio !== undefined) ?? (s.metrics ?? [])[0];
   return (
-    <section aria-label={s.name} className={cx(GLASS_CARD, "flex min-h-[230px] flex-col", className)}>
+    <section aria-label={s.name} className={cx(GLASS_CARD, "flex min-h-0 flex-col overflow-hidden max-lg:min-h-[240px]", className)}>
       <header className="flex h-[34px] items-center gap-2.5">
         <h2 className={cx(CARD_TITLE, "min-w-0 flex-1 truncate")}>{s.name}</h2>
         {!!s.alerts && <span role="img" aria-label={`${s.alerts} alert${s.alerts === 1 ? "" : "s"}`} title={`${s.alerts} alert${s.alerts === 1 ? "" : "s"}`} className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-[#111] text-[12px] font-medium text-white tabular-nums">{s.alerts}</span>}
@@ -127,7 +127,7 @@ function CompareBars({ items, label }: { items: { label: string; value: number; 
   const max = Math.max(...items.map((x) => x.value)) || 1;
   const top = items.reduce((a, x) => (x.value > a.value ? x : a), items[0]);
   return (
-    <div className="flex h-full min-h-[130px] w-full items-stretch justify-center gap-4" role="img" aria-label={`${label}: ${items.map((x) => `${x.label} ${x.display}`).join(", ")}`}>
+    <div className="flex h-full min-h-0 w-full items-stretch justify-center gap-4 max-lg:min-h-[150px]" role="img" aria-label={`${label}: ${items.map((x) => `${x.label} ${x.display}`).join(", ")}`}>
       {items.map((x) => {
         const on = x === top;
         const pct = Math.max(8, (x.value / max) * 100);
@@ -177,7 +177,7 @@ export function CockpitScreen({ sites, onOpenSite, flow, flowTitle = "Where the 
   const compare = sites.flatMap((x) => x.metrics ?? []).find((m) => m.compare?.length);
   const two = sites.slice(0, 2);
   return (
-    <div className={cx("flex min-h-full flex-col gap-4", className)}>
+    <div className={cx("flex flex-col gap-4 lg:h-full", className)}>
       {asking && (
         <section aria-label="Answer" className={cx(GLASS_CARD, "flex items-start gap-4")}>
           <AskAnswer status={ask!.status} answer={ask!.answer} sources={ask!.sources} error={ask!.error} onSourceSelect={ask!.onSourceSelect} className="flex-1" />
@@ -185,22 +185,24 @@ export function CockpitScreen({ sites, onOpenSite, flow, flowTitle = "Where the 
         </section>
       )}
       {/* Grille de la référence : trois colonnes 226 / 322 / 268, deux rangées de même hauteur, écart 16. */}
-      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[1fr_1.42fr_1.19fr] lg:grid-rows-2">
+      <div className={cx("grid gap-4 lg:grid-cols-[1fr_1.42fr_1.19fr] lg:grid-rows-[repeat(2,minmax(0,1fr))]", children ? "lg:h-full lg:shrink-0" : "lg:min-h-0 lg:flex-1")}>
         {two.map((s, i) => <SiteCard key={s.id} s={s} onOpen={onOpenSite} className={cx("lg:col-start-1", i === 0 ? "lg:row-start-1" : "lg:row-start-2")} />)}
 
-        <section aria-label={flowTitle} className={cx(GLASS_CARD, "flex min-h-[230px] flex-col lg:col-start-2 lg:row-start-1", !compare && "lg:row-span-2")}>
+        <section aria-label={flowTitle} className={cx(GLASS_CARD, "flex min-h-0 flex-col overflow-hidden max-lg:min-h-[260px] lg:col-start-2 lg:row-start-1", !compare && "lg:row-span-2")}>
           <h2 className={cx(CARD_TITLE, "flex h-[34px] items-center")}>{flowTitle}</h2>
-          <div ref={flowRef} className="mt-1 min-h-0 flex-1">
-            {flow && flow.links.length > 0 ? (
-              flowBox && <MoneyFlow bare columns={flow.columns} links={flow.links} formatValue={flow.formatValue} alerts={flow.alerts} tones={flow.tones} height={Math.max(140, flowBox.h - 8)} />
-            ) : (
-              <EmptyState icon={<IconMoney size={24} />} label="No flow yet" tone="peach" className="min-h-[120px]!" />
-            )}
+          <div ref={flowRef} className="relative mt-1 min-h-0 flex-1">
+            <div className="absolute inset-0 overflow-hidden">
+              {flow && flow.links.length > 0 ? (
+                flowBox && <MoneyFlow bare columns={flow.columns} links={flow.links} formatValue={flow.formatValue} alerts={flow.alerts} tones={flow.tones} height={Math.max(120, flowBox.h)} />
+              ) : (
+                <EmptyState icon={<IconMoney size={24} />} label="No flow yet" tone="peach" className="min-h-0! h-full" />
+              )}
+            </div>
           </div>
         </section>
 
         {compare && (
-          <section aria-label={compare.label} className={cx(GLASS_CARD, "flex min-h-[230px] flex-col lg:col-start-2 lg:row-start-2")}>
+          <section aria-label={compare.label} className={cx(GLASS_CARD, "flex min-h-0 flex-col overflow-hidden max-lg:min-h-[240px] lg:col-start-2 lg:row-start-2")}>
             <h2 className={cx(CARD_TITLE, "flex h-[34px] items-center")}>{compare.label}</h2>
             <div className="min-h-0 flex-1 pt-1"><CompareBars items={compare.compare!} label={compare.label} /></div>
           </section>
@@ -213,9 +215,9 @@ export function CockpitScreen({ sites, onOpenSite, flow, flowTitle = "Where the 
             </div>
           )}
           {highlight && (
-            <section aria-label={highlight.title} title={highlight.hint} className={cx(GLASS_CARD, "flex min-h-0 flex-1 flex-col from-[rgba(252,239,231,0.78)]! to-[rgba(252,239,231,0.46)]!")}>
+            <section aria-label={highlight.title} title={highlight.hint} className={cx(GLASS_CARD, "flex min-h-0 flex-1 flex-col overflow-hidden from-[rgba(252,239,231,0.78)]! to-[rgba(252,239,231,0.46)]! max-lg:min-h-[380px]")}>
               <h2 className={cx(CARD_TITLE, "flex h-[34px] items-center")}>{highlight.title}</h2>
-              <div className="flex min-h-0 flex-1 flex-col items-center justify-center py-3">
+              <div className="flex min-h-[80px] flex-1 flex-col items-center justify-center py-3">
                 {highlight.parts?.length ? (
                   <Ring parts={highlight.parts} total={highlight.value ?? "–"} unit={highlight.unit} />
                 ) : (

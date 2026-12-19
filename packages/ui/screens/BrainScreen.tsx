@@ -18,6 +18,7 @@ import { ArcGauge, Sparkline } from "../components/ArcGauge";
 import { AskAnswer, AskField, AskSuggestions, type AskSource, type AskStatus } from "../components/AskBar";
 import { TrainingStatus } from "../components/TrainingStatus";
 import { cx } from "../components/cx";
+import { GLASS_CARD } from "../components/glass";
 import { EmptyState } from "./ScreenShell";
 
 export type BrainAsk = {
@@ -73,35 +74,35 @@ const ROUND = "flex size-[46px] shrink-0 items-center justify-center rounded-ful
 export function BrainScreen({ ask, model, assistant = { name: "Kelvin", role: "AI assistant" }, children, className }: BrainScreenProps) {
   const idle = ask.status === "idle";
   return (
-    <div className={cx("flex min-h-full flex-col gap-4", className)}>
-      <div className="flex w-full max-w-[680px] flex-col gap-3">
-        <AskField value={ask.value} onChange={ask.onChange} onSubmit={ask.onSubmit} loading={ask.status === "loading"} />
+    <div className={cx("flex flex-col gap-4 lg:h-full", className)}>
+      <div className="flex w-full max-w-[560px] shrink-0 flex-col gap-3">
+        <AskField value={ask.value} onChange={ask.onChange} onSubmit={ask.onSubmit} loading={ask.status === "loading"} className="h-[46px]! border border-white/80 bg-white/[0.55]! pl-5! shadow-none! [&_input]:text-[14px]!" />
         {(ask.status === "unknown" || ask.status === "error") && !!ask.suggestions?.length && <AskSuggestions suggestions={ask.suggestions} onPick={(q) => { ask.onChange(q); ask.onSubmit(q); }} />}
       </div>
-      <div className={cx("grid content-start items-stretch gap-4", model && "lg:grid-cols-[minmax(0,1fr)_minmax(280px,27%)]")}>
-        <section aria-label="Answer" className="flex min-h-[460px] min-w-0 flex-col rounded-[34px] bg-(--k-glass) p-8 text-(--k-text) shadow-(--k-shadow) xl:p-9">
+      <div className={cx("grid items-stretch gap-4 lg:grid-rows-[minmax(0,1fr)]", children ? "lg:h-full lg:shrink-0" : "lg:min-h-0 lg:flex-1", model && "lg:grid-cols-[minmax(0,1fr)_minmax(280px,30%)]")}>
+        <section aria-label="Answer" className={cx(GLASS_CARD, "flex min-h-0 flex-col overflow-y-auto [scrollbar-width:none] max-lg:min-h-[320px]", idle && "self-start")}>
           {idle ? (
             ask.suggestions?.length ? (
               <div className="flex flex-1 flex-col">
-                <div className="flex items-center gap-3"><span className={DISC}><IconBrain size={20} /></span><h2 className="text-[16px]! leading-none font-medium">Ask the Brain</h2></div>
-                <div className="mt-6 grid flex-1 content-start gap-3 sm:grid-cols-2">
+                <div className="flex items-center gap-3"><span className={DISC}><IconSearch size={18} /></span><h2 className="text-[16px]! leading-none font-medium">Ask the Brain</h2></div>
+                <div className="mt-4 grid flex-1 content-start gap-3 sm:grid-cols-2">
                   {ask.suggestions.map((q) => (
-                    <button key={q} type="button" onClick={() => { ask.onChange(q); ask.onSubmit(q); }} className="flex min-h-[120px] flex-col justify-between gap-4 rounded-[24px] bg-(--k-glass-strong) p-5 text-left shadow-(--k-shadow) outline-none transition-colors hover:bg-white/80 focus-visible:ring-2 focus-visible:ring-(--k-text)/40">
+                    <button key={q} type="button" onClick={() => { ask.onChange(q); ask.onSubmit(q); }} className="flex min-h-[104px] flex-col justify-between gap-3 rounded-[18px] border border-white/60 bg-white/[0.46] p-3.5 text-left outline-none transition-colors hover:bg-white/80 focus-visible:ring-2 focus-visible:ring-(--k-text)/40">
                       <span className={DISC}><IconSearch size={18} /></span>
-                      <span className="text-[18px] leading-snug font-medium text-(--k-text)">{q}</span>
+                      <span className="text-[15px] leading-snug font-medium text-[#111]">{q}</span>
                     </button>
                   ))}
                 </div>
               </div>
             ) : (
-              <EmptyState icon={<IconBrain size={30} />} label="Ask the Brain" />
+              <EmptyState icon={<IconSearch size={24} />} label="Ask the Brain" />
             )
           ) : (
             <AskAnswer status={ask.status} title={ask.title} answer={ask.answer} sources={ask.sources} error={ask.error} coverage={ask.coverage} onSourceSelect={ask.onSourceSelect} assistant={assistant} />
           )}
         </section>
         {model && (
-          <section aria-label={model.label ?? "Model"} className="flex min-w-0 flex-col rounded-[34px] bg-(--k-glass) p-7 text-(--k-text) shadow-(--k-shadow)">
+          <section aria-label={model.label ?? "Model"} className={cx(GLASS_CARD, "flex min-h-0 flex-col overflow-hidden max-lg:min-h-[420px]")}>
             <div className="flex items-center gap-3">
               <span className={DISC}><IconTag size={20} /></span>
               <h2 className="min-w-0 flex-1 text-[16px]! leading-none font-medium">{model.label ?? "Model"}</h2>
@@ -111,19 +112,19 @@ export function BrainScreen({ ask, model, assistant = { name: "Kelvin", role: "A
                 <button type="button" onClick={model.onOpen} aria-label="Open the model" className={ROUND}><IconArrowUpRight size={20} /></button>
               ) : null}
             </div>
-            <ArcGauge value={model.ratio ?? null} display={model.value != null ? `${model.value}${model.unit ?? ""}` : null} label={model.caption} size={240} sweep={270} className="mx-auto mt-6" />
+            <div className="flex min-h-[90px] flex-1 flex-col py-2"><ArcGauge fluid value={model.ratio ?? null} display={model.value != null ? `${model.value}${model.unit ?? ""}` : null} label={model.caption} sweep={270} /></div>
             {model.training && typeof model.progress === "number" && (
-              <div className="mt-4 h-[10px] w-full overflow-hidden rounded-full bg-(--k-surface2)" role="progressbar" aria-label="Training" aria-valuenow={Math.round(model.progress * 100)} aria-valuemin={0} aria-valuemax={100}>
+              <div className="mt-3 h-[8px] w-full shrink-0 overflow-hidden rounded-full bg-(--k-surface2)" role="progressbar" aria-label="Training" aria-valuenow={Math.round(model.progress * 100)} aria-valuemin={0} aria-valuemax={100}>
                 <div className="h-full rounded-full bg-(--k-text)" style={{ width: `${Math.max(2, model.progress * 100)}%` }} />
               </div>
             )}
             {!!model.history && model.history.length > 1 && (
-              <div className="mt-4" title={model.history.map((v, k) => `v${k + 1} ${(v * 100).toFixed(1)} %`).join(" · ")}>
-                <Sparkline values={model.history} height={80} tone="ink" />
+              <div className="mt-2 shrink-0" title={model.history.map((v, k) => `v${k + 1} ${(v * 100).toFixed(1)} %`).join(" · ")}>
+                <Sparkline values={model.history} height={56} tone="ink" />
               </div>
             )}
             {model.onRetrain && (
-              <button type="button" onClick={model.onRetrain} disabled={model.training} className="mt-auto h-[58px] w-full rounded-full bg-(--k-rail) px-6 text-[18px] font-medium text-white outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-(--k-text)/40 focus-visible:ring-offset-2 disabled:opacity-60">
+              <button type="button" onClick={model.onRetrain} disabled={model.training} className="mt-3 h-[44px] w-full shrink-0 rounded-full bg-[#111] px-6 text-[15px] font-medium text-white outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-(--k-text)/40 focus-visible:ring-offset-2 disabled:opacity-60">
                 Retrain
               </button>
             )}
