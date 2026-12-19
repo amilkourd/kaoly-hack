@@ -1,6 +1,6 @@
 // La carte de R6 : très arrondie, une image, une phrase en gros, une citation à filet, de gros boutons en verre.
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { Animated, Image, PanResponder, StyleSheet, Text, useWindowDimensions, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Image, PanResponder, Platform, StyleSheet, Text, useWindowDimensions, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { BlurView } from 'expo-blur';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -10,14 +10,16 @@ import { Haze } from './haze';
 import { Press } from './press';
 
 const WALL = require('../../assets/glacier-wall.jpg');
+// Sur le web, le flou d'arrière-plan déborde des coins arrondis du parent : il reprend son rayon.
+const WEB_ROUND = Platform.OS === 'web' ? ({ borderRadius: 'inherit' } as unknown as ViewStyle) : null;
 const WALL_RATIO = 2000 / 1270;
 
 /** Verre dépoli de R6 : vrai flou de ce qui est derrière, voile, liseré. `dark` = pastille « Meeting ». */
 export function Frost({ dark, veil }: { dark?: boolean; veil?: string }) {
   return (
     <>
-      <BlurView intensity={dark ? 42 : 30} tint={dark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: veil ?? (dark ? C.glassDark : C.glass) }]} />
+      <BlurView intensity={dark ? 42 : 30} tint={dark ? 'dark' : 'light'} style={[StyleSheet.absoluteFill, WEB_ROUND]} />
+      <View style={[StyleSheet.absoluteFill, WEB_ROUND, { backgroundColor: veil ?? (dark ? C.glassDark : C.glass) }]} />
     </>
   );
 }
