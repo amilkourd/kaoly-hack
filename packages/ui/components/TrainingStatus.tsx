@@ -37,8 +37,8 @@ export function TrainingStatus({ label, progress, value, unit, caption, icon, ac
         </div>
       )}
       {caption && <div className="mt-4 text-[21px] leading-tight text-(--k-faint)">{caption}</div>}
-      {p !== null && <StepProgress value={p} label={label} className="mt-7 h-[20px]!" />}
-      {action && <div className="mt-auto pt-9">{action}</div>}
+      {p !== null && <StepProgress value={p} label={label} className="mt-7 h-[22px]!" />}
+      {action && <div className="mt-12">{action}</div>}
     </div>
   );
 }

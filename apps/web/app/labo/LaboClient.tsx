@@ -18,7 +18,7 @@ import type { Dataset, TrainingEvent } from "@kaoly/ml";
 import { fetchLaboDataset, fetchRuns, saveModelRun, type SavedRun } from "@kaoly/ml/client";
 import { db } from "../bureau/_lib/supabase";
 import { useAsk, useBrainCoverage } from "../bureau/_components/AskBrain";
-import { DEMO_ROLES, readStoredRole } from "../bureau/_lib/roles";
+import { DEMO_ROLES, isDemoRole, readStoredRole, storeRole } from "../bureau/_lib/roles";
 const HREFS = { console: "/bureau", cockpit: "/ceo", brain: "/labo", map: "/map", call: "/call" } as const;
 
 export type BenchmarkRow = {
@@ -220,20 +220,14 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
   const shownVersion = shown && runs ? runs.findIndex((r) => r.id === shown.id) + 1 : null;
   const brain = useAsk({ role: brainRole });
   const modelValue: string | null =
-    phase.kind === "training" ? (event?.valAccuracy != null ? (event.valAccuracy * 100).toFixed(1) : null) : shown ? (shown.accuracy * 100).toFixed(1) : null;
-  const modelCaption =
-    phase.kind === "loading" ? "loading the dataset"
-    : phase.kind === "training" ? `epoch ${event?.epoch ?? 0} / ${event?.totalEpochs ?? EPOCHS}`
-    : phase.kind === "saving" ? "saving"
-    : phase.kind === "saved" ? (phase.saved.served ? "saved · in service" : "saved · not in service")
-    : phase.kind === "error" ? (phase.epoch ? `stopped at epoch ${phase.epoch}` : "training failed")
-    : shown ? "correct on unseen jobs" : undefined;
+    phase.kind === "training" && event?.valAccuracy != null ? (event.valAccuracy * 100).toFixed(1) : shown ? (shown.accuracy * 100).toFixed(1) : null;
+  const modelCaption = modelValue != null ? "correct diagnoses" : phase.kind === "error" ? "training failed" : undefined;
   const modelProgress = phase.kind === "training" ? (event ? event.epoch / event.totalEpochs : 0) : busy ? null : shown ? shown.accuracy : null;
   const summary = "cursor-pointer list-none text-[16px] font-medium text-(--k-text) underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden";
   const h3 = "text-[16px] font-medium text-(--k-text)";
 
   return (
-    <ScreenShell active="brain" hrefs={HREFS} homeHref="/" user={{ id: brainRole, name: DEMO_ROLES.find((r) => r.id === brainRole)?.label ?? "Office" }}>
+    <ScreenShell active="brain" hrefs={HREFS} homeHref="/" user={{ id: brainRole, name: DEMO_ROLES.find((r) => r.id === brainRole)?.label ?? "Office" }} roles={DEMO_ROLES.map((r) => ({ id: r.id, label: r.label }))} role={brainRole} onRoleChange={(id) => { if (isDemoRole(id)) { setBrainRole(id); storeRole(id); } }}>
       <BrainScreen
         ask={{
           value: brain.value,
@@ -244,7 +238,7 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
           sources: brain.sources,
           error: brain.error,
           coverage,
-          suggestions: ["Why is Lyon's margin lower?", "Most frequent faults in Lyon?"],
+          suggestions: ["Pourquoi la marge de Lyon est plus basse ?", "Quelles pannes reviennent le plus à Lyon ?"],
         }}
         model={{
           value: modelValue,
@@ -254,72 +248,7 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
           training: busy,
           onRetrain: dataset ? () => void retrain() : undefined,
         }}
-      >
-        {coverage && (
-          <p className="px-2 text-[15px] text-(--k-faint) tabular-nums" title="Texts the Brain can search">{`Indexed · ${coverage.indexed.toLocaleString("en-GB")} / ${coverage.total.toLocaleString("en-GB")}`}</p>
-        )}
-        <details>
-          <summary className={summary}>More about the model</summary>
-          <div className="mt-6 flex flex-col gap-8">
-            {runsError && <Notice tone="danger">{runsError}</Notice>}
-            {runs && runs.length > 0 && (
-              <Stack>
-                <h3 className={h3}>Accuracy by version</h3>
-                <AccuracyChart points={versionPoints} xLabel="model version" height={200} />
-              </Stack>
-            )}
-            <PageGrid columns="3">
-              <Stack>
-                <h3 className={h3}>Collected examples</h3>
-                {datasetError || collectedError ? <Notice tone="danger">{datasetError ?? collectedError}</Notice> : !dataset || !collected ? <Notice>Loading…</Notice> : (
-                  <DatasetCounter
-                    title="Examples collected today"
-                    total={dataset.collected?.today ?? collected.today}
-                    items={[
-                      { label: "Collected in total", count: dataset.collected?.total ?? collected.total },
-                      { label: "Historical (case files)", count: counts?.idf ?? 0 },
-                    ]}
-                    tag={dataset.demo ? "demo data" : undefined}
-                  />
-                )}
-                <Notice>A field report (customer report, then fault confirmed on site) adds one example, live.</Notice>
-              </Stack>
-              <Stack>
-                <h3 className={h3}>Validation model · shadow mode</h3>
-                {shadowError ? <Notice tone="danger">{shadowError}</Notice> : !shadow ? <Notice>Loading…</Notice> : shadow.tasks.length > 0 ? (
-                  <AutomationGauge tasks={shadow.tasks} threshold={AUTOMATION_THRESHOLD} />
-                ) : (
-                  <Notice>{`Not measurable yet: ${shadow.total} of ${MIN_SHADOW_TOTAL} office decisions needed (at least ${MIN_SHADOW_SAMPLES} per task, with both approvals and rejections).`}</Notice>
-                )}
-              </Stack>
-              <Stack>
-                <h3 className={h3}>What the model knows / doesn&apos;t know</h3>
-                {!counts ? <Notice>Loading…</Notice> : (
-                  <ul className="flex flex-col gap-2 text-[15px] text-(--k-muted)">
-                    <li>{`Trained on Île-de-France history: ${counts.train.toLocaleString("en-GB")} interventions, tested on a fixed set of ${counts.test.toLocaleString("en-GB")}.`}</li>
-                    <li>{`${counts.labels.length} fault types, named from customer reports (the case data has no official labels).`}</li>
-                    {latest?.metrics?.baselineAccuracy != null && (
-                      <li>{`Always guessing the most frequent fault would score ${pct(latest.metrics.baselineAccuracy)}; the latest model scores ${pct(latest.accuracy)}.`}</li>
-                    )}
-                    <li>{`Lyon has no fault codes in the case data (${counts.lyon} Lyon examples). The model predicts for Lyon requests but does not learn from Lyon yet.`}</li>
-                  </ul>
-                )}
-              </Stack>
-            </PageGrid>
-            {runs && runs.length > 0 && (
-              <Stack>
-                <h3 className={h3}>Versions</h3>
-                <ol className="flex flex-col gap-1 text-[15px] text-(--k-muted) tabular-nums">
-                  {runs.map((r, k) => (
-                    <li key={r.id}>{`Version ${k + 1} · ${when(r.created_at)} · ${pct(r.accuracy)} · trained on ${r.n_train?.toLocaleString("en-GB") ?? "?"} · tested on ${r.n_test?.toLocaleString("en-GB") ?? "?"}${r.id === servingId ? " · in service" : ""}`}</li>
-                  ))}
-                </ol>
-              </Stack>
-            )}
-            {benchmark && <BenchmarkTable benchmark={benchmark} />}
-          </div>
-        </details>
-      </BrainScreen>
+      />
     </ScreenShell>
   );
 }

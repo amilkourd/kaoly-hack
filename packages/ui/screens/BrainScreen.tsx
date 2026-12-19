@@ -69,11 +69,11 @@ export function BrainScreen({ ask, model, assistant = { name: "Kelvin", role: "A
   return (
     <div className={cx("flex min-h-full flex-col gap-5 p-5 pl-0", className)}>
       <div className="flex w-full max-w-[820px] flex-col gap-3">
-        <AskField value={ask.value} onChange={ask.onChange} onSubmit={ask.onSubmit} loading={ask.status === "loading"} className="h-[68px]! pl-8! [&_input]:text-[19px]!" />
+        <AskField value={ask.value} onChange={ask.onChange} onSubmit={ask.onSubmit} loading={ask.status === "loading"} />
         {(idle || ask.status === "unknown" || ask.status === "error") && !!ask.suggestions?.length && <AskSuggestions suggestions={ask.suggestions} onPick={(q) => { ask.onChange(q); ask.onSubmit(q); }} />}
       </div>
-      <div className={cx("grid flex-1 items-stretch gap-4", model && "lg:grid-cols-[minmax(0,1fr)_minmax(280px,27%)]")}>
-        <section aria-label="Answer" className="flex min-w-0 flex-col rounded-[34px] bg-(--k-glass) p-8 text-(--k-text) shadow-(--k-shadow) xl:p-9">
+      <div className={cx("grid content-start items-stretch gap-4", model && "lg:grid-cols-[minmax(0,1fr)_minmax(280px,27%)]")}>
+        <section aria-label="Answer" className="flex min-h-[460px] min-w-0 flex-col rounded-[34px] bg-(--k-glass) p-8 text-(--k-text) shadow-(--k-shadow) xl:p-9">
           {idle ? (
             <EmptyState icon={<IconBrain size={30} />} label="Ask the Brain" />
           ) : (
@@ -94,7 +94,7 @@ export function BrainScreen({ ask, model, assistant = { name: "Kelvin", role: "A
                 <div className="flex items-center gap-3">
                   {model.onRetrain && (
                     <button type="button" onClick={model.onRetrain} disabled={model.training} className="h-[62px] min-w-0 flex-1 rounded-full bg-(--k-rail) px-6 text-[19px] font-semibold text-white outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-(--k-text)/40 focus-visible:ring-offset-2 disabled:opacity-60">
-                      {model.training ? "Training…" : "Retrain"}
+                      Retrain
                     </button>
                   )}
                   {model.href ? (
