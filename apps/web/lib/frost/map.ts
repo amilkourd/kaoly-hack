@@ -16,6 +16,8 @@ export type MapAgency = { site: Site; lat: number; lng: number; techniciansWorki
 export type MapJob = { id: string; client: string; city: string | null; site: Site; lat: number; lng: number; issue: Issue; status: InterventionStatus; statusLabel: string; slot: string | null; technicianId: string | null };
 export type MapRoute = { jobId: string; technicianId: string; from: { lat: number; lng: number }; to: { lat: number; lng: number }; distanceKm: number; distanceKind: "straight_line_from_agency"; etaMin: number | null };
 
+const FAMILY: Record<string, string> = { cooling: "Cooling", ice: "Ice", leak: "Leak", electrical: "Electrical", heating: "Heating", door: "Door", mechanical: "Mechanical", other: "Other" };
+
 export function useMapData(role: DemoRole) {
   const q = useQueue();
   const mine = (s: string) => role === "ceo" || s === (role === "bureau_lyon" ? "lyon" : "paris");
@@ -84,8 +86,21 @@ export function useMapData(role: DemoRole) {
     return [...m.values()];
   }, [technicians]);
 
+  /** Today's jobs per fault family (icon key), most frequent first. */
+  const families = useMemo(() => {
+    const m = new Map<string, { icon: string; label: string; count: number }>();
+    for (const j of jobs) {
+      const k = j.issue.icon;
+      const f = m.get(k) ?? { icon: k, label: FAMILY[k] ?? "Other", count: 0 };
+      f.count++;
+      m.set(k, f);
+    }
+    return [...m.values()].sort((a, b) => b.count - a.count);
+  }, [jobs]);
+
   return {
     day: q.day,
+    families,
     agencies,
     loading: q.loading,
     error: q.loadError,

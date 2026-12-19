@@ -189,17 +189,21 @@
 
 ## web-builder
 
-_branche `agent/web-builder` · preview https://kaoly-hack-qsw39uwfd-snak1.vercel.app_
+_19/12 16:40_
 
-- **Fait (19/12 ~16:05)** : couche de données des nouveaux écrans dans `apps/web/lib/frost/` (sans rien de visuel) : `useConsole` / `useRecord` / `useApprovals`, `useCockpit`, `useDiagnosticModel` + `useAsk` + `useBrainCoverage`, `useMapData`, table panne / machine → clé d'icône (`cooling | ice | leak | electrical | heating | door | mechanical | other`) + libellé anglais court (`labels.ts`). Typés et compilés ; `useMapData` vu marcher sur `/map` (nouvelle route : 30 interventions géolocalisées, un point par agence, distance « from the agency »). Carte et frise sombre retirées de `/bureau`. Constat : tous les techniciens ont les coordonnées de leur agence (65 Paris, 26 Lyon) : la position affichée est l'agence, dite comme telle.
-- **Fait (vu marcher sur preview, 19/12 ~15:45)** :
-  - Style R8 de `main` fusionné ; `/bureau` calqué sur `/design/bureau` : champ « Ask the Brain » (`AskField`) en haut de la colonne, pile de cartes (`RowList` / `InterventionRow`), fiche à droite. Une question (champ ou pastilles de la fiche) affiche la réponse et ses sources **à la place de la fiche** (`AskAnswer`), bouton rond de retour à la fiche. Sources cliquables vers les fiches (`?intervention=`), titres en mots (« Repair · Condensing unit · Boulangerie… »), références retirées.
-  - Cartes : titre = panne en mots (constatée, sinon « Possible cause · … »), sinon machine en anglais (« Condensing unit », marque en info-bulle) ; `progress` = étapes réellement atteintes / total ; `RouteCard` seulement pour une intervention « en cours » avec position du technicien (aucune le 2 déc. : rien n'est affiché).
-  - Frise : étapes lues en base (On site / Report grisés tant qu'ils n'ont pas eu lieu). Note de dispatch en mots, références en info-bulle. Pas de barre de décision sur un dossier déjà planifié.
-  - `/ceo` et `/labo` : `AskBar` (pilule + pastilles + réponse) ; panneaux d'une même rangée à la même hauteur, rien ne déborde à 1280 px. `/labo` : « 28,317 of 54,083 texts indexed » depuis `v_brain_coverage` (somme `indexes` / somme `a_indexer`) ; Retrain noir.
-  - Re-testé à 15:31 : `modifie` sur proposition (autre créneau) et sur brouillon de facture (montant 175 €, facture émise) ; lignes de test supprimées par ID.
-- **Pas encore** : avatar par technicien (`technician={{ id, name }}` et `Avatar` pas encore publiés par ui-redesign) ; texte des réponses du Brain encore avec références et dates brutes (REQUESTS 15:45 → ml-data).
-- **Bloqué** : rien.
+- **Fait** (vérifié sur preview Vercel à 1500×900, fusionné par l'orchestrateur) :
+  - /bureau, /ceo, /labo et /map sont branchés sur les écrans de `packages/ui`, avec des données réelles.
+  - Urbanist est la police unique, en 300 à 500.
+  - Cockpit : jauge en arc pour la marge, barres Paris/Lyon pour le délai de facturation, anneau pour les heures d'administration, flux d'argent.
+  - Brain : jauge à 270° et courbe des versions.
+  - Plus aucune phrase d'explication sur les pages de web-builder ; la landing ne montre plus que des libellés.
+- **Prêt dans les hooks, pas encore affiché** (en attente des props de ui-redesign) :
+  - `useSiteOps()` dans `lib/frost/cockpit.ts` : utilisation, coût horaire complet et interventions par jour travaillé, par site, initiales ambiguës exclues.
+  - `useMapData().families` : interventions du jour par famille de panne.
+- **Pas fait** :
+  - Clic réel sur ✓ d'un devis de test : aucune ligne de test n'existe et je n'ai que la lecture SQL, donc je n'ai touché aucune ligne réelle.
+  - /call (propriété de voice-agent) garde trois phrases d'aide.
+- **Ne touche plus `packages/ui/`** (ui-redesign en est le seul auteur).
 
 ## mobile-builder
 
