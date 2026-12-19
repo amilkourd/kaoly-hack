@@ -14,7 +14,7 @@ export type TrainingStatusProps = {
 export function TrainingStatus({ label, progress, value, unit, className }: TrainingStatusProps) {
   const p = typeof progress === "number" ? Math.max(0, Math.min(1, progress)) : null;
   return (
-    <div className={cx("flex min-w-0 flex-col gap-4 rounded-[20px] border border-(--k-border) bg-(--k-glass) p-6 text-(--k-text) shadow-(--k-shadow)", className)}>
+    <div className={cx("flex min-w-0 flex-col gap-4 rounded-[32px] bg-(--k-glass) p-6 text-(--k-text) shadow-(--k-shadow)", className)}>
       <div className="text-[17px] leading-tight text-(--k-muted)">{label}</div>
       {value != null && (
         <div className="flex items-baseline gap-1.5">

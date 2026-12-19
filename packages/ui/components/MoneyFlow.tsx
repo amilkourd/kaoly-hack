@@ -133,7 +133,7 @@ export function MoneyFlow({ columns, links, formatValue = fmtEur, height = 360, 
   }
 
   return (
-    <div className={cx("rounded-[20px] border border-(--k-border) bg-(--k-glass) p-7 text-(--k-text) shadow-(--k-shadow)", className)}>
+    <div className={cx("rounded-[32px] bg-(--k-glass) p-7 text-(--k-text) shadow-(--k-shadow)", className)}>
       {links.length === 0 ? (
         <p className="text-[15px] text-(--k-muted)">No flow to show.</p>
       ) : (

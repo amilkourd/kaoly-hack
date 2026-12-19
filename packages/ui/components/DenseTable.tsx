@@ -45,7 +45,7 @@ export function DenseTable<T>({ columns, rows, rowKey, onRowActivate, filterPlac
   };
 
   return (
-    <div className={cx("flex flex-col overflow-hidden rounded-[20px] border border-(--k-border) bg-(--k-glass) shadow-(--k-shadow)", className)}>
+    <div className={cx("flex flex-col overflow-hidden rounded-[32px] bg-(--k-glass) shadow-(--k-shadow)", className)}>
       <div className="p-2.5">
         <input
           value={q}
