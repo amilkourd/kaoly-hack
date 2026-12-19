@@ -60,6 +60,7 @@ export default function BrainMock() {
         model={{
           value: accuracy === null ? null : Math.round(accuracy * 100),
           unit: "%",
+          ratio: accuracy,
           caption: accuracy === null ? "not trained yet" : running ? `round ${epoch} of ${EPOCHS}` : "correct diagnoses",
           progress: running ? epoch / EPOCHS : accuracy,
           training: running,

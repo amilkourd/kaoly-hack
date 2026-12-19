@@ -251,8 +251,8 @@ export const FAKE_CONSOLE_DETAILS: Record<string, ConsoleDetail> = {
 // ───────── Cockpit et Brain (concepts du 19 déc.) : chiffres FACTICES ─────────
 export const FAKE_COCKPIT: { sites: CockpitSite[]; flow: CockpitFlow; highlight: CockpitHighlight } = {
   sites: [
-    { id: "paris", name: "Paris", href: "/design/bureau", metrics: [{ label: "Margin", value: "41", unit: "%" }, { label: "Days to invoice", value: "4" }] },
-    { id: "lyon", name: "Lyon", href: "/design/bureau", alerts: 1, metrics: [{ label: "Margin", value: "26", unit: "%" }, { label: "Days to invoice", value: "17" }] },
+    { id: "paris", name: "Paris", href: "/design/bureau", metrics: [{ label: "Margin", value: "41", unit: "%", ratio: 0.41 }, { label: "Days to invoice", value: "4", compare: [{ label: "Paris", value: 4, display: "4 days" }, { label: "Lyon", value: 17, display: "17 days" }] }] },
+    { id: "lyon", name: "Lyon", href: "/design/bureau", alerts: 1, metrics: [{ label: "Margin", value: "26", unit: "%", ratio: 0.26 }, { label: "Days to invoice", value: "17" }] },
   ],
   flow: {
     columns: [["Paris", "Lyon"], ["Collected", "Overdue", "Not invoiced"]],
@@ -268,7 +268,7 @@ export const FAKE_COCKPIT: { sites: CockpitSite[]; flow: CockpitFlow; highlight:
     ],
     formatValue: (v: number) => `€${Math.round(v)}k`,
   },
-  highlight: { title: "Admin hours", value: "300", unit: "h", caption: "per year, potential" },
+  highlight: { title: "Admin hours", value: "300", unit: "h", caption: "per year, potential", parts: [{ label: "Status calls", value: 170, display: "170 h" }, { label: "Intake calls", value: 130, display: "130 h" }] },
 };
 
 export const FAKE_BRAIN = {
