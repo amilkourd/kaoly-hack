@@ -394,7 +394,6 @@ function DetailPanel({ item: i, role, prediction, realtimeLost, detail, error, s
       : null;
   const off = busy || realtimeLost;
 
-  const route = i.technicien_id ? routeOf(i) : undefined;
   const machine = machineName(i.equipements?.type) ?? i.materiel_libre;
   const brand = [i.equipements?.marque, i.equipements?.modele].filter(Boolean).join(" ");
 
@@ -429,14 +428,6 @@ function DetailPanel({ item: i, role, prediction, realtimeLost, detail, error, s
             ))}
           </div>
         </div>
-        {route && (
-          <InterventionTimeline
-            className="w-full max-w-[520px] shrink-0 self-start xl:w-[46%]"
-            steps={timelineFor(i, detail)}
-            eta={route.eta ? { value: route.eta.value, unit: route.eta.unit } : undefined}
-            aside={<OpsMap variant="bare" focus="route" points={[]} route={route} mapboxToken={MAPBOX} />}
-          />
-        )}
       </div>
 
       <div className="mt-7 flex flex-col gap-3 rounded-[24px] bg-(--k-surface) p-5">

@@ -26,13 +26,13 @@ export function friendlyError(action: string, error: { code?: string | null }): 
 type Intervention = Tables<"interventions">;
 
 export type QueueItem = Intervention & {
-  clients: { raison_sociale: string; enseigne: string | null; adresse: string | null; code_postal: string | null; ville: string | null; lat: number | null; lng: number | null } | null;
+  clients: { raison_sociale: string; enseigne: string | null; adresse: string | null; code_postal: string | null; ville: string | null; telephone: string | null; lat: number | null; lng: number | null } | null;
   equipements: { type: string | null; marque: string | null; modele: string | null } | null;
   employes: { prenom: string | null; nom: string | null; lat: number | null; lng: number | null } | null;
 };
 
 export const QUEUE_SELECT =
-  "*, clients(raison_sociale, enseigne, adresse, code_postal, ville, lat, lng), equipements(type, marque, modele), employes(prenom, nom, lat, lng)";
+  "*, clients(raison_sociale, enseigne, adresse, code_postal, ville, telephone, lat, lng), equipements(type, marque, modele), employes(prenom, nom, lat, lng)";
 
 /** Requests created after the import (Kelvin, WhatsApp, office) that are still open. */
 const OPEN = "(a_planifier,planifiee,en_cours,en_attente_piece,client_absent)";
