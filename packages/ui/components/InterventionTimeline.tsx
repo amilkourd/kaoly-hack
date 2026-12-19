@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { cx } from "./cx";
 
 export type TimelineStep = {
@@ -9,49 +10,67 @@ export type TimelineStep = {
 
 export type InterventionTimelineProps = {
   steps: TimelineStep[];
-  /** Gros chiffre en bas (ex. ETA du technicien). */
+  /** Chiffre en bas à droite (R1 : « 20 / minutes »). */
   eta?: { value: string; unit: string; label?: string };
+  /** Carte qui déborde du bord droit, comme dans R1 (ex. <OpsMap variant="bare" … />). */
+  aside?: ReactNode;
   className?: string;
 };
 
-/** Fil d'une intervention : nœuds lumineux sur une ligne pointillée (R1). */
-export function InterventionTimeline({ steps, eta, className }: InterventionTimelineProps) {
+const DASH = (c: string) => `repeating-linear-gradient(to bottom, ${c} 0 7px, transparent 7px 12px)`;
+
+function Node({ state }: { state: TimelineStep["state"] }) {
+  if (state === "todo") {
+    return (
+      <span className="relative z-10 flex size-[30px] shrink-0 items-center justify-center rounded-full border-2 border-white/[0.13] bg-(--k-night)">
+        <span className="size-[12px] rounded-full bg-white/30" />
+      </span>
+    );
+  }
   return (
-    <div className={cx("flex flex-col rounded-(--k-radius-card) border border-(--k-border) bg-(--k-surface) p-5", className)}>
-      <ol className="relative flex flex-col gap-5">
-        <span className="absolute top-3 bottom-3 left-[11px] border-l border-dashed border-(--k-border-strong)" aria-hidden />
-        {steps.map((s, i) => (
-          <li key={i} className="relative flex items-start gap-3">
-            <span
-              className={cx(
-                "relative z-10 mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full",
-                s.state === "done" && "bg-(--k-surface3)",
-                s.state === "current" && "bg-(--k-accent-soft) shadow-[0_0_16px_var(--k-accent-glow)]",
-                s.state === "todo" && "bg-(--k-surface2)",
-              )}
-            >
-              <span
-                className={cx(
-                  "rounded-full",
-                  s.state === "done" && "size-2.5 bg-(--k-text)",
-                  s.state === "current" && "size-3 bg-(--k-accent)",
-                  s.state === "todo" && "size-2.5 bg-(--k-faint)",
-                )}
-              />
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className={cx("text-sm", s.state === "todo" ? "text-(--k-faint)" : "text-(--k-text)")}>{s.label}</div>
-              {s.detail && <div className="text-xs text-(--k-muted)">{s.detail}</div>}
-            </div>
-            {s.at && <span className="font-mono text-[11px] text-(--k-faint)">{s.at}</span>}
-          </li>
-        ))}
+    <span
+      className={cx("relative z-10 flex size-[30px] shrink-0 items-center justify-center rounded-full border-[2.5px] bg-(--k-night)", state === "current" ? "border-white/55" : "border-white/30")}
+      style={state === "current" ? { boxShadow: "0 0 16px rgba(255,255,255,0.38), inset 0 0 6px rgba(255,255,255,0.18)" } : undefined}
+    >
+      <span className="size-[13px] rounded-full bg-white" />
+    </span>
+  );
+}
+
+/**
+ * Fil d'une intervention, d'après R1 : carte quasi noire (rayon 32), ligne verticale en pointillés,
+ * nœuds = point blanc dans un anneau gris ; étape en cours = anneau plus clair avec halo ; à venir = anneaux éteints.
+ */
+export function InterventionTimeline({ steps, eta, aside, className }: InterventionTimelineProps) {
+  return (
+    <div className={cx("relative overflow-hidden rounded-[32px] bg-(--k-night) text-(--k-night-text)", className)}>
+      {aside && (
+        <div className="absolute inset-y-0 right-0 w-[56%]" style={{ maskImage: "linear-gradient(to right, transparent 0, black 42%)", WebkitMaskImage: "linear-gradient(to right, transparent 0, black 42%)" }}>
+          {aside}
+        </div>
+      )}
+      <ol className={cx("relative flex flex-col py-[34px] pr-6 pl-[38px]", aside && "max-w-[62%]")}>
+        {steps.map((s, i) => {
+          const last = i === steps.length - 1;
+          const lit = s.state === "done";
+          return (
+            <li key={i} className={cx("relative flex items-start gap-[17px]", !last && "pb-[30px]")}>
+              {!last && <span aria-hidden className="absolute top-[30px] bottom-0 left-[14.25px] w-[1.5px]" style={{ backgroundImage: DASH(lit ? "rgba(255,255,255,0.5)" : "rgba(255,255,255,0.17)") }} />}
+              <Node state={s.state} />
+              <div className="min-w-0 flex-1 pt-[4px]">
+                <div className={cx("text-[17px] leading-[22px]", s.state === "todo" ? "text-white/40" : "text-(--k-night-text)")}>{s.label}</div>
+                {s.detail && <div className={cx("mt-0.5 text-[13px] leading-[18px]", s.state === "todo" ? "text-white/25" : "text-(--k-night-muted)")}>{s.detail}</div>}
+              </div>
+              {s.at && <span className="pt-[6px] text-[13px] leading-[18px] text-(--k-night-muted) tabular-nums">{s.at}</span>}
+            </li>
+          );
+        })}
       </ol>
       {eta && (
-        <div className="mt-5 flex items-baseline justify-end gap-1.5">
-          {eta.label && <span className="mr-auto text-xs text-(--k-muted)">{eta.label}</span>}
-          <span className="text-4xl font-semibold text-(--k-text) tabular-nums">{eta.value}</span>
-          <span className="text-sm text-(--k-muted)">{eta.unit}</span>
+        <div className={cx("flex flex-col items-center pb-[30px]", aside ? "absolute right-[30px] bottom-0" : "ml-auto w-fit pr-[34px]")}>
+          <span className="text-[20px] leading-none font-medium tabular-nums">{eta.value}</span>
+          <span className="mt-1.5 text-[13px] leading-none text-(--k-night-muted)">{eta.unit}</span>
+          {eta.label && <span className="mt-2 text-[11px] leading-none text-(--k-night-faint)">{eta.label}</span>}
         </div>
       )}
     </div>

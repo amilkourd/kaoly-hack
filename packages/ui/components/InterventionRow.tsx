@@ -9,8 +9,8 @@ export type InterventionRowProps = {
   site: Site;
   equipment?: string;
   predictedFault: string;
-  /** 0..1 */
-  confidence: number;
+  /** 0..1 ; null / absent = pas de prédiction, la jauge est masquée. */
+  confidence?: number | null;
   status: InterventionStatus;
   live?: boolean;
   time?: string;
@@ -19,44 +19,47 @@ export type InterventionRowProps = {
   onSelect?: () => void;
 };
 
+/** Ligne de file — sans référence directe : sobre, mêmes surfaces et même typo que le reste. */
 export function InterventionRow(p: InterventionRowProps) {
-  const pct = Math.round(p.confidence * 100);
-  const confCls = pct >= 80 ? "bg-(--k-success)" : pct >= 60 ? "bg-(--k-warning)" : "bg-(--k-danger)";
+  const pct = typeof p.confidence === "number" ? Math.round(p.confidence * 100) : null;
   const content = (
     <>
-      <div className="flex w-14 shrink-0 flex-col items-start gap-1">
+      <div className="flex w-[46px] shrink-0 flex-col items-start gap-1.5">
+        {p.time && <span className="text-[13px] leading-none text-(--k-text) tabular-nums">{p.time}</span>}
         <SiteBadge site={p.site} compact />
-        {p.time && <span className="font-mono text-[11px] text-(--k-faint)">{p.time}</span>}
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="truncate text-sm font-medium text-(--k-text)">{p.client}</span>
+          <span className="truncate text-[15px] leading-tight font-medium text-(--k-text)">{p.client}</span>
           {p.live && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-(--k-accent-soft) px-1.5 py-0.5 text-[10px] font-semibold text-(--k-accent) uppercase">
-              <span className="size-1.5 animate-pulse rounded-full bg-(--k-accent)" /> en direct
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] leading-none text-(--k-accent-ink)">
+              <span className="size-[7px] rounded-full bg-(--k-accent)" /> Live
             </span>
           )}
         </div>
-        <div className="truncate text-xs text-(--k-muted)">
+        <div className="mt-1 truncate text-[13px] leading-tight text-(--k-muted)">
           {p.equipment ? `${p.equipment} · ` : ""}
-          <span className="text-(--k-text)/80">{p.predictedFault}</span>
+          {p.predictedFault}
         </div>
       </div>
-      <div className="flex w-20 shrink-0 flex-col items-end gap-1" title="Confiance du modèle de diagnostic">
-        <span className="font-mono text-xs text-(--k-text) tabular-nums">{pct} %</span>
-        <div className="h-1 w-16 overflow-hidden rounded-full bg-(--k-surface3)">
-          <div className={cx("h-full rounded-full", confCls)} style={{ width: `${pct}%` }} />
+      {pct !== null && (
+        <div className="flex w-[52px] shrink-0 flex-col items-end gap-1.5" title="Diagnostic model confidence">
+          <span className="text-[13px] leading-none text-(--k-text) tabular-nums">{pct} %</span>
+          <span className="block h-[3px] w-full overflow-hidden rounded-full bg-(--k-text)/10">
+            <span className="block h-full rounded-full bg-(--k-text)" style={{ width: `${pct}%` }} />
+          </span>
         </div>
-      </div>
-      <div className="w-24 shrink-0 text-right">
+      )}
+      <div className="flex w-[104px] shrink-0 flex-col items-end gap-1">
         <StatusPill status={p.status} />
-        {p.technician && <div className="mt-1 truncate text-[11px] text-(--k-faint)">{p.technician}</div>}
+        {p.technician && <span className="max-w-full truncate text-[12px] leading-none text-(--k-muted)">{p.technician}</span>}
       </div>
     </>
   );
   const cls = cx(
-    "flex w-full items-center gap-3 border-b border-(--k-border) px-3 py-2.5 text-left transition-colors",
-    p.selected ? "bg-(--k-surface2) shadow-[inset_2px_0_0_var(--k-accent)]" : "hover:bg-(--k-surface2)/60",
+    "flex w-full items-center gap-3.5 px-[18px] py-[13px] text-left outline-none backdrop-blur-2xl transition-colors first:rounded-t-[20px] last:rounded-b-[20px] focus-visible:ring-2 focus-visible:ring-(--k-text)/40 focus-visible:ring-inset",
+    p.selected ? "bg-(--k-glass-strong)" : "bg-(--k-glass)",
+    p.onSelect && !p.selected && "hover:bg-white/60",
   );
   return p.onSelect ? (
     <button type="button" className={cls} onClick={p.onSelect} aria-pressed={p.selected}>

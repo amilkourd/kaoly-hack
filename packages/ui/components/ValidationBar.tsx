@@ -1,6 +1,7 @@
 "use client";
 import { Button } from "@heroui/react";
 import { useEffect } from "react";
+import { IconCheck, IconClose, IconWave } from "../icons";
 import { cx } from "./cx";
 
 export type ValidationBarProps = {
@@ -13,21 +14,15 @@ export type ValidationBarProps = {
   /** Active les raccourcis R / M / V. */
   shortcuts?: boolean;
   isDisabled?: boolean;
+  /** light = sur panneau clair (défaut) · glass = sur image ou carte sombre, littéral R6. */
+  tone?: "light" | "glass";
   className?: string;
 };
 
-function Wave() {
-  return (
-    <svg viewBox="0 0 20 16" className="h-4 w-5" aria-hidden>
-      {[3, 9, 14, 6, 11, 4].map((h, i) => (
-        <rect key={i} x={1 + i * 3.2} y={8 - h / 2} width={1.6} height={h} rx={0.8} fill="currentColor" />
-      ))}
-    </svg>
-  );
-}
-
-/** Barre pilule ✕ / onde / ✓ (R6) + avis du modèle en mode ombre. */
-export function ValidationBar({ onValidate, onEdit, onReject, model, shortcuts, isDisabled, className }: ValidationBarProps) {
+/**
+ * R6 : trois boutons pilule de verre de même ton — ✕ large, onde étroite, ✓ large — et une légende grise centrée dessous.
+ */
+export function ValidationBar({ onValidate, onEdit, onReject, model, shortcuts, isDisabled, tone = "light", className }: ValidationBarProps) {
   useEffect(() => {
     if (!shortcuts || isDisabled) return;
     const h = (e: KeyboardEvent) => {
@@ -43,41 +38,44 @@ export function ValidationBar({ onValidate, onEdit, onReject, model, shortcuts, 
     return () => window.removeEventListener("keydown", h);
   }, [shortcuts, isDisabled, onValidate, onEdit, onReject]);
 
-  const pill = "h-11 rounded-full border border-(--k-border) bg-(--k-glass) text-(--k-text) backdrop-blur-md hover:bg-(--k-surface3)";
+  const glass = tone === "glass";
+  const pill = cx(
+    "h-[50px] min-w-0 rounded-full border-0 p-0 shadow-none outline-none transition-colors focus-visible:ring-2 disabled:opacity-40",
+    glass ? "bg-white/[0.16] text-white backdrop-blur-xl hover:bg-white/[0.26] focus-visible:ring-white/70" : "bg-(--k-text)/[0.08] text-(--k-text) hover:bg-(--k-text)/[0.14] focus-visible:ring-(--k-text)/50",
+  );
+  const keys = [onReject && "R reject", onEdit && "M dictate", onValidate && "V approve"].filter(Boolean).join(" · ");
   return (
-    <div className={cx("flex flex-col gap-2", className)}>
-      <div className="flex items-center gap-2">
+    <div className={cx("flex flex-col gap-3", className)}>
+      <div className="flex items-center gap-[10px]">
         {onReject && (
-          <Button aria-label="Refuser (R)" className={cx(pill, "flex-1")} isDisabled={isDisabled} onPress={onReject}>
-            <span className="text-lg">✕</span>
+          <Button aria-label="Reject (R)" className={cx(pill, "flex-1")} isDisabled={isDisabled} onPress={onReject}>
+            <IconClose size={22} />
           </Button>
         )}
         {onEdit && (
-          <Button aria-label="Modifier en dictant (M)" className={cx(pill, "w-16 shrink-0")} isDisabled={isDisabled} onPress={onEdit}>
-            <Wave />
+          <Button aria-label="Edit by voice (M)" className={cx(pill, "w-[62px] shrink-0")} isDisabled={isDisabled} onPress={onEdit}>
+            <IconWave size={22} />
           </Button>
         )}
         {onValidate && (
-          <Button aria-label="Valider (V)" className={cx(pill, "flex-[1.4] bg-(--k-text) text-(--k-bg) hover:bg-(--k-text)/90")} isDisabled={isDisabled} onPress={onValidate}>
-            <span className="text-lg font-semibold text-(--k-bg)">✓</span>
+          <Button aria-label="Approve (V)" className={cx(pill, "flex-1")} isDisabled={isDisabled} onPress={onValidate}>
+            <IconCheck size={22} />
           </Button>
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-2 text-[11px] text-(--k-muted)">
-        {shortcuts ? <span className="font-mono text-(--k-faint)">R refuser · M dicter · V valider</span> : <span />}
-        <span className="flex items-center gap-1.5 whitespace-nowrap">
-          <span className="size-1.5 rounded-full bg-(--k-accent) shadow-[0_0_8px_var(--k-accent-glow)]" />
-          mode ombre :{" "}
+      <p className={cx("text-center text-[12px] leading-[17px]", glass ? "text-white/45" : "text-(--k-muted)")}>
+        {shortcuts && keys && <span className="block">{keys}</span>}
+        <span className="block">
+          Shadow mode ·{" "}
           {model ? (
             <>
-              le modèle aurait <b className="text-(--k-text)">{model.decision === "valider" ? "validé" : "refusé"}</b>{" "}
-              <span className="font-mono">{Math.round(model.confidence * 100)} %</span>
+              the validation model would have {model.decision === "valider" ? "approved" : "rejected"} · <span className="tabular-nums">{Math.round(model.confidence * 100)} %</span>
             </>
           ) : (
-            "pas encore d'avis"
+            "not measurable yet"
           )}
         </span>
-      </div>
+      </p>
     </div>
   );
 }
