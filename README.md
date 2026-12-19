@@ -7,7 +7,7 @@
 | **Team Name** | `Frost` |
 | **Builders (2)** | Amil — [github.com/amilkourd](https://github.com/amilkourd) |
 | **Live Frontend / App URL (1-Click Testable)** | **[https://kaoly-hack.vercel.app](https://kaoly-hack.vercel.app)** |
-| **Demo Link** | **[https://kaoly-hack.vercel.app](https://kaoly-hack.vercel.app)** (interactive: every screen runs on the live database) |
+| **Demo Link** | **[https://kaoly-hack.vercel.app/landing/frost-demo.mp4](https://kaoly-hack.vercel.app/landing/frost-demo.mp4)** (60-second film, also on the home page) · interactive demo: [https://kaoly-hack.vercel.app](https://kaoly-hack.vercel.app), every screen runs on the live database |
 | **AI Agent Orchestration Chart** | **Embedded in Section 5 below** |
 
 > **Judge 1-Click Access:** No login required. Open the URL and pick a screen (home page buttons, then the left rail on every screen). The office switch (Paris office / Lyon office / CEO) is a button, not an account.

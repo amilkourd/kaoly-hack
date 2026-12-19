@@ -95,6 +95,19 @@ h1 span{bottom:calc(36% + 50vw)}h1 b{top:auto;bottom:36%}
 .footer-nav a{color:#a1a1a1;text-decoration:none;transition:color .3s}
 .footer-nav a:hover{color:#f1f1f1}
 .qa p{font-size:clamp(22px,2.35vw,45px);line-height:1.15;letter-spacing:-.025em}
+
+/* Film de démo : cadre arrondi, sans marge blanche inutile ; trois boutons qui passent à la ligne sur téléphone */
+.slot{border-radius:clamp(14px,1.6vw,28px);overflow:hidden;background:#0d0d10;box-shadow:0 40px 90px -40px rgb(13 44 69/.45)}
+.film{scroll-margin-top:0}
+html{scroll-behavior:smooth}
+@media(max-width:700px){
+.film{padding-left:max(18px,5.4vw);padding-right:max(18px,5.4vw)}
+.cta{flex-wrap:wrap;bottom:max(20px,4vh)}
+.cta .btn{flex:1 1 40%}
+.cta .btn.primary{flex-basis:100%}
+h1 span{bottom:calc(42% + 50vw)}h1 b{bottom:42%}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
@@ -104,10 +117,14 @@ h1 span{bottom:calc(36% + 50vw)}h1 b{top:auto;bottom:36%}
   <div class="cta">
     <a class="btn primary" href="/bureau">Dashboard<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     <a class="btn" href="/call"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h2.7l1.5 4-2 1.4a12 12 0 0 0 6.3 6.3l1.4-2 4 1.5v2.7a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>Try it</a>
+    <a class="btn" href="#film"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l10.5-6.5L8 5.5Z"/></svg>Watch the demo</a>
   </div>
   <h1><span>Frost prepares <br>Brévane for the</span> <b>great change</b></h1>
   <img class="ice" src="/landing/seracs-front.webp" alt="">
 </div>
+<section class="band film" id="film" aria-label="Demo film">
+  <div class="slot"><video controls playsinline preload="metadata" poster="/landing/frost-demo-poster.jpg" src="/landing/frost-demo.mp4"></video></div>
+</section>
 <section class="band">
   <table>
     <thead><tr><th scope="col">Brévane before</th><th scope="col">Brévane with Frost</th></tr></thead>
