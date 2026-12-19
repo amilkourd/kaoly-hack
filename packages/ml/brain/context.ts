@@ -3,6 +3,7 @@ import { getServiceSupabase } from "@kaoly/shared";
 import { T } from "./schema";
 import type { BrainSource, ContextForResponse } from "./types";
 import { directHistory } from "./direct";
+import { faultWords } from "./faults";
 
 const fmtDate = (d: string | null) => {
   if (!d) return null;
@@ -33,7 +34,7 @@ export async function contextFor(interventionId: string): Promise<ContextForResp
       snippet: [
         last.symptome && `Reported: ${last.symptome}`,
         found && `Found: ${found}`,
-        last.code_panne && `Fault: ${last.code_panne}`,
+        last.code_panne && `Fault: ${faultWords(String(last.code_panne))}`,
         last.resultat && `Outcome: ${last.resultat}`,
       ].filter(Boolean).join(" · "),
       interventionId: id,
