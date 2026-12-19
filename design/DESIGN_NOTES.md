@@ -76,7 +76,7 @@ Toutes les apps web partagent la **coque R2** (rail noir d'icônes + grand panne
 
 ## /labo — Labo IA
 
-1. **Zones** : rail · **NeuralNetCanvas plein cadre au centre** (fond noir, rubans R5, neurones teal R1), légendé entrée « 18 / 278 variables » et sorties = 14 codes de panne · en surimpression en haut à gauche : époque, perte, précision (mono) · colonne droite en **cartes verre** (R2) : AccuracyChart par version (80,1 % → 83,4 %), DatasetCounter « exemples collectés aujourd'hui » (StatCounters R6), AutomationGauge (mode ombre), carte « Ce que le modèle sait / ne sait pas » · bas : carte « Vision — agence automatisée » (étiquetée vision).
+1. **Zones** : rail · **NeuralNetCanvas plein cadre au centre** (fond noir, rubans R5, neurones teal R1), légendé entrée « 18 / 157 variables » et sorties = 14 codes de panne · en surimpression en haut à gauche : époque, perte, précision (mono) · colonne droite en **cartes verre** (R2) : AccuracyChart par version (80,1 % → 83,4 %), DatasetCounter « exemples collectés aujourd'hui » (StatCounters R6), AutomationGauge (mode ombre), carte « Ce que le modèle sait / ne sait pas » · bas : carte « Vision — agence automatisée » (étiquetée vision).
 2. **Geste principal** : **« Ré-entraîner »** (bouton pilule clair) → le réseau s'anime pour de vrai.
 3. **Composants** : NeuralNetCanvas, AccuracyChart, DatasetCounter, StatCounters, AutomationGauge, KpiTile.
 4. **Réfs** : R5 rubans, R1 lueur teal, R3 gros chiffre de précision, R6 compteurs, R2 cartes verre.
@@ -113,3 +113,54 @@ Toutes les apps web partagent la **coque R2** (rail noir d'icônes + grand panne
 ## Où servent les 7 références
 
 R1 bureau (timeline + tracé), labo (lueur), call (actions teal), landing · R2 coque de toutes les apps, cartes verre du labo, fond de landing et /call · R3 KPI du cockpit et du bureau, précision du labo · R4 onglets du bureau, carte caméra + carrousel terrain, RoleSwitcher · R5 MoneyFlow du cockpit, rubans du réseau · R6 ValidationBar, barre pilule et compteurs terrain, onde vocale de /call · R7 palette ⌘K du bureau, envoi terrain, panneau de /call, landing.
+
+---
+
+# Branchement : données réelles → composants (pour les builders)
+
+Les props des composants sont **gelées** à partir de 14h40 (ajouts optionnels seulement). Statut base → statut affiché : `toUiStatus(statut, { valideeAt, creePar })` exporté par `@kaoly/ui` (`a_planifier` → nouveau / à valider, `planifiee` → planifié, `en_cours`, `terminee` → terminé, `en_attente_piece` / `client_absent` / `annulee` → problème). Ville : `interventions.site` (`paris` / `lyon`).
+
+## /bureau
+| Composant | Données |
+|---|---|
+| InterventionRow (file) | `interventions` du jour de démo (`demo_today()` = 2 déc. 2026) + temps réel `interventions` (INSERT → `live` 10 s si `cree_par` ≠ `import`) · `client` = `clients.nom` · `equipment` = `equipements` ou `materiel_libre` (Lyon) · `predictedFault` = `panne_predite` · `confidence` = `confiance` · `status` = `toUiStatus(statut, …)` · `technician` = `techniciens` (ou `tech_initiales` Lyon) |
+| InterventionTimeline | `agent_actions` où `objet_id` = l'intervention (temps réel), + `appels`, `validations`, `rapports` → étapes done / current / todo |
+| ValidationBar | `onValidate/onEdit/onReject` → RPC `log_validation(objet_type 'intervention', objet_id, decision 'valide'/'modifie'/'rejete', duree_sec, role, …, p_prediction_modele)` · `model` = `validations.prediction_modele` (mode ombre) ou `null` |
+| OpsMap | points = `clients.lat/lng` des interventions du jour + techniciens ; `route` = du technicien proposé au client (ligne droite à défaut d'itinéraire) ; `eta` = `trajet_min` ou `distance_km` de `propose_slot` · token `NEXT_PUBLIC_MAPBOX_TOKEN` |
+| PlanningGrid | `planning` + `interventions.technicien_id / date_prevue / creneau` ; `onMove` → RPC `assign_tech` ; suggestions → RPC `propose_slot(p_intervention_id)` (technicien, créneau, distance_km, score) |
+| TranscriptView | `appels.transcript` (+ `messages` WhatsApp par `intervention_id`) ; lignes « action » = `agent_actions` du même appel |
+| MediaCard / ContextChips | `medias` (`storage_path`, `contexte` jsonb → puces) |
+| KpiTile (bandeau) | comptes sur `interventions` du jour par `statut` / `cree_par` |
+
+## /ceo
+| Composant | Données |
+|---|---|
+| KpiTile Paris / Lyon | agrégats `interventions` + `factures` par `site` (requêtes dans `docs/CLAIMS.md`) |
+| MoneyFlow | vue de flux du backend : site → type de panne → facturé / impayé (`columns` + `links`) |
+| Journal des agents | `agent_actions` order by `created_at desc` + temps réel |
+| StatCounters « heures libérées » | `validations.duree_sec` + `agent_actions` (méthode dans CLAIMS) |
+| DenseTable techniciens | agrégats par `technicien_id` |
+
+## /labo
+| Composant | Données |
+|---|---|
+| NeuralNetCanvas | `train()` de `@kaoly/ml` → un `TrainingEvent` par époque (réseau **157 → 32 → 16 → 14**, `inputNames` / `outputNames`) |
+| AccuracyChart (époques) | `TrainingEvent.valAccuracy ?? accuracy` |
+| AccuracyChart (versions) | `/api/predict/runs` (`model_runs.testAccuracy`) |
+| DatasetCounter / StatCounters | `/api/predict/dataset` + temps réel `dataset_items` (par `source_type`) |
+| AutomationGauge | `validations` : taux d'accord `prediction_modele.decision` vs `decision`, par `objet_type` |
+| Carte « sait / ne sait pas » | `Dataset.demo`, `Dataset.source` ; Lyon sans `code_panne` |
+
+## Terrain (page caméra)
+| Composant | Données |
+|---|---|
+| Pilules « intervention du jour » | `interventions` du technicien connecté, `date_prevue` = jour de démo |
+| ContextChips | `equipements` (machine, âge), historique (`interventions` du même `equipement_id`), `appels` liés, heure, lieu (`clients.ville`) |
+| CameraCaptureButton / UploadRow | vidéo → Storage `medias` puis RPC `add_media` ; `progress` = vraie progression d'upload |
+| VoiceNoteButton | dictée → RPC `write_report` (`panne_constatee`, `code_panne`, `dicte = true`) |
+
+## /call
+| Composant | Données |
+|---|---|
+| TranscriptView | transcription LiveKit en direct + `agent_actions` de l'appel (temps réel) |
+| InterventionTimeline (fin d'appel) | l'intervention créée par `create_intervention` + `/api/predict` (panne, confiance) |

@@ -62,8 +62,8 @@ function Block({ name, refs, children, wide }: { name: string; refs: string; chi
 }
 
 export default function ComposantsPage() {
-  // Faux événements d'entraînement (mock: true) aux dimensions du vrai réseau 278 → 32 → 16 → 14
-  const events = useMemo(() => mockTrainingEvents(30, [278, 32, 16, 14]).map((e) => ({ ...e, outputNames: OUT_CODES })), []);
+  // Faux événements d'entraînement (mock: true) aux dimensions du vrai réseau 157 → 32 → 16 → 14
+  const events = useMemo(() => mockTrainingEvents(30, [157, 32, 16, 14]).map((e) => ({ ...e, outputNames: OUT_CODES })), []);
   const [ei, setEi] = useState(0);
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
@@ -198,7 +198,7 @@ export default function ComposantsPage() {
             <AutomationGauge tasks={FAKE_AUTOMATION} threshold={0.9} />
           </Block>
 
-          <Block name="NeuralNetCanvas" refs="R5 rubans, R1 teal · réseau 278 → 32 → 16 → 14 (entrée échantillonnée)" wide>
+          <Block name="NeuralNetCanvas" refs="R5 rubans, R1 teal · réseau 157 → 32 → 16 → 14 (entrée échantillonnée)" wide>
             <NeuralNetCanvas event={events[ei]} height={420} />
             <div className="mt-2 flex items-center gap-3 px-1 text-xs text-(--k-muted)">
               <button type="button" onClick={() => { setEi(0); setPlaying(true); }} className="rounded-full bg-(--k-surface3) px-3 py-1.5 text-(--k-text) hover:bg-(--k-border-strong)">

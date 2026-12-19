@@ -80,7 +80,7 @@ export default function LaboMock() {
           <Zone name="Réseau" note="NeuralNetCanvas plein cadre — impulsions à chaque époque">
             <NeuralNetCanvas event={event} height={440} inputLabels={TOY_INPUTS} outputLabels={TOY_OUTPUTS} />
             <p className="mt-2 px-1 text-[11px] text-(--k-faint)">
-              Maquette : un mini-réseau est réellement entraîné dans votre navigateur, sur un <b>jeu factice</b>. Dans l'app : le vrai modèle 278 → 32 → 16 → 14 et ses 14 codes de panne.
+              Maquette : un mini-réseau est réellement entraîné dans votre navigateur, sur un <b>jeu factice</b>. Dans l'app : le vrai modèle 157 → 32 → 16 → 14 et ses 14 codes de panne.
             </p>
           </Zone>
           <Zone name="Précision par époque" note="AccuracyChart — R3">
