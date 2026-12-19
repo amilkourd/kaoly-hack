@@ -549,6 +549,7 @@ export type Database = {
           created_at: string
           updated_at: string
           est_test: boolean
+          proposition: Json | null
         }
         Insert: {
           id: string
@@ -590,6 +591,7 @@ export type Database = {
           created_at?: string
           updated_at?: string
           est_test?: boolean
+          proposition?: Json | null
         }
         Update: {
           id?: string
@@ -631,6 +633,7 @@ export type Database = {
           created_at?: string
           updated_at?: string
           est_test?: boolean
+          proposition?: Json | null
         }
         Relationships: []
       }
@@ -1274,6 +1277,18 @@ export type Database = {
       }
     }
     Functions: {
+      accept_proposition: {
+        Args: {
+          p_intervention_id: string
+          p_role?: string | null
+          p_duree_sec?: number | null
+          p_user_id?: string | null
+          p_technicien_id?: string | null
+          p_date?: string | null
+          p_creneau?: string | null
+        }
+        Returns: Database['public']['Tables']['interventions']['Row']
+      }
       add_media: {
         Args: {
           p_intervention_id: string
@@ -1368,6 +1383,15 @@ export type Database = {
           p_prediction_modele?: Json | null
         }
         Returns: Database['public']['Tables']['validations']['Row']
+      }
+      propose_and_store: {
+        Args: {
+          p_intervention_id: string
+          p_date_debut?: string | null
+          p_jours?: number | null
+          p_agent?: string | null
+        }
+        Returns: Json
       }
       propose_slot: {
         Args: {

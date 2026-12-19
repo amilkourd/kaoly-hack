@@ -32,3 +32,30 @@ export const CODES_PANNE: Record<string, string> = {
   'MECA-02': 'Bruit / vibrations',
   AUTRE: 'Autre',
 };
+
+/** Créneau proposé par propose_slot. */
+export type CreneauPropose = {
+  technicien_id: string;
+  technicien_nom: string;
+  specialite: 'froid' | 'cuisine' | null;
+  date: string;          // 'YYYY-MM-DD'
+  creneau: string;       // '08:00-10:00'
+  distance_km: number | null;
+  charge_jour: number;
+  planning_connu: boolean;
+  score: number;
+};
+
+/** Contenu de interventions.proposition (écrit par propose_and_store, lu par la Console Bureau). */
+export type Proposition = CreneauPropose & {
+  alternatives: CreneauPropose[];
+  propose_par: string;   // 'Kelvin'
+  propose_le: string;    // ISO
+};
+
+/** Codes SQLSTATE renvoyés par les RPC (error.code côté supabase-js). Messages en anglais. */
+export const RPC_ERRORS = {
+  P0002: 'not_found',      // client / intervention / fichier introuvable
+  P0001: 'slot_unavailable', // créneau déjà pris, ou aucun créneau libre
+  '22023': 'invalid_value',  // valeur invalide (resultat, type de média, proposition absente)
+} as const;
