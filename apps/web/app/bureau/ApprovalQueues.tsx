@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@heroui/react";
-import { SiteBadge } from "@kaoly/ui";
+import { GlassPanel, IconCheck, IconEdit, Notice, PageGrid, SectionHeader, SiteBadge } from "@kaoly/ui";
 import { db } from "./_lib/supabase";
 import { friendlyError, showTests } from "./_lib/data";
 import { canWrite, type DemoRole } from "./_lib/roles";
@@ -11,7 +11,7 @@ type Draft = { id: string | null; site: string | null; raison_sociale: string | 
 
 const eur = (v: number | null) => (v == null ? "—" : new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(v));
 /** Oldest first; only the head of each queue is shown, the count is in the title. */
-const VISIBLE = 6;
+const VISIBLE = 3;
 const site = (s: string | null) => (s === "lyon" ? "lyon" : "paris") as "paris" | "lyon";
 
 function Actions(p: {
@@ -32,25 +32,26 @@ function Actions(p: {
     return (
       <>
         <label className="flex items-center gap-2">
-          <span>Amount excl. tax (€)</span>
-          <input type="number" min="0" step="0.01" value={mine.value} autoFocus onChange={(e) => p.setEditing({ id: p.id, value: e.target.value })} className="w-28" />
+          <span className="text-[15px] text-(--k-muted)">€ excl. tax</span>
+          <input type="number" min="0" step="0.01" value={mine.value} autoFocus onChange={(e) => p.setEditing({ id: p.id, value: e.target.value })} className="w-28 rounded-full bg-(--k-text)/[0.06] px-3 py-1.5 tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-(--k-text)/40" />
         </label>
         <Button size="sm" isDisabled={p.busy || !valid} onPress={() => p.onAmend(Math.round(v * 100) / 100)}>{`Correct and ${p.okLabel.toLowerCase()}`}</Button>
-        <Button size="sm" isDisabled={p.busy} onPress={() => p.setEditing(null)}>Back</Button>
+        <Button size="sm" variant="ghost" isDisabled={p.busy} onPress={() => p.setEditing(null)}>Back</Button>
       </>
     );
   }
   return (
     <>
       <Button size="sm" isDisabled={p.busy} onPress={p.onOk}>{p.okLabel}</Button>
-      <Button size="sm" isDisabled={p.busy} onPress={() => p.setEditing({ id: p.id, value: p.amount != null ? String(p.amount) : "" })}>Edit amount</Button>
-      <Button size="sm" isDisabled={p.busy} onPress={p.onCancel}>Cancel</Button>
+      <Button size="sm" variant="secondary" isDisabled={p.busy} onPress={() => p.setEditing({ id: p.id, value: p.amount != null ? String(p.amount) : "" })}>Edit amount</Button>
+      <Button size="sm" variant="ghost" isDisabled={p.busy} onPress={p.onCancel}>Cancel</Button>
     </>
   );
 }
 
 /** Two one-click approval queues: quotes waiting to be sent, draft invoices prepared from field reports. */
 export function ApprovalQueues({ role }: { role: DemoRole }) {
+  const mine = (st: string | null) => role === "ceo" || st === (role === "bureau_lyon" ? "lyon" : "paris");
   const [quotes, setQuotes] = useState<Quote[] | null>(null);
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -112,62 +113,83 @@ export function ApprovalQueues({ role }: { role: DemoRole }) {
     }
   };
 
+  const q = quotes?.filter((x) => mine(x.site)) ?? null;
+  const d = drafts?.filter((x) => mine(x.site)) ?? null;
+  const row = "flex flex-wrap items-center gap-3 border-t border-(--k-border) py-3 first:border-t-0 first:pt-0 last:pb-0";
+  const more = (n: number) => (n > VISIBLE ? <Notice className="mt-3">{`${n - VISIBLE} more, oldest first.`}</Notice> : null);
+
   return (
-    <section aria-label="Approvals" className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-      <div className="flex flex-col gap-3">
-        <h2>{`Quotes to send${quotes ? ` · ${quotes.length}` : ""}`}</h2>
-        {!quotes ? <p>Loading…</p> : quotes.length === 0 ? <p>No quote waiting.</p> : (
-          <ul className="flex flex-col gap-3">
-            {quotes.slice(0, VISIBLE).map((q) => (
-              <li key={q.id} className="flex flex-wrap items-center gap-3">
-                <SiteBadge site={site(q.site)} compact />
-                <span className="min-w-0 flex-1">{`${q.clients?.raison_sociale ?? "Customer"} · ${eur(q.montant_ht)}`}</span>
-                {canWrite(role, q.site) && (
-                  <Actions
-                    id={q.id}
-                    amount={q.montant_ht}
-                    okLabel="Send"
-                    busy={busy !== null}
-                    editing={editing}
-                    setEditing={setEditing}
-                    onOk={() => void decide("devis", q.id, "valide", `Quote for ${q.clients?.raison_sociale ?? "the customer"} sent`)}
-                    onCancel={() => void decide("devis", q.id, "rejete", `Quote for ${q.clients?.raison_sociale ?? "the customer"} cancelled`)}
-                    onAmend={(a) => void decide("devis", q.id, "modifie", `Quote for ${q.clients?.raison_sociale ?? "the customer"} corrected to ${eur(a)} and sent`, a)}
-                  />
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+    <PageGrid columns="2">
+      <div className="flex flex-col gap-4">
+        <SectionHeader icon={<IconEdit size={17} />} title="Quotes to send" hint={q ? String(q.length) : undefined} />
+        <GlassPanel>
+          {!q ? <Notice>Loading…</Notice> : q.length === 0 ? <Notice>No quote waiting.</Notice> : (
+            <>
+              <ul className="flex flex-col">
+                {q.slice(0, VISIBLE).map((x) => (
+                  <li key={x.id} className={row}>
+                    <SiteBadge site={site(x.site)} compact />
+                    <span className="min-w-0 flex-1 truncate text-[16px]">{x.clients?.raison_sociale ?? "Customer"}</span>
+                    <span className="text-[16px] font-medium tabular-nums">{eur(x.montant_ht)}</span>
+                    {canWrite(role, x.site) && (
+                      <div className="flex w-full flex-wrap items-center gap-2">
+                        <Actions
+                          id={x.id}
+                          amount={x.montant_ht}
+                          okLabel="Send"
+                          busy={busy !== null}
+                          editing={editing}
+                          setEditing={setEditing}
+                          onOk={() => void decide("devis", x.id, "valide", `Quote for ${x.clients?.raison_sociale ?? "the customer"} sent`)}
+                          onCancel={() => void decide("devis", x.id, "rejete", `Quote for ${x.clients?.raison_sociale ?? "the customer"} cancelled`)}
+                          onAmend={(a) => void decide("devis", x.id, "modifie", `Quote for ${x.clients?.raison_sociale ?? "the customer"} corrected to ${eur(a)} and sent`, a)}
+                        />
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {more(q.length)}
+            </>
+          )}
+        </GlassPanel>
       </div>
-      <div className="flex flex-col gap-3">
-        <h2>{`Invoices to validate${drafts ? ` · ${drafts.length}` : ""}`}</h2>
-        {!drafts ? <p>Loading…</p> : drafts.length === 0 ? <p>No draft invoice. A technician&apos;s report prepares one here.</p> : (
-          <ul className="flex flex-col gap-3">
-            {drafts.slice(0, VISIBLE).map((d) => (
-              <li key={d.id} className="flex flex-wrap items-center gap-3">
-                <SiteBadge site={site(d.site)} compact />
-                <span className="min-w-0 flex-1">{`${d.raison_sociale ?? "Customer"} · ${eur(d.montant_ht)}`}</span>
-                {d.id && canWrite(role, d.site ?? "") && (
-                  <Actions
-                    id={d.id}
-                    amount={d.montant_ht}
-                    okLabel="Issue"
-                    busy={busy !== null}
-                    editing={editing}
-                    setEditing={setEditing}
-                    onOk={() => void decide("facture", d.id!, "valide", `Invoice for ${d.raison_sociale ?? "the customer"} issued`)}
-                    onCancel={() => void decide("facture", d.id!, "rejete", `Draft invoice for ${d.raison_sociale ?? "the customer"} cancelled`)}
-                    onAmend={(a) => void decide("facture", d.id!, "modifie", `Invoice for ${d.raison_sociale ?? "the customer"} corrected to ${eur(a)} and issued`, a)}
-                  />
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+      <div className="flex flex-col gap-4">
+        <SectionHeader icon={<IconCheck size={17} />} title="Invoices to validate" hint={d ? String(d.length) : undefined} />
+        <GlassPanel>
+          {!d ? <Notice>Loading…</Notice> : d.length === 0 ? <Notice>No draft invoice. A technician&apos;s report prepares one here.</Notice> : (
+            <>
+              <ul className="flex flex-col">
+                {d.slice(0, VISIBLE).map((x) => (
+                  <li key={x.id} className={row}>
+                    <SiteBadge site={site(x.site)} compact />
+                    <span className="min-w-0 flex-1 truncate text-[16px]">{x.raison_sociale ?? "Customer"}</span>
+                    <span className="text-[16px] font-medium tabular-nums">{eur(x.montant_ht)}</span>
+                    {x.id && canWrite(role, x.site ?? "") && (
+                      <div className="flex w-full flex-wrap items-center gap-2">
+                        <Actions
+                          id={x.id}
+                          amount={x.montant_ht}
+                          okLabel="Issue"
+                          busy={busy !== null}
+                          editing={editing}
+                          setEditing={setEditing}
+                          onOk={() => void decide("facture", x.id!, "valide", `Invoice for ${x.raison_sociale ?? "the customer"} issued`)}
+                          onCancel={() => void decide("facture", x.id!, "rejete", `Draft invoice for ${x.raison_sociale ?? "the customer"} cancelled`)}
+                          onAmend={(a) => void decide("facture", x.id!, "modifie", `Invoice for ${x.raison_sociale ?? "the customer"} corrected to ${eur(a)} and issued`, a)}
+                        />
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {more(d.length)}
+            </>
+          )}
+        </GlassPanel>
       </div>
-      {done && <p role="status">{`${done} · saved in validations.`}</p>}
-      {error && <p role="alert">{error}</p>}
-    </section>
+      {done && <Notice>{done}.</Notice>}
+      {error && <Notice tone="danger">{error}</Notice>}
+    </PageGrid>
   );
 }

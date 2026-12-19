@@ -3,21 +3,31 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@heroui/react";
 import {
-  DenseTable,
+  DiagnosisStages,
+  GlassPanel,
+  IconChat,
+  IconConsole,
+  IconJob,
+  IconTeam,
   InterventionRow,
   InterventionTimeline,
-  KpiTile,
   MediaCard,
+  Notice,
   OpsMap,
+  Page,
+  PageGrid,
+  PageHeader,
   PlanningGrid,
   RoleSwitcher,
+  SectionHeader,
   SiteBadge,
+  Stack,
   StatusPill,
+  Tabs,
   TranscriptView,
   ValidationBar,
   toUiStatus,
-  type DenseColumn,
-  type OpsMapPoint,
+  toUiStatusLabel,
   type OpsMapRoute,
   type PlanningBlock,
   type TimelineStep,
@@ -34,6 +44,7 @@ import {
   equipmentLabel,
   hhmm,
   logValidation,
+  niceDay,
   parseTranscript,
   proposeSlots,
   techName,
@@ -45,26 +56,27 @@ import { useDetail, usePredictions, useQueue, type Prediction } from "./_lib/use
 import { faultName } from "./_lib/faults";
 import { ApprovalQueues } from "./ApprovalQueues";
 import { AskBrain } from "./_components/AskBrain";
+import { FrostShell } from "./_components/FrostShell";
 
 const MAPBOX = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 type Site = "paris" | "lyon";
 const siteOf = (s: string): Site => (s === "lyon" ? "lyon" : "paris");
 const uiStatus = (i: QueueItem) => toUiStatus(i.statut, { valideeAt: i.validee_at, creePar: i.cree_par });
+const statusLabel = (i: QueueItem) => (i.statut === "a_planifier" && !i.validee_at ? "To validate" : toUiStatusLabel(i.statut));
+const okPred = (p: Prediction | null) => (p && "label" in p ? p : null);
+/** "Wed 2 Dec · 08:00-10:00" */
+const when = (date?: string | null, slot?: string | null) => [niceDay(date), slot].filter(Boolean).join(" · ");
 
 const ACTION_LABELS: Record<string, string> = {
   find_client: "Customer found",
   create_intervention: "Request created",
   propose_slot: "Slots proposed",
   assign_tech: "Technician assigned",
+  accept_proposition: "Proposal accepted",
   log_validation: "Office decision",
   write_report: "Report written",
   add_media: "Media added",
 };
-
-function formatDay(day: string) {
-  const d = new Date(`${day}T12:00:00Z`);
-  return d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-}
 
 export function BureauConsole() {
   const params = useSearchParams();
@@ -83,7 +95,12 @@ export function BureauConsole() {
     window.history.replaceState(null, "", u);
   };
 
-  const { day, incoming, planned, techs, loading, loadError, rt, liveIds } = useQueue();
+  const q = useQueue();
+  const { day, techs, loading, loadError, rt, liveIds } = q;
+  // Each office sees its own site; the CEO sees both.
+  const mine = (i: QueueItem) => role === "ceo" || i.site === (role === "bureau_lyon" ? "lyon" : "paris");
+  const incoming = useMemo(() => q.incoming.filter(mine), [q.incoming, role]); // eslint-disable-line react-hooks/exhaustive-deps
+  const planned = useMemo(() => q.planned.filter(mine), [q.planned, role]); // eslint-disable-line react-hooks/exhaustive-deps
   const [extraForPred, setExtraForPred] = useState<QueueItem[]>([]);
   const predItems = useMemo(() => [...incoming, ...extraForPred], [incoming, extraForPred]);
   const predictionFor = usePredictions(predItems);
@@ -108,82 +125,90 @@ export function BureauConsole() {
   useEffect(() => {
     if (selectedId && (all.has(selectedId) || selectedId === wanted)) return;
     const first = incoming[0] ?? planned[0];
-    if (first) setSelectedId(first.id);
-  }, [all, incoming, planned, selectedId]);
+    setSelectedId(first ? first.id : null);
+  }, [all, incoming, planned, selectedId, wanted]);
   const cur = selectedId ? all.get(selectedId) ?? null : null;
   const { detail, error: detailError } = useDetail(cur?.id ?? null);
-
-  const toValidate = incoming.filter((i) => i.statut === "a_planifier" && !i.validee_at).length;
+  const last = rt.lastUpdate ? hhmm(rt.lastUpdate.toISOString()) : null;
 
   return (
-    <main className="flex flex-col gap-4 p-4">
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <div className="flex flex-col">
-          <h1>Office console</h1>
-          <p>{day ? `${formatDay(day)} · demo day` : "Loading the demo day…"}</p>
-        </div>
-        <p role="status">
-          {rt.state === "live" && `Live · last update ${rt.lastUpdate ? hhmm(rt.lastUpdate.toISOString()) : "—"}`}
-          {rt.state === "connecting" && "Connecting to live updates…"}
-          {rt.state === "lost" && `Live connection lost · last update ${rt.lastUpdate ? hhmm(rt.lastUpdate.toISOString()) : "—"} · decisions are disabled`}
-        </p>
-        <div className="ml-auto flex items-center gap-4">
-          <a href="/" className="underline-offset-4 hover:underline">Home</a>
-          <RoleSwitcher roles={DEMO_ROLES} value={role} onChange={pickRole} />
-        </div>
-      </header>
-
-      <AskBrain
-        role={role}
-        site={role === "bureau_lyon" ? "lyon" : role === "bureau_paris" ? "paris" : undefined}
-        interventionId={cur?.id}
-        equipementId={cur?.equipement_id}
-        clientId={cur?.client_id}
-        contextLabel={cur ? clientLabel(cur) : null}
-        suggestions={cur?.equipement_id ? [/froid|groupe|chambre|vitrine|armoire/i.test(cur.equipements?.type ?? "") ? "Dernière intervention sur ce groupe froid ?" : "Dernière intervention sur cette machine ?", "Quelles pannes reviennent chez ce client ?"] : ["Quelles pannes reviennent le plus cette semaine ?"]}
-      />
-
-      {loadError && <p role="alert">Could not load the queue: {loadError}</p>}
-
-      <section aria-label="Today" className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <KpiTile label="To validate" value={loading ? "…" : String(toValidate)} />
-        <KpiTile label="From Kelvin" value={loading ? "…" : String(incoming.length)} />
-        <KpiTile label="Planned today" value={loading ? "…" : String(planned.length)} />
-        <KpiTile label="In progress" value={loading ? "…" : String(planned.filter((i) => i.statut === "en_cours").length)} />
-      </section>
-
-      <ApprovalQueues role={role} />
-
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(420px,1.15fr)_minmax(360px,1fr)_minmax(360px,1fr)]">
-        <Queue
-          loading={loading}
-          day={day}
-          incoming={incoming}
-          planned={planned}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
-          liveIds={liveIds}
-          predictionFor={predictionFor}
+    <FrostShell active="bureau">
+      <Page>
+        <PageHeader
+          title="Office console"
+          subtitle={day ? niceDay(day, { long: true }) : "Loading…"}
+          status={rt.state === "live" ? `Live${last ? ` · ${last}` : ""}` : rt.state === "connecting" ? "Connecting…" : "Live connection lost · decisions are disabled"}
+          actions={<RoleSwitcher roles={DEMO_ROLES} value={role} onChange={pickRole} />}
         />
-        {cur ? (
-          <DetailPanel key={cur.id} item={cur} role={role} prediction={predictionFor(cur)} realtimeLost={rt.state === "lost"} detail={detail} error={detailError} />
-        ) : (
-          <section aria-label="Request">{loading ? <p>Loading…</p> : <p>Select a request in the queue.</p>}</section>
-        )}
-        <MapAndConversation items={[...incoming, ...planned]} cur={cur} detail={detail} onSelect={(id) => all.has(id) && setSelectedId(id)} />
-      </div>
 
-      {day && <Planning day={day} planned={planned} techs={techs} role={role} realtimeLost={rt.state === "lost"} />}
-      <p>Fault names are inferred from customer reports (the case data has no official labels). The diagnostic model learned from Île-de-France; Lyon has no fault codes yet.</p>
-    </main>
+        <GlassPanel>
+          <AskBrain
+            role={role}
+            site={role === "bureau_lyon" ? "lyon" : role === "bureau_paris" ? "paris" : undefined}
+            interventionId={cur?.id}
+            equipementId={cur?.equipement_id}
+            clientId={cur?.client_id}
+            contextLabel={cur ? clientLabel(cur) : null}
+            suggestions={cur?.equipement_id ? [/froid|groupe|chambre|vitrine|armoire/i.test(cur.equipements?.type ?? "") ? "Dernière intervention sur ce groupe froid ?" : "Dernière intervention sur cette machine ?", "Quelles pannes reviennent chez ce client ?"] : ["Quelles pannes reviennent le plus cette semaine ?"]}
+          />
+        </GlassPanel>
+
+        {loadError && <Notice tone="danger">Could not load the queue: {loadError}</Notice>}
+
+        <PageGrid columns="console">
+          <Queue loading={loading} incoming={incoming} planned={planned} selectedId={selectedId} onSelect={setSelectedId} liveIds={liveIds} predictionFor={predictionFor} />
+          {cur ? (
+            <DetailPanel key={cur.id} item={cur} role={role} prediction={predictionFor(cur)} realtimeLost={rt.state === "lost"} detail={detail} error={detailError} />
+          ) : (
+            <Stack>
+              <SectionHeader icon={<IconJob size={17} />} title="Request" />
+              <GlassPanel><Notice>{loading ? "Loading…" : "Select a request in the queue."}</Notice></GlassPanel>
+            </Stack>
+          )}
+          <Side cur={cur} detail={detail} />
+        </PageGrid>
+
+        <ApprovalQueues role={role} />
+
+        {day && <Planning day={day} planned={planned} techs={techs} role={role} realtimeLost={rt.state === "lost"} />}
+
+        <Notice>Fault names are inferred from customer reports (the case data has no official labels). The diagnostic model learned from Île-de-France; Lyon has no fault codes yet.</Notice>
+      </Page>
+    </FrostShell>
   );
 }
 
 // ───────── queue ─────────
 
+function Rows({ items, p, timeOf, withCause }: { items: QueueItem[]; p: { selectedId: string | null; onSelect: (id: string) => void; liveIds: Set<string>; predictionFor: (i: QueueItem) => Prediction | null }; timeOf: (i: QueueItem) => string | undefined; withCause?: boolean }) {
+  return (
+    <div className="flex flex-col gap-px overflow-hidden rounded-[20px] shadow-(--k-shadow)">
+      {items.map((i) => {
+        const ok = withCause ? okPred(p.predictionFor(i)) : null;
+        return (
+          <InterventionRow
+            key={i.id}
+            client={clientLabel(i)}
+            site={siteOf(i.site)}
+            equipment={equipmentLabel(i)}
+            predictedFault={ok ? `Possible cause · ${faultName(ok.label)}` : ""}
+            confidence={null}
+            status={uiStatus(i)}
+            statusLabel={statusLabel(i)}
+            live={p.liveIds.has(i.id)}
+            time={timeOf(i)}
+            technician={techName(i) ?? undefined}
+            selected={i.id === p.selectedId}
+            onSelect={() => p.onSelect(i.id)}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
 function Queue(p: {
   loading: boolean;
-  day: string | null;
   incoming: QueueItem[];
   planned: QueueItem[];
   selectedId: string | null;
@@ -191,88 +216,41 @@ function Queue(p: {
   liveIds: Set<string>;
   predictionFor: (i: QueueItem) => Prediction | null;
 }) {
-  const columns: DenseColumn<QueueItem>[] = [
-    { key: "slot", header: "Slot", value: (i) => i.creneau ?? "", width: "92px" },
-    { key: "site", header: "Site", value: (i) => i.site, render: (i) => <SiteBadge site={siteOf(i.site)} compact />, width: "56px" },
-    { key: "client", header: "Customer", value: (i) => clientLabel(i) },
-    { key: "type", header: "Type", value: (i) => i.type ?? "" },
-    { key: "tech", header: "Technician", value: (i) => techName(i) ?? "" },
-    { key: "status", header: "Status", value: (i) => i.statut, render: (i) => <StatusPill status={uiStatus(i)} /> },
-  ];
   return (
-    <section aria-label="Queue" className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <h2>Incoming requests</h2>
-        {p.loading ? (
-          <p>Loading…</p>
-        ) : p.incoming.length === 0 ? (
-          <p>No request waiting. Kelvin answers the calls; new requests appear here live.</p>
-        ) : (
-          <div className="flex flex-col">
-            {p.incoming.map((i) => {
-              const pr = p.predictionFor(i);
-              const ok = pr && "label" in pr ? pr : null;
-              return (
-                <InterventionRow
-                  key={i.id}
-                  client={clientLabel(i)}
-                  site={siteOf(i.site)}
-                  equipment={equipmentLabel(i)}
-                  predictedFault={ok ? `Possible cause · ${faultName(ok.label)}` : i.symptome ? "Possible cause · asking the model" : "No customer report"}
-                  confidence={ok?.confidence ?? 0}
-                  status={uiStatus(i)}
-                  live={p.liveIds.has(i.id)}
-                  time={hhmm(i.date_demande ?? i.created_at)}
-                  technician={techName(i)}
-                  selected={i.id === p.selectedId}
-                  onSelect={() => p.onSelect(i.id)}
-                />
-              );
-            })}
-          </div>
-        )}
-      </div>
-      <div className="flex flex-col gap-2">
-        <h2>Planned on the demo day{p.day ? ` · ${p.day}` : ""}</h2>
-        {p.loading ? (
-          <p>Loading…</p>
-        ) : p.planned.length === 0 ? (
-          <p>Nothing planned on this day.</p>
-        ) : (
-          <DenseTable columns={columns} rows={p.planned} rowKey={(i) => i.id} onRowActivate={(i) => p.onSelect(i.id)} filterPlaceholder="Filter customer, technician, type…" />
-        )}
-      </div>
-    </section>
+    <Stack>
+      <SectionHeader icon={<IconConsole size={17} />} title="Requests" hint={p.loading ? undefined : String(p.incoming.length)} />
+      {p.loading ? (
+        <Notice>Loading…</Notice>
+      ) : p.incoming.length === 0 ? (
+        <Notice>No request waiting. New requests from Kelvin appear here live.</Notice>
+      ) : (
+        <Rows items={p.incoming} p={p} withCause timeOf={(i) => hhmm(i.date_demande ?? i.created_at)} />
+      )}
+      <SectionHeader icon={<IconTeam size={17} />} title="Today" hint={p.loading ? undefined : String(p.planned.length)} className="mt-3" />
+      {p.loading ? null : p.planned.length === 0 ? (
+        <Notice>Nothing planned today.</Notice>
+      ) : (
+        <Rows items={p.planned} p={p} timeOf={(i) => i.creneau?.slice(0, 5)} />
+      )}
+    </Stack>
   );
 }
 
 // ───────── detail ─────────
 
-function timelineFor(i: QueueItem, pred: Prediction | null, d: Detail | null): TimelineStep[] {
+function timelineFor(i: QueueItem, d: Detail | null): TimelineStep[] {
   const steps: Omit<TimelineStep, "state">[] = [];
   const done: boolean[] = [];
   const imported = i.cree_par === "import";
-  steps.push({
-    label: imported ? "Imported from the case files" : "Request received",
-    detail: imported ? i.source_file ?? undefined : [i.canal, i.cree_par].filter(Boolean).join(" · "),
-    at: imported ? undefined : hhmm(i.date_demande ?? i.created_at),
-  });
+  steps.push({ label: imported ? "From the case files" : "Request received", at: imported ? undefined : hhmm(i.date_demande ?? i.created_at) });
   done.push(true);
-  if (i.symptome) {
-    const ok = pred && "label" in pred ? pred : null;
-    steps.push({ label: "Possible cause", detail: ok ? `${faultName(ok.label)} · ${Math.round(ok.confidence * 100)} %` : undefined });
-    done.push(!!ok);
-  }
-  steps.push({ label: "Validated by the office", detail: i.validee_par ?? undefined, at: hhmm(i.validee_at) });
+  steps.push({ label: "Validated by the office", at: hhmm(i.validee_at) });
   done.push(!!i.validee_at || (imported && i.statut !== "a_planifier"));
-  steps.push({
-    label: "Technician assigned",
-    detail: i.technicien_id ? [techName(i), i.date_prevue, i.creneau].filter(Boolean).join(" · ") : undefined,
-  });
+  steps.push({ label: "Technician assigned", detail: i.technicien_id ? [techName(i), when(i.date_prevue, i.creneau)].filter(Boolean).join(" · ") : undefined });
   done.push(!!i.technicien_id && !!i.date_prevue);
   const rep = d?.reports[0];
-  steps.push({ label: "Confirmed on site", detail: rep?.panne_constatee ?? undefined, at: hhmm(rep?.created_at) });
-  done.push(!!rep);
+  steps.push({ label: "Confirmed on site", at: hhmm(rep?.created_at) });
+  done.push(!!rep || i.statut === "terminee");
   const firstTodo = done.indexOf(false);
   return steps.map((s, k) => ({ ...s, state: done[k] ? "done" : k === firstTodo ? "current" : "todo" }));
 }
@@ -287,181 +265,134 @@ function DetailPanel({ item: i, role, prediction, realtimeLost, detail, error }:
   const writable = canWrite(role, i.site);
   const closed = i.statut === "annulee" || i.statut === "terminee";
   const decided = !!i.validee_at;
-  const ok = prediction && "label" in prediction ? prediction : null;
+  const ok = okPred(prediction);
   const rep = detail?.reports[0];
 
-  const decide = async (decision: "valide" | "rejete") => {
+  const run = async (f: () => Promise<void>) => {
     setBusy(true);
     setActionError(null);
     try {
-      const seconds = (Date.now() - openedAt.current) / 1000;
-      const v = await logValidation({
+      await f();
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const secs = () => (Date.now() - openedAt.current) / 1000;
+
+  const decide = (decision: "valide" | "rejete") =>
+    run(async () => {
+      const seconds = secs();
+      await logValidation({
         id: i.id,
         decision,
         seconds,
         role,
         before: { statut: i.statut, panne_predite: ok?.label ?? null, confiance: ok?.confidence ?? null, prediction_source: ok?.source ?? null },
       });
-      setFeedback(`${decision === "valide" ? "Validated" : "Rejected"} · saved in validations at ${hhmm(v.created_at)} · ${Math.round(seconds)} s to decide`);
-    } catch (e) {
-      setActionError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+      setFeedback(`${decision === "valide" ? "Validated" : "Rejected"} in ${Math.round(seconds)} s`);
+    });
 
-  const suggest = async () => {
-    setBusy(true);
-    setActionError(null);
-    try {
-      setSlots(await proposeSlots(i.id));
-    } catch (e) {
-      setActionError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const suggest = () => run(async () => setSlots(await proposeSlots(i.id)));
 
-  const assign = async (s: Slot) => {
-    setBusy(true);
-    setActionError(null);
-    try {
+  const assign = (s: Slot) =>
+    run(async () => {
       await assignTech(i.id, s, role);
-      setFeedback(`Assigned to ${s.technicien_nom} · ${s.date} · ${s.creneau}`);
+      setFeedback(`Assigned to ${s.technicien_nom} · ${when(s.date, s.creneau)}`);
       setSlots(null);
-    } catch (e) {
-      setActionError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+    });
 
-  const proposal = (i.proposition && typeof i.proposition === "object" && !Array.isArray(i.proposition) ? (i.proposition as unknown as Proposition) : null);
+  const proposal = i.proposition && typeof i.proposition === "object" && !Array.isArray(i.proposition) ? (i.proposition as unknown as Proposition) : null;
 
-  const accept = async (alt?: CreneauPropose) => {
-    setBusy(true);
-    setActionError(null);
-    try {
-      const seconds = (Date.now() - openedAt.current) / 1000;
+  const accept = (alt?: CreneauPropose) =>
+    run(async () => {
+      const seconds = secs();
       await acceptProposition({ id: i.id, role, seconds, change: alt ? { technicien_id: alt.technicien_id, date: alt.date, creneau: alt.creneau } : undefined });
       const s = alt ?? proposal;
-      setFeedback(`${alt ? "Accepted with a change" : "Accepted"} · ${s?.technicien_nom} · ${s?.date} · ${s?.creneau} · saved in validations · ${Math.round(seconds)} s to decide`);
-    } catch (e) {
-      setActionError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+      setFeedback(`${alt ? "Changed and accepted" : "Accepted"} · ${s?.technicien_nom} · ${when(s?.date, s?.creneau)}`);
+    });
 
-  const lastValidation = detail?.validations[0];
   const siteName = i.site === "lyon" ? "Lyon" : "Paris";
+  const confirmed = rep
+    ? { label: rep.code_panne ? faultName(rep.code_panne) : "Report filed", note: rep.panne_constatee ?? undefined }
+    : i.code_panne
+      ? { label: faultName(i.code_panne), note: i.compte_rendu ?? undefined }
+      : null;
+  const off = busy || realtimeLost;
 
   return (
-    <section aria-label="Request" className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex flex-col">
-          <h2>{clientLabel(i)}</h2>
-          <p>{[i.clients?.adresse, i.clients?.code_postal, i.clients?.ville].filter(Boolean).join(" ")}</p>
-          <p title={i.id}>{[equipmentLabel(i), i.type].filter(Boolean).join(" · ")}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <SiteBadge site={siteOf(i.site)} />
-          <StatusPill status={uiStatus(i)} />
-        </div>
-      </div>
+    <Stack>
+      <SectionHeader icon={<IconJob size={17} />} title="Request" aside={<><SiteBadge site={siteOf(i.site)} /><StatusPill status={uiStatus(i)} label={statusLabel(i)} /></>} />
+      <GlassPanel>
+        <div className="font-display text-[24px] leading-[1.15] font-medium tracking-[-0.01em]">{clientLabel(i)}</div>
+        <p className="mt-1.5 text-[16px] text-(--k-muted)">{[equipmentLabel(i), [i.clients?.adresse, i.clients?.ville].filter(Boolean).join(", ")].filter(Boolean).join(", ")}</p>
+        <DiagnosisStages
+          className="mt-6"
+          report={i.symptome}
+          possibleCause={ok ? { label: faultName(ok.label), confidence: ok.confidence, note: ok.source === "stored" ? "Suggested when Kelvin took the request" : "Suggested by the diagnostic model just now" } : null}
+          confirmed={confirmed}
+        />
+        {i.symptome && !ok && prediction && "error" in prediction && <Notice className="mt-3">Diagnostic model unavailable.</Notice>}
+        {confirmed?.note && <p className="mt-3 text-[15px] text-(--k-muted)">{confirmed.note}</p>}
+        {i.notes_dispatch && <p className="mt-3 text-[15px] text-(--k-muted)">{i.notes_dispatch}</p>}
 
-      <dl className="flex flex-col gap-3">
-        <div>
-          <dt>Customer report</dt>
-          <dd>{i.symptome ?? "No customer report on file for this visit."}</dd>
-        </div>
-        {i.symptome && (
-          <div>
-            <dt>{ok ? `Possible cause · ${faultName(ok.label)} · ${Math.round(ok.confidence * 100)} %` : "Possible cause"}</dt>
-            <dd>
-              {ok
-                ? ok.source === "stored" ? "Suggested by the diagnostic model when Kelvin took the request." : "Suggested by the diagnostic model just now."
-                : prediction && "error" in prediction
-                  ? "Diagnostic model unavailable."
-                  : "Asking the diagnostic model…"}
-            </dd>
-          </div>
-        )}
-        <div>
-          <dt>{rep ? `Confirmed on site · ${rep.code_panne ? faultName(rep.code_panne) : "report filed"}` : i.code_panne ? `Confirmed on site · ${faultName(i.code_panne)}` : "Confirmed on site"}</dt>
-          <dd>{rep ? [rep.panne_constatee, hhmm(rep.created_at)].filter(Boolean).join(" · ") : i.compte_rendu ?? (i.code_panne ? "From the case files." : "No technician report yet.")}</dd>
-        </div>
-        {i.notes_dispatch && (
-          <div>
-            <dt>Dispatch note</dt>
-            <dd>{i.notes_dispatch}</dd>
-          </div>
-        )}
-      </dl>
-
-
-      <InterventionTimeline steps={timelineFor(i, prediction, detail)} />
-      {error && <p role="alert">Could not load the request history: {error}</p>}
-
-      {closed ? (
-        <p>This request is {i.statut === "annulee" ? "cancelled" : "closed"}.</p>
-      ) : decided ? (
-        <p>
-          Validated by {i.validee_par ?? "the office"} at {hhmm(i.validee_at)}
-          {lastValidation ? ` · decision recorded (${lastValidation.decision}, ${lastValidation.duree_sec ?? "?"} s)` : ""}.
-        </p>
-      ) : !writable ? (
-        <p>Read only: this is a {siteName} request. Switch to the {siteName} office role to decide.</p>
-      ) : proposal ? (
-        <div className="flex flex-col gap-2">
-          <h3>{`Slot proposed by ${proposal.propose_par}`}</h3>
-          <p>{`${proposal.technicien_nom} · ${proposal.date} · ${proposal.creneau}${proposal.distance_km != null ? ` · ${proposal.distance_km} km` : ""}`}</p>
-          <ValidationBar shortcuts model={null} isDisabled={busy || realtimeLost} onValidate={() => void accept()} onReject={() => void decide("rejete")} />
-          <div className="flex flex-wrap items-center gap-2">
-            <span>{`Same technician, other time:`}</span>
-            {CRENEAUX.filter((c) => c !== proposal.creneau).map((c) => (
-              <Button key={c} size="sm" isDisabled={busy || realtimeLost} onPress={() => void accept({ ...proposal, creneau: c })}>
-                {c}
-              </Button>
-            ))}
-          </div>
-          {proposal.alternatives?.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <h3>Or another technician</h3>
-              {proposal.alternatives.map((a) => (
-                <Button key={`${a.technicien_id}-${a.date}-${a.creneau}`} isDisabled={busy || realtimeLost} onPress={() => void accept(a)}>
-                  {`${a.technicien_nom} · ${a.date} · ${a.creneau}${a.distance_km != null ? ` · ${a.distance_km} km` : ""}`}
-                </Button>
-              ))}
-            </div>
-          )}
-        </div>
-      ) : (
-        <ValidationBar shortcuts model={null} isDisabled={busy || realtimeLost} onValidate={() => void decide("valide")} onReject={() => void decide("rejete")} />
-      )}
-
-      {writable && !closed && !i.technicien_id && !(proposal && !decided) && (
-        <div className="flex flex-col gap-2">
-          {slots === null ? (
-            <Button isDisabled={busy || realtimeLost} onPress={() => void suggest()}>Suggest a technician</Button>
-          ) : slots.length === 0 ? (
-            <p>No free technician found in the next 3 days.</p>
+        <div className="mt-7 flex flex-col gap-3">
+          {closed ? (
+            <Notice>{i.statut === "annulee" ? "Cancelled." : "Done."}</Notice>
+          ) : decided ? (
+            <Notice>Validated by {i.validee_par ?? "the office"}{hhmm(i.validee_at) ? ` at ${hhmm(i.validee_at)}` : ""}.</Notice>
+          ) : !writable ? (
+            <Notice>Read only. Switch to the {siteName} office to decide.</Notice>
+          ) : proposal ? (
+            <>
+              <p className="text-[16px]">
+                <span className="text-(--k-muted)">Kelvin proposes · </span>
+                {proposal.technicien_nom} · {when(proposal.date, proposal.creneau)}
+              </p>
+              <ValidationBar shortcuts model={null} isDisabled={off} onValidate={() => void accept()} onReject={() => void decide("rejete")} />
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[15px] text-(--k-muted)">Other time</span>
+                {CRENEAUX.filter((c) => c !== proposal.creneau).map((c) => (
+                  <Button key={c} size="sm" variant="secondary" isDisabled={off} onPress={() => void accept({ ...proposal, creneau: c })}>{c}</Button>
+                ))}
+              </div>
+              {proposal.alternatives?.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[15px] text-(--k-muted)">Other technician</span>
+                  {proposal.alternatives.map((a) => (
+                    <Button key={`${a.technicien_id}-${a.date}-${a.creneau}`} size="sm" variant="secondary" isDisabled={off} onPress={() => void accept(a)}>
+                      {`${a.technicien_nom} · ${when(a.date, a.creneau)}`}
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </>
           ) : (
-            <div className="flex flex-col gap-2">
-              <h3>Suggested slots (nearest available technician)</h3>
-              {slots.map((s) => (
-                <Button key={`${s.technicien_id}-${s.date}-${s.creneau}`} isDisabled={busy || realtimeLost} onPress={() => void assign(s)}>
-                  {`Assign ${s.technicien_nom} · ${s.date} · ${s.creneau} · ${s.distance_km} km`}
-                </Button>
-              ))}
-            </div>
+            <ValidationBar shortcuts model={null} isDisabled={off} onValidate={() => void decide("valide")} onReject={() => void decide("rejete")} />
           )}
-        </div>
-      )}
 
-      {feedback && <p role="status">{feedback}</p>}
-      {actionError && <p role="alert">Not saved: {actionError}</p>}
-    </section>
+          {writable && !closed && !i.technicien_id && !(proposal && !decided) && (
+            slots === null ? (
+              <Button variant="secondary" isDisabled={off} onPress={() => void suggest()}>Suggest a technician</Button>
+            ) : slots.length === 0 ? (
+              <Notice>No free technician in the next 3 days.</Notice>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {slots.map((s) => (
+                  <Button key={`${s.technicien_id}-${s.date}-${s.creneau}`} variant="secondary" isDisabled={off} onPress={() => void assign(s)}>
+                    {`Assign ${s.technicien_nom} · ${when(s.date, s.creneau)} · ${s.distance_km} km`}
+                  </Button>
+                ))}
+              </div>
+            )
+          )}
+          {feedback && <Notice className="text-center">{feedback}</Notice>}
+          {actionError && <Notice tone="danger">Not saved: {actionError}</Notice>}
+          {error && <Notice tone="danger">Could not load the history: {error}</Notice>}
+        </div>
+      </GlassPanel>
+    </Stack>
   );
 }
 
@@ -485,19 +416,8 @@ function mediaChips(ctx: Record<string, unknown>): Chip[] {
 
 // ───────── map + conversation ─────────
 
-function MapAndConversation({ items, cur, detail, onSelect }: { items: QueueItem[]; cur: QueueItem | null; detail: Detail | null; onSelect: (id: string) => void }) {
-
-  const points: OpsMapPoint[] = useMemo(() => {
-    const pts: OpsMapPoint[] = [];
-    for (const i of items) {
-      if (i.clients?.lat == null || i.clients?.lng == null) continue;
-      pts.push({ id: i.id, kind: "intervention", site: siteOf(i.site), lat: i.clients.lat, lng: i.clients.lng, label: `${clientLabel(i)} · ${i.creneau ?? "unplanned"}`, status: uiStatus(i) });
-    }
-    if (cur?.employes?.lat != null && cur.employes.lng != null) {
-      pts.push({ id: `tech-${cur.technicien_id}`, kind: "technicien", site: siteOf(cur.site), lat: cur.employes.lat, lng: cur.employes.lng, label: `${techName(cur)} · home base` });
-    }
-    return pts;
-  }, [items, cur]);
+function Side({ cur, detail }: { cur: QueueItem | null; detail: Detail | null }) {
+  const [tab, setTab] = useState("conversation");
 
   const route: OpsMapRoute | undefined = useMemo(() => {
     if (!cur || cur.clients?.lat == null || cur.clients?.lng == null || cur.employes?.lat == null || cur.employes?.lng == null) return undefined;
@@ -519,46 +439,55 @@ function MapAndConversation({ items, cur, detail, onSelect }: { items: QueueItem
     for (const m of detail.messages) {
       if (m.texte) out.push({ kind: "message", channel: "whatsapp", from: m.direction === "entrant" || m.direction === "in" || m.direction === "inbound" ? "client" : "agent", text: m.texte, at: hhmm(m.created_at) });
     }
-    for (const a of detail.actions) {
-      const dec = a.action === "log_validation" && a.input && typeof a.input === "object" && !Array.isArray(a.input) ? String((a.input as Record<string, unknown>).decision ?? "") : "";
-      out.push({ kind: "action", label: ACTION_LABELS[a.action] ?? a.action, detail: [a.agent, dec].filter(Boolean).join(" · "), at: hhmm(a.created_at) });
-    }
+    for (const a of detail.actions) out.push({ kind: "action", label: ACTION_LABELS[a.action] ?? "Agent action", at: hhmm(a.created_at) });
     return out;
   }, [detail]);
 
+  if (!cur) return <div />;
+  const medias = detail?.medias ?? [];
+  const items = [
+    {
+      id: "conversation",
+      label: "Conversation",
+      content: !detail ? <Notice>Loading…</Notice> : transcript.length === 0 ? <Notice>No call or message for this request.</Notice> : <TranscriptView items={transcript} />,
+    },
+    ...(medias.length > 0
+      ? [{
+          id: "media",
+          label: "Field video",
+          content: (
+            <Stack>
+              {medias.map((m) => {
+                const ctx = (m.contexte && typeof m.contexte === "object" && !Array.isArray(m.contexte) ? m.contexte : {}) as Record<string, unknown>;
+                const url = process.env.NEXT_PUBLIC_SUPABASE_URL ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${m.storage_bucket}/${m.storage_path}` : undefined;
+                return (
+                  <MediaCard
+                    key={m.id}
+                    title={m.type === "video" ? "Technician video" : "Field photo"}
+                    subtitle={hhmm(m.created_at)}
+                    videoSrc={m.type === "video" ? url : undefined}
+                    poster={m.type === "photo" ? url : undefined}
+                    chips={mediaChips(ctx)}
+                  />
+                );
+              })}
+            </Stack>
+          ),
+        }]
+      : []),
+  ];
+
   return (
-    <section aria-label="Map and conversation" className="flex min-w-0 flex-col gap-4">
-      <OpsMap points={points} route={route} mapboxToken={MAPBOX} selectedId={cur?.id} onSelect={onSelect} height={220} />
-      <div className="flex flex-col gap-2">
-        <h2>Conversation and agent actions</h2>
-        {!cur ? null : !detail ? (
-          <p>Loading…</p>
-        ) : transcript.length === 0 ? (
-          <p>No call, message or agent action linked to this request.</p>
-        ) : (
-          <TranscriptView items={transcript} />
-        )}
-      </div>
-      {detail && detail.medias.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <h2>Field media</h2>
-          {detail.medias.map((m) => {
-            const ctx = (m.contexte && typeof m.contexte === "object" && !Array.isArray(m.contexte) ? m.contexte : {}) as Record<string, unknown>;
-            const url = process.env.NEXT_PUBLIC_SUPABASE_URL ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${m.storage_bucket}/${m.storage_path}` : undefined;
-            return (
-              <MediaCard
-                key={m.id}
-                title={m.type === "video" ? "Technician video" : `Field ${m.type}`}
-                subtitle={hhmm(m.created_at)}
-                videoSrc={m.type === "video" ? url : undefined}
-                poster={m.type === "photo" ? url : undefined}
-                chips={mediaChips(ctx)}
-              />
-            );
-          })}
-        </div>
-      )}
-    </section>
+    <Stack>
+      <SectionHeader icon={<IconTeam size={17} />} title="Progress" />
+      <InterventionTimeline
+        steps={timelineFor(cur, detail)}
+        eta={route?.eta ? { value: route.eta.value, unit: route.eta.unit } : undefined}
+        aside={route ? <OpsMap variant="bare" focus="route" points={[]} route={route} mapboxToken={MAPBOX} /> : undefined}
+      />
+      <SectionHeader icon={<IconChat size={17} />} title="Conversation" className="mt-3" />
+      <Tabs aria-label="Conversation and field media" value={items.some((x) => x.id === tab) ? tab : "conversation"} onChange={setTab} items={items} />
+    </Stack>
   );
 }
 
@@ -591,15 +520,15 @@ function Planning({ day, planned, techs, role, realtimeLost }: { day: string; pl
   };
 
   return (
-    <section aria-label="Planning" className="flex flex-col gap-2">
-      <h2>Technician planning · {day}</h2>
+    <Stack>
+      <SectionHeader icon={<IconTeam size={17} />} title="Planning" hint={niceDay(day)} />
       {rows.length === 0 ? (
-        <p>No technician scheduled on this day.</p>
+        <Notice>No technician working on this day.</Notice>
       ) : (
         <PlanningGrid technicians={rows} slots={[...CRENEAUX]} blocks={blocks} onMove={realtimeLost ? undefined : (b, t, s) => void move(b, t, s)} />
       )}
-      {note && <p role="status">{note}</p>}
-      {error && <p role="alert">Not moved: {error}</p>}
-    </section>
+      {note && <Notice>{note}</Notice>}
+      {error && <Notice tone="danger">Not moved: {error}</Notice>}
+    </Stack>
   );
 }
