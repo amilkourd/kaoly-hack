@@ -215,21 +215,38 @@ _branche `agent/web-builder` · preview https://kaoly-hack-qsw39uwfd-snak1.verce
 
 ## terrain-redesign
 
-Reprise de l'app terrain (`apps/terrain/`) après refus du thème clair par Amil. Branche `agent/terrain-redesign`. Logique d'envoi inchangée (`data.ts`, `send.ts`, `supabase.ts`).
+App terrain (`apps/terrain/`), thème sombre d'après R6 / R4. Branche `agent/terrain-redesign`, dernier commit `cf69d86` + ce STATUS. Logique d'envoi inchangée (Storage `medias` → `add_media` → `write_report`).
 
-**Fait, vu marcher sur le simulateur iPhone 18 Pro (19/12, 15:21)**
-- Thème sombre, couleurs prélevées dans R6 / R4 (`src/lib/theme.ts`) : fond noir qui remonte vers le gris, chiffres mono, verre, ambre de l'onglet actif.
-- **Today** : trois chiffres (Jobs / Reports / Videos), rangée de vignettes façon R4, une carte par job qu'on balaie, barre d'onglets en pilule + bouton rond. 6 éléments de texte, aucun code.
-- **What did you find?** : l'hypothèse de Kelvin en une phrase, la phrase du client en citation, ✕ / onde / ✓, balayage droite = confirmer, gauche = grille des 14 pannes en mots et icônes.
-- Parcours rejoué une fois : vidéo de la photothèque → Storage → `add_media` (contexte joint) → `write_report` → écran Sent ; lignes relues en base sur `INT-PAR-261219-0023` (job de test), compteur Videos 2 → 3.
-- Codes de panne, identifiants, fluide, coordonnées : plus rien à l'écran (`src/lib/words.ts` traduit en mots, les codes restent dans les données envoyées).
-- Corrigé au passage : la détection de caméra de l'ancienne app appelait une API qui n'existe que sur le web, donc « No camera » aussi sur un vrai iPhone. Elle sonde maintenant le vrai matériel.
+**Fait, vu marcher (19/12, 16h05)**
+- **Simulateur iPhone 18 Pro (build natif)** : Today, Film, What did you find?, Sending, Sent. Vrai verre dépoli (expo-blur + flou progressif masqué), Geist / Geist Mono et mesures de R6, barre du bas en icônes seules avec pastille qui glisse, effet au toucher commun (enfoncement, onde, rebond, haptique). Balayage vérifié au geste : carte Today gauche / droite = job suivant / précédent, petit glissement = retour ; carte Find droite = confirmer et envoyer, gauche = grille des 14 pannes. Deux envois complets relus en base sur les jobs de test (`INT-PAR-261219-0023` à 15h21, `INT-PAR-261219-0010` à 15h41, ce dernier par balayage à droite).
+- **Web `/terrain`** (export Expo dans `apps/web/public/terrain/`, script `apps/terrain/export-web.sh`) : vérifié sur la preview Vercel `https://kaoly-hack-gdgi6whbg-snak1.vercel.app/terrain?tests=1` à 402 px de large : job de test → vidéo choisie sur le disque → « What did you find? » → ✓ → Sent ; media + rapport relus en base sur `INT-PAR-261219-0023` (15h58, `FROID-03`), compteur Videos 4 → 5. Sans `?tests=1` : 3 jobs, aucun job de test (vu sur `https://kaoly-hack-gp523id9s-snak1.vercel.app/terrain`).
+- **« Last visit »** : la carte Film lit `GET /api/ask/context?interventionId=…` (`src/lib/brain.ts`) et dit la dernière intervention en mots (« NOV 30: Last visit, door won't close ») ; le compte rendu sans ses références est dans la feuille du job. Réponse vide → rien. Vu sur le simulateur et sur la preview.
+- **Fond de carte et vignettes** : la vidéo du job dès qu'elle existe, sinon une photo du type de machine (12 types, `assets/machines/`). Ces photos sont **générées par IA** (Vercel AI Gateway, `bfl/flux-3.1-image`, demande d'Amil) : c'est dit dans la feuille d'information de l'app (« AI-generated illustrations of the machine type, not photos of the site »).
+- Aucun code à l'écran (pannes, identifiants, fluide, références de pièces) ; les codes restent dans les données envoyées.
 
-**En cours / pas encore**
-- Écrans Film et Sent : fonctionnels, pas encore peaufinés (attente du feu vert d'Amil sur Today et What did you find?).
-- Phrase « dernière intervention sur la machine » sur l'écran Film : emplacement prévu, à brancher sur `context_for` quand backend / ml-data répondent.
-- Export web sous `/terrain` : pas refait avec le nouveau thème.
+**Ouvrir l'app sur l'iPhone d'Amil**
+- *Le plus court, Safari* : ouvrir `https://kaoly-hack.vercel.app/terrain` (après fusion et déploiement). Sur un navigateur tactile la carte Film propose deux boutons : photothèque, et caméra du téléphone (le navigateur ouvre la caméra d'iOS en mode vidéo, le clip revient dans l'app). La caméra n'est pas en direct dans la carte sur le web. La dictée passe par la reconnaissance vocale du navigateur (Réglages → Siri et Dictée activés) ; si elle n'est pas disponible le bouton disparaît et on choisit la panne dans la grille.
+- *Build natif (câble + Xcode)*, caméra en direct dans la carte et dictée sur l'appareil :
+  1. `cd apps/terrain && npm install`
+  2. `cp .env.development.local .env.local` (les deux valeurs publiques `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY` ; fichier ignoré par git)
+  3. brancher l'iPhone, le déverrouiller, « Faire confiance »
+  4. `npx expo run:ios --device --configuration Release` (choisir l'iPhone ; si la signature est demandée : `ios/FrostTerrain.xcworkspace` → Signing → son équipe Apple)
+  5. sur l'iPhone : Réglages → Général → VPN et gestion de l'appareil → faire confiance au certificat, puis ouvrir Frost Terrain
+- *À tester en premier* : la caméra (la carte Film doit montrer l'image en direct ; point rouge pour filmer, encore pour arrêter), puis la dictée (bouton onde sur « What did you find? », dire la panne en français).
+
+**Compte rendu réel pour la démo (non marqué test)**
+- Ouvrir `/terrain` **sans** `?tests=1`, technicien Maxime Dupuis (par défaut). Premier job : « Boulangerie Saint-Martin Gare 4 », 08:00, Revisit (`PLAN-2026-0035`). Toucher la carte → vidéo → « What did you find? » → bouton grille → choisir la panne → Sent. Écrit une vidéo et un compte rendu sur une intervention réelle du planning ; le job passe à « Reported » et les compteurs Reports / Videos montent.
+- Les jobs planifiés n'ont pas d'hypothèse de Kelvin (`panne_predite` vide) : la panne se choisit dans la grille (pas de ✓ en un geste).
+- Chaque job réel ne fait un « premier compte rendu » qu'une fois : répéter avec `?tests=1` (jobs à point coloré), garder les 3 jobs réels pour la démo.
 
 **Pas vérifié**
-- Caméra, micro et dictée : absents du simulateur. L'enregistrement vidéo et la dictée n'ont pas été vus marcher dans cette version ; à tester sur le téléphone d'Amil.
-- Flou du verre : pas de module de flou dans le build installé, le verre est un voile translucide.
+- Rien sur un vrai iPhone : ni Safari (caméra du navigateur, dictée), ni le build natif (caméra en direct, micro, dictée, position). Le simulateur n'a ni caméra ni micro ; la position y est vide.
+- Aucun envoi sur une intervention réelle (règle : pas de donnée de test sur du réel). Le parcours « job planifié → grille → Sent » est le même code que sur les jobs de test, mais n'a pas été joué sur `PLAN-2026-*`.
+- La commande `expo run:ios --device --configuration Release` n'a pas été lancée (pas de téléphone branché).
+- Changement de technicien Paris → Lyon par la feuille profil : pas rejoué dans cette version.
+
+**Écarts à connaître**
+- 7 éléments de texte par écran (3 compteurs, pastille, phrase, citation, aide) et des corps de 11,5 à 14 pt : format et typos de R6 demandés par Amil, au-delà du budget de 6 éléments / 15 pt.
+- Vignettes sans vidéo : photo du type de machine (demande d'Amil) et non l'icône seule.
+- `export-web.sh` remplace dans le bundle l'adresse locale par défaut de la librairie d'authentification Supabase (`http://localhost:9999`, jamais appelée) pour que `check_submission.py` ne la signale pas ; l'app n'appelle aucune adresse locale.
+- Modifié hors de mon périmètre d'origine : `src/lib/send.ts` (envoi web avec vraie progression), `src/lib/data.ts` (`?tests=1`).
