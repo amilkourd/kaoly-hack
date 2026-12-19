@@ -1,5 +1,7 @@
 // L'agent d'accueil téléphonique de Brévane : prompt + outils branchés sur le backend réel.
 import { Agent, dedent, inference, llm } from '@livekit/agents';
+import * as openai from '@livekit/agents-plugin-openai';
+import OpenAI from 'openai';
 import { z } from 'zod';
 import * as be from './backend.ts';
 
@@ -9,6 +11,8 @@ export type CallState = {
   appelId: string | null;
   canal: 'voix' | 'telephone';
   clientId: string | null;
+  /** Site du client identifié (paris / lyon), pour ask_memory. */
+  site: string | null;
   interventionId: string | null;
   symptome: string | null;
   /** Dernier résultat de /api/predict pendant l'appel : transmis à create_intervention (la Console affiche cette prédiction). */
@@ -16,6 +20,15 @@ export type CallState = {
   /** Prévient la page /call (attributs du participant agent) et la table `appels`. */
   onEvent: (e: { type: 'client' | 'intervention' | 'proposition'; data: Record<string, unknown> }) => void;
 };
+
+/** Cerveau Brévane (POST /api/ask) : livré derrière VOICE_ASK_MEMORY=1. */
+export const ASK_MEMORY = process.env.VOICE_ASK_MEMORY === '1';
+const MEMORY_PROMPT = `  # Mémoire de l'entreprise (ask_memory)
+  - Si l'appelant parle du passé (« la dernière fois sur cette machine », « c'est encore la même panne », « le technicien
+    était déjà venu »), ou pour un appel de statut, appelle ask_memory avec sa question, après avoir identifié le client.
+  - Si known est faux, dis simplement que tu n'as pas cette information ; n'invente rien.
+  - Résume la réponse en une phrase courte, sans lire d'identifiant, de code ni de référence.
+`;
 
 export const INSTRUCTIONS = dedent`
   Tu es Kelvin, l'assistant IA de Frost, la plateforme de service de Brévane, entreprise de maintenance
@@ -28,7 +41,9 @@ export const INSTRUCTIONS = dedent`
   Ton professionnel, calme et chaleureux.
 
   # Style (sortie vocale)
-  - Une seule question à la fois, une à deux phrases courtes par réponse.
+  - Une seule question à la fois, une à deux phrases courtes par réponse. Quand tu poses une question, ARRÊTE-TOI et
+    attends la réponse de l'appelant : n'appelle pas l'outil suivant et ne continue pas tant qu'il n'a pas répondu.
+  - Ne te représente pas : la phrase d'accueil suffit.
   - Répète les détails importants avant d'enchaîner (« Vous voyez 8 °C. À quelle température la chambre est-elle réglée ? »).
   - Texte brut uniquement : jamais de listes, de markdown, d'emojis ni de symboles.
   - Ne lis jamais d'identifiant technique (codes client, EQ-..., INT-..., codes panne). Dis plutôt « votre chambre froide », « le technicien ».
@@ -54,6 +69,14 @@ export const INSTRUCTIONS = dedent`
      et confirme. Dis-le clairement.
   10. Récapitule en une phrase et termine poliment.
 
+  # Appel de statut (« où en est mon technicien ? », « quand passez-vous ? »)
+  - Identifie le client (find_client) et confirme l'adresse, puis appelle intervention_status. Ne crée rien.
+  - Réponds uniquement avec ce que renvoie l'outil : date et plage horaire prévues, prénom du technicien, statut
+    (planifiée, en cours sur place, en attente de pièce, à planifier, proposition en attente de confirmation par l'équipe).
+  - Tu n'as pas la position du technicien en temps réel : ne l'invente jamais. S'il n'y a aucune intervention en cours,
+    dis-le et propose d'en ouvrir une. S'il faut plus de détails, dis que l'équipe de l'agence rappellera.
+
+${ASK_MEMORY ? MEMORY_PROMPT : ''}
   # Règles
   - Ne promets JAMAIS de prix, de tarif, de devis chiffré ni de délai de réparation. Si on te demande un prix :
     « Je ne peux pas vous donner de tarif par téléphone, le technicien établira un devis sur place si nécessaire. »
@@ -96,6 +119,7 @@ export function createAgent(state: CallState) {
             const net = rows.length === 1 || top.score - (rows[1]?.score ?? 0) > 0.15;
             if (top.match !== 'nom' || (top.score >= 0.6 && net)) {
               state.clientId = top.id;
+              state.site = top.site;
               state.onEvent({ type: 'client', data: { client_id: top.id, nom: top.raison_sociale, ville: top.ville, site: top.site } });
             }
             return { trouve: true, candidats };
@@ -157,11 +181,48 @@ export function createAgent(state: CallState) {
             });
             state.interventionId = it.id;
             state.clientId = a.client_id;
+            state.site = it.site;
             state.onEvent({
               type: 'intervention',
               data: { intervention_id: it.id, site: it.site, priorite: a.priorite, panne_predite: a.panne_predite ?? state.diagnostic?.code ?? null, confiance: a.confiance ?? state.diagnostic?.confiance ?? null },
             });
             return { ok: true, intervention_id: it.id, agence: it.site, statut: it.statut };
+          } catch (e) {
+            return { erreur: errMsg(e) };
+          }
+        },
+      }),
+      ...(ASK_MEMORY
+        ? [
+            llm.tool({
+              name: 'ask_memory',
+              description:
+                'Interroge la mémoire de Brévane (historique anonymisé des interventions, rapports, appels) : « que s’est-il passé la dernière fois sur cette machine ? ». known=false signifie qu’on ne sait pas.',
+              parameters: z.object({
+                question: z.string().describe('La question, dans la langue de l’appelant'),
+                client_id: z.string().optional(),
+                equipement_id: z.string().optional(),
+              }),
+              execute: async ({ question, client_id, equipement_id }) => {
+                try {
+                  return await be.askMemory({ question, clientId: client_id ?? state.clientId, equipementId: equipement_id, site: state.site });
+                } catch (e) {
+                  return { known: false, erreur: errMsg(e) };
+                }
+              },
+            }),
+          ]
+        : []),
+      llm.tool({
+        name: 'intervention_status',
+        description:
+          'Appel de statut : lit (sans rien modifier) les interventions en cours ou à venir du client — date prévue, créneau, prénom du technicien, statut, proposition en attente.',
+        parameters: z.object({ client_id: z.string() }),
+        execute: async ({ client_id }) => {
+          try {
+            const rows = await be.interventionStatus(client_id);
+            if (!rows.length) return { interventions: [], message: 'Aucune intervention en cours ou à venir pour ce client.' };
+            return { interventions: rows };
           } catch (e) {
             return { erreur: errMsg(e) };
           }
@@ -195,15 +256,67 @@ export function createAgent(state: CallState) {
   });
 }
 
+/**
+ * LLM de Kelvin. VOICE_LLM=qwen (défaut, si AI_GATEWAY_API_KEY est fourni) : Qwen 4 35B via Vercel AI Gateway,
+ * raisonnement coupé (latence vocale), avec repli automatique sur Gemini (LiveKit Inference) en cas d'erreur ou de
+ * dépassement de 5 s. VOICE_LLM=gemini : Gemini seul.
+ */
+export const QWEN_MODEL = process.env.VOICE_QWEN_MODEL ?? 'alibaba/qwen4-35b-a3b';
+export const GEMINI_MODEL = process.env.VOICE_LLM_MODEL ?? 'google/gemini-3.5-flash';
+export function activeLlmName() {
+  return (process.env.VOICE_LLM ?? 'qwen') === 'qwen' && process.env.AI_GATEWAY_API_KEY ? `${QWEN_MODEL} (repli ${GEMINI_MODEL})` : GEMINI_MODEL;
+}
+function buildLlm() {
+  const gemini = new inference.LLM({ model: GEMINI_MODEL as 'google/gemini-3.5-flash' });
+  const key = process.env.AI_GATEWAY_API_KEY;
+  if ((process.env.VOICE_LLM ?? 'qwen') !== 'qwen' || !key) return gemini;
+  // AI Gateway (compatible OpenAI) : on ajoute `reasoning: { enabled: false }` au corps de chaque requête.
+  const noReasoningFetch: typeof fetch = async (input, init) => {
+    if (init?.body && typeof init.body === 'string') {
+      try {
+        const body = JSON.parse(init.body);
+        body.reasoning = { enabled: false };
+        init = { ...init, body: JSON.stringify(body) };
+      } catch {
+        /* corps non JSON : inchangé */
+      }
+    }
+    return fetch(input, init);
+  };
+  const client = new OpenAI({ apiKey: key, baseURL: process.env.AI_GATEWAY_BASE_URL ?? 'https://ai-gateway.vercel.sh/v1', fetch: noReasoningFetch });
+  const qwen = new openai.LLM({ model: QWEN_MODEL, client, strictToolSchema: false, temperature: 0.4 });
+  return new llm.FallbackAdapter({ llms: [qwen, gemini], attemptTimeout: 5 });
+}
+
+/** Voix Gradium (LiveKit Inference) : Kelvin = voix masculine, une par langue. */
+export const VOICES = {
+  en: process.env.VOICE_TTS_VOICE_EN ?? '3ZFJotntJMBwFIHQ', // Gradium « Owen », en-US
+  fr: process.env.VOICE_TTS_VOICE_FR ?? 'x7b22W95zSLZopBh', // Gradium « Timothée », fr-FR
+} as const;
+export type Lang = keyof typeof VOICES;
+
+const FR = /\b(bonjour|merci|oui|non|c'est|me|va|mon|ma|où|notre|nous|vous|est|ne|pas|plus|une|des|les|le|la|du|au|avec|depuis|chambre|froide|panne|ça|je|j'ai|il|elle)\b/gi;
+const EN = /\b(hi|hello|thanks|thank|yes|no|it's|our|we|you|is|not|the|a|an|with|since|room|cold|fridge|broken|i'm|my|where|it|won't|doesn't)\b/gi;
+/** Langue d'un tour de l'appelant (langue renvoyée par le STT si fiable, sinon mots outils). null si indécidable. */
+export function detectLang(text: string, sttLang?: string | null): Lang | null {
+  if (sttLang?.toLowerCase().startsWith('fr')) return 'fr';
+  if (sttLang?.toLowerCase().startsWith('en')) return 'en';
+  const fr = text.match(FR)?.length ?? 0;
+  const en = text.match(EN)?.length ?? 0;
+  if (fr === en) return null;
+  return fr > en ? 'fr' : 'en';
+}
+
 /** Modèles LiveKit Inference (inclus dans LiveKit Cloud, aucune autre clé). Surchargeables par variables d'env. */
 export function models() {
   return {
     stt: new inference.STT({ model: (process.env.VOICE_STT_MODEL ?? 'deepgram/nova-3') as 'deepgram/nova-3', language: (process.env.VOICE_STT_LANGUAGE ?? 'multi') as 'multi' }),
-    llm: new inference.LLM({ model: (process.env.VOICE_LLM_MODEL ?? 'google/gemini-3.5-flash') as 'google/gemini-3.5-flash' }),
+    llm: buildLlm(),
+    // Kelvin ouvre en anglais (voix anglaise), puis la voix suit la langue de l'appelant (voir setVoiceLanguage).
     tts: new inference.TTS({
       model: (process.env.VOICE_TTS_MODEL ?? 'gradium/default') as 'gradium/default',
-      voice: process.env.VOICE_TTS_VOICE ?? '4iKxBtHBRzr1YOph', // Gradium « Lilou », fr-FR
-      ...(process.env.VOICE_TTS_LANGUAGE ? { language: process.env.VOICE_TTS_LANGUAGE as 'fr' } : {}),
+      voice: VOICES.en,
+      language: 'en',
     }),
   };
 }

@@ -15,7 +15,9 @@
     "./*": "./*",
     "./store": "./store.ts",
     "./client": "./client.ts",
-    "./data/testset.json": "./data/testset.json"
+    "./data/testset.json": "./data/testset.json",
+    "./brain": "./brain/index.ts",
+    "./brain/types": "./brain/types.ts"
   },
   "dependencies": {
     "@tensorflow/tfjs": "^4.22.0",

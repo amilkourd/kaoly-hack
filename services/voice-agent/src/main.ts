@@ -4,7 +4,7 @@
 import { ServerOptions, cli, defineAgent, inference, voice } from '@livekit/agents';
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'node:url';
-import { type CallState, createAgent, models } from './agent.ts';
+import { type CallState, type Lang, VOICES, activeLlmName, createAgent, detectLang, models } from './agent.ts';
 import { agentIdForRoom, openAppel, updateAppel } from './backend.ts';
 
 // En local : .env.local du service, sinon celui de la racine du monorepo. En ligne : secrets LiveKit Cloud.
@@ -43,6 +43,7 @@ export default defineAgent({
       appelId,
       canal,
       clientId: null,
+      site: null,
       interventionId: null,
       symptome: null,
       diagnostic: null,
@@ -56,6 +57,7 @@ export default defineAgent({
     };
 
     const m = models();
+    console.log(`[voice-agent] LLM actif : ${activeLlmName()}`);
     const session = new voice.AgentSession({
       stt: m.stt,
       llm: m.llm,
@@ -66,11 +68,27 @@ export default defineAgent({
       },
     });
 
+    // Voix selon la langue de l'appelant : on bascule avant que Kelvin ne réponde au tour.
+    let lang: Lang = 'en';
+    let sttLang: string | null = null;
+    session.on(voice.AgentSessionEventTypes.UserInputTranscribed, (ev) => {
+      if (ev.isFinal && ev.language) sttLang = String(ev.language);
+    });
     session.on(voice.AgentSessionEventTypes.ConversationItemAdded, (ev) => {
       const item = ev.item;
       if (item.type !== 'message') return;
       const text = item.textContent?.trim();
       if (!text) return;
+      if (item.role === 'user') {
+        const l = detectLang(text, sttLang);
+        sttLang = null;
+        if (l && l !== lang) {
+          lang = l;
+          m.tts.updateOptions({ voice: VOICES[l], language: l as never });
+          console.log(`[voice-agent] voix → ${l}`);
+          ctx.room.localParticipant?.setAttributes({ 'brevane.langue': l }).catch(() => {});
+        }
+      }
       transcript.push(`${item.role === 'user' ? 'Client' : 'Agent'} : ${text}`);
       scheduleFlush();
     });
