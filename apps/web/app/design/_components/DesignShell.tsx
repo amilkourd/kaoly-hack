@@ -15,11 +15,11 @@ const FOOTER = [
   { id: "index", label: "Design gallery", icon: <IconGuide size={22} />, href: "/design" },
 ];
 
-/** Coque des maquettes : AppShell (R2) + bandeau « Mockup — sample data ». `title` etc. restent pour les pages non encore refaites. */
-export function DesignShell({ active, title, subtitle, refs, children, actions }: { active: string; title?: string; subtitle?: string; refs?: string; children: ReactNode; actions?: ReactNode }) {
+/** Coque des maquettes : AppShell (R8) + bandeau « Mockup — sample data ». `title` etc. restent pour les pages non encore refaites. */
+export function DesignShell({ active, title, subtitle, refs, children, actions, banner = true }: { active: string; title?: string; subtitle?: string; refs?: string; children: ReactNode; actions?: ReactNode; /** false : la page place elle-même `MockBanner`. */ banner?: boolean }) {
   return (
     <AppShell items={ITEMS} footerItems={FOOTER} activeId={active} homeHref="/design">
-      <MockBanner refs={refs} />
+      {banner && <div className="px-8 pt-6"><MockBanner refs={refs} /></div>}
       {title ? (
         <Page>
           <header className="flex flex-wrap items-end gap-x-6 gap-y-3">

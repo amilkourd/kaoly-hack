@@ -18,7 +18,7 @@
     background: var(--k-bg);
   }
 
-  /* Fond blanc uni (décision d'Amil : plus d'image de fond). */
+  /* Fond blanc cassé uni (R8) : les cartes blanches sans bordure s'en détachent. Aucune image de fond. */
   body {
     min-height: 100dvh;
     margin: 0;

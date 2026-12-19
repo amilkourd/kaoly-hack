@@ -42,7 +42,7 @@ export function ValidationBar({ onValidate, onEdit, onReject, model, shortcuts, 
   const glass = tone === "glass";
   const pill = cx(
     "h-[50px] min-w-0 rounded-full border-0 p-0 shadow-none outline-none transition-colors focus-visible:ring-2 disabled:opacity-40",
-    glass ? "bg-white/[0.16] text-white backdrop-blur-xl hover:bg-white/[0.26] focus-visible:ring-white/70" : "bg-(--k-text)/[0.08] text-(--k-text) hover:bg-(--k-text)/[0.14] focus-visible:ring-(--k-text)/50",
+    glass ? "bg-white/[0.16] text-white backdrop-blur-xl hover:bg-white/[0.26] focus-visible:ring-white/70" : "border border-(--k-border) bg-(--k-glass) text-(--k-text) hover:bg-(--k-surface) focus-visible:ring-(--k-text)/50",
   );
   return (
     <div className={cx("flex flex-col gap-3", className)}>

@@ -18,17 +18,17 @@ export type PanelProps = {
 };
 
 const TONE = {
-  glass: "border border-(--k-border) bg-(--k-glass) text-(--k-text) shadow-(--k-shadow)",
-  paper: "bg-(--k-surface) text-(--k-text) shadow-(--k-shadow)",
+  glass: "bg-(--k-glass) text-(--k-text) shadow-(--k-shadow)",
+  paper: "bg-(--k-surface) text-(--k-text)",
   night: "bg-(--k-night) text-(--k-night-text) shadow-(--k-shadow-lift)",
 };
-const RADIUS = { md: "rounded-[20px]", lg: "rounded-[32px]", xl: "rounded-[36px]" };
+const RADIUS = { md: "rounded-[24px]", lg: "rounded-[32px]", xl: "rounded-[36px]" };
 
 /** Surface de base. Les pages n'écrivent aucun style de carte elles-mêmes. */
 export function Panel({ tone = "glass", radius, padded = true, as: Tag = "div", children, className, ...rest }: PanelProps) {
-  const r = radius ?? (tone === "night" ? "lg" : "md");
+  const r = radius ?? "lg";
   return (
-    <Tag {...rest} data-tone={tone} className={cx(TONE[tone], RADIUS[r], padded && "p-6", "min-w-0", className)}>
+    <Tag {...rest} data-tone={tone} className={cx(TONE[tone], RADIUS[r], padded && "p-7", "min-w-0", className)}>
       {children}
     </Tag>
   );
@@ -87,23 +87,41 @@ const GRID = {
   sidebar: "grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px]",
 };
 
-/** Grille de page. */
+/** Grille de page. Les enfants d'une même rangée ont la même hauteur (étirés). */
 export function PageGrid({ columns = "3", children, className }: { columns?: keyof typeof GRID; children: ReactNode; className?: string }) {
-  return <div className={cx("grid items-start gap-5", GRID[columns], className)}>{children}</div>;
+  return <div className={cx("grid items-stretch gap-3", GRID[columns], className)}>{children}</div>;
 }
 
-/** Pile verticale. */
+/** Pile verticale. Dans une rangée de `PageGrid`, elle prend toute la hauteur et son dernier enfant (le panneau) la remplit : les bords bas s'alignent. */
 export function Stack({ gap = "md", children, className }: { gap?: "sm" | "md" | "lg"; children: ReactNode; className?: string }) {
-  return <div className={cx("flex min-w-0 flex-col", gap === "sm" ? "gap-2" : gap === "lg" ? "gap-6" : "gap-4", className)}>{children}</div>;
+  return <div className={cx("flex h-full min-w-0 flex-col [&>*:last-child]:flex-1", gap === "sm" ? "gap-2" : gap === "lg" ? "gap-6" : "gap-3", className)}>{children}</div>;
 }
 
-/** Liste de lignes (file d'interventions…) : une carte blanche, un filet entre les lignes. */
+/**
+ * Pile de cartes (R8) : des cartes séparées de 12 px, pas un tableau à filets.
+ * Dans une colonne de hauteur fixée, la pile défile à l'intérieur (les ombres ne sont pas rognées).
+ */
 export function RowList({ children, className, ...rest }: { children: ReactNode; className?: string; "aria-label"?: string }) {
   return (
-    <div {...rest} className={cx("flex min-w-0 flex-col divide-y divide-(--k-border) overflow-hidden rounded-[20px] border border-(--k-border) bg-(--k-glass) shadow-(--k-shadow)", className)}>
+    <div {...rest} role="list" className={cx("-mx-4 -mt-4 flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto px-4 pt-4 [scrollbar-width:none]", className)}>
       {children}
     </div>
   );
+}
+
+/** Pièce jointe (R8 : petite carte, titre en gras + précision grise + icône) : vidéo terrain, rapport. */
+export function FileCard({ title, meta, icon, href, onOpen, className }: { title: string; meta?: string; icon?: ReactNode; href?: string; onOpen?: () => void; className?: string }) {
+  const cls = cx("flex min-w-[200px] items-center gap-4 rounded-[18px] bg-(--k-surface) px-5 py-4 text-left text-(--k-text) outline-none", (href || onOpen) && "transition-colors hover:bg-(--k-surface2) focus-visible:ring-2 focus-visible:ring-(--k-text)/40", className);
+  const inner = (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[16px] leading-tight font-semibold">{title}</span>
+        {meta && <span className="mt-1 block truncate text-[14px] leading-tight text-(--k-muted)">{meta}</span>}
+      </span>
+      {icon && <span className="shrink-0 text-(--k-text)">{icon}</span>}
+    </>
+  );
+  return href ? <a href={href} className={cls}>{inner}</a> : onOpen ? <button type="button" onClick={onOpen} className={cls}>{inner}</button> : <div className={cls}>{inner}</div>;
 }
 
 /** Légende en capitales espacées (coins de R3). À utiliser avec parcimonie : un mot, pas une phrase. */
@@ -212,7 +230,7 @@ function useRoving(items: { id: string }[], value: string, onChange: (id: string
   return { ref, onKeyDown };
 }
 
-const TRACK = "inline-flex w-fit max-w-full self-start items-center gap-0.5 overflow-x-auto rounded-full bg-(--k-text)/10 p-[3px]";
+const TRACK = "inline-flex w-fit max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-(--k-text)/10 p-[3px]";
 const seg = (active: boolean, size: "sm" | "md", iconOnly?: boolean) =>
   cx(
     "inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-(--k-text)/50",
