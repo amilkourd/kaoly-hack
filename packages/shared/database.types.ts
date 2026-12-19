@@ -280,6 +280,33 @@ export type Database = {
         }
         Relationships: []
       }
+      couverture_contrat: {
+        Row: {
+          formule: string
+          deplacement_inclus: boolean
+          main_oeuvre_incluse: boolean
+          pieces_incluses: boolean
+          controle_etancheite_inclus: boolean
+          source: string
+        }
+        Insert: {
+          formule: string
+          deplacement_inclus: boolean
+          main_oeuvre_incluse: boolean
+          pieces_incluses: boolean
+          controle_etancheite_inclus: boolean
+          source: string
+        }
+        Update: {
+          formule?: string
+          deplacement_inclus?: boolean
+          main_oeuvre_incluse?: boolean
+          pieces_incluses?: boolean
+          controle_etancheite_inclus?: boolean
+          source?: string
+        }
+        Relationships: []
+      }
       dataset_items: {
         Row: {
           id: string
@@ -530,6 +557,13 @@ export type Database = {
           date_reglement: string | null
           nb_relances: number | null
           created_at: string
+          statut: string
+          source: string
+          lignes: Json | null
+          methode: string | null
+          valide_at: string | null
+          valide_par: string | null
+          est_test: boolean
         }
         Insert: {
           id: string
@@ -549,6 +583,13 @@ export type Database = {
           date_reglement?: string | null
           nb_relances?: number | null
           created_at?: string
+          statut?: string
+          source?: string
+          lignes?: Json | null
+          methode?: string | null
+          valide_at?: string | null
+          valide_par?: string | null
+          est_test?: boolean
         }
         Update: {
           id?: string
@@ -568,6 +609,13 @@ export type Database = {
           date_reglement?: string | null
           nb_relances?: number | null
           created_at?: string
+          statut?: string
+          source?: string
+          lignes?: Json | null
+          methode?: string | null
+          valide_at?: string | null
+          valide_par?: string | null
+          est_test?: boolean
         }
         Relationships: []
       }
@@ -921,6 +969,7 @@ export type Database = {
           duree_min: number | null
           created_at: string
           est_test: boolean
+          facture_id: string | null
         }
         Insert: {
           id?: string
@@ -935,6 +984,7 @@ export type Database = {
           duree_min?: number | null
           created_at?: string
           est_test?: boolean
+          facture_id?: string | null
         }
         Update: {
           id?: string
@@ -949,6 +999,7 @@ export type Database = {
           duree_min?: number | null
           created_at?: string
           est_test?: boolean
+          facture_id?: string | null
         }
         Relationships: []
       }
@@ -994,6 +1045,33 @@ export type Database = {
           adresse?: string | null
           lat?: number | null
           lng?: number | null
+        }
+        Relationships: []
+      }
+      tarifs: {
+        Row: {
+          site: string
+          cle: string
+          valeur: number
+          unite: string | null
+          libelle: string | null
+          source: string
+        }
+        Insert: {
+          site: string
+          cle: string
+          valeur: number
+          unite?: string | null
+          libelle?: string | null
+          source: string
+        }
+        Update: {
+          site?: string
+          cle?: string
+          valeur?: number
+          unite?: string | null
+          libelle?: string | null
+          source?: string
         }
         Relationships: []
       }
@@ -1147,6 +1225,23 @@ export type Database = {
         }
         Relationships: []
       }
+      v_factures_brouillon: {
+        Row: {
+          id: string | null
+          site: string | null
+          intervention_id: string | null
+          client_id: string | null
+          raison_sociale: string | null
+          montant_ht: number | null
+          tva: number | null
+          montant_ttc: number | null
+          lignes: Json | null
+          methode: string | null
+          created_at: string | null
+          libelle_statut: string | null
+        }
+        Relationships: []
+      }
       v_flux_argent: {
         Row: {
           vue: string | null
@@ -1251,6 +1346,8 @@ export type Database = {
           interventions_creees_par_agents: number | null
           validations_bureau: number | null
           secondes_validation: number | null
+          nb_factures_brouillon: number | null
+          factures_brouillon_ht: number | null
         }
         Relationships: []
       }
@@ -1491,6 +1588,13 @@ export type Database = {
             planning_connu: boolean | null
             score: number | null
           }[]
+      }
+      tarif: {
+        Args: {
+          p_site: string
+          p_cle: string
+        }
+        Returns: number
       }
       write_report: {
         Args: {
