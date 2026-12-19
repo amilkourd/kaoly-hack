@@ -1,13 +1,14 @@
 /**
- * predict(input) côté serveur : modèle embarqué (model/model.json, produit par `npm run train -w packages/ml`
- * sur le dataset réel). Utilisé par /api/predict.
+ * predict(input) côté serveur : dernier modèle enregistré dans Supabase (model_runs + Storage models/),
+ * avec repli sur le modèle embarqué (model/model.json). Utilisé par /api/predict.
  */
-import type { ExportedModel, PredictInput, Prediction } from "./types";
+import type { PredictInput, Prediction } from "./types";
 import { predictWith } from "./predict";
-import embedded from "./model/model.json";
+import { embeddedModel, loadServingModel } from "./store";
 
-export const embeddedModel = embedded as unknown as ExportedModel;
+export { embeddedModel, loadServingModel };
 
-export async function predict(input: PredictInput): Promise<Prediction> {
-  return predictWith(embeddedModel, input);
+export async function predict(input: PredictInput): Promise<Prediction & { source: "supabase" | "embarqué" }> {
+  const s = await loadServingModel();
+  return { ...predictWith(s.model, input), modelRunId: s.runId, source: s.source };
 }
