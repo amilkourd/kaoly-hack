@@ -185,8 +185,8 @@ function cardOf(i: QueueItem, pred: Prediction | null, group: ConsoleCard["group
     receivedAt: group === "request" ? hhmm(i.date_demande ?? i.created_at) ?? null : null,
     status: uiStatus(i),
     statusLabel: statusLabel(i),
-    // Real progress of the job itself: only once the technician is on site or done. Nothing to show before.
-    progress: i.statut === "en_cours" || i.statut === "terminee" ? (steps.filter((s) => s.state === "done").length + (i.statut === "en_cours" ? 0.5 : 0)) / steps.length : null,
+    // Real progress of the job itself: only while the technician is on site. Nothing to show otherwise.
+    progress: i.statut === "en_cours" ? (steps.filter((s) => s.state === "done").length + 0.5) / steps.length : null,
     route: routeOf(i),
     onSite: i.statut === "en_cours",
     live,

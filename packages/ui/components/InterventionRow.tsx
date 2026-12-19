@@ -87,7 +87,7 @@ export function InterventionRow(p: InterventionRowProps) {
               {rest.length > 0 && <span className="block truncate">{rest.join(" ")}</span>}
             </>
           ) : (
-            <span className="line-clamp-2">{who}</span>
+            <span className="block truncate">{who}</span>
           )}
         </span>
         {p.live && <span className="size-[9px] shrink-0 rounded-full bg-(--k-accent)" role="img" aria-label="Live" title="Live" />}

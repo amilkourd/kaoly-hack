@@ -19,7 +19,7 @@ import type { ReactNode } from "react";
 import type { InterventionStatus, Site } from "../types";
 import { IconArrowUpRight, IconCall, IconClose, IconField, IconFile, IconInbox, IconPlay } from "../icons";
 import { AskAnswer, AskField, type AskSource, type AskStatus } from "../components/AskBar";
-import { InitialsDisc } from "../components/Avatar";
+import { Avatar, InitialsDisc } from "../components/Avatar";
 import { FaultIcon, IconDisc, type FaultKey } from "../components/FaultIcon";
 import { InterventionRow } from "../components/InterventionRow";
 import { RouteCard } from "../components/RouteCard";
@@ -76,7 +76,20 @@ export type ConsoleDetail = {
   callHref?: string | null;
   /** Ancienne ligne grise sous les pilules : n'est plus affichée (aucune phrase d'état dans l'écran), seulement en info-bulle. */
   hint?: string | null;
+  /** Créneau mis en forme, affiché en grand sous la cause. */
+  slot?: string | null;
+  /** Technicien affecté : avatar illustré + nom, à côté du créneau. */
+  technician?: ConsolePerson | null;
+  /** Lieu réel : carte pêche pleine largeur (distance et durée seulement si les deux existent). */
+  place?: { title: string; subtitle?: string | null; distance?: ConsoleFigure | null; eta?: ConsoleFigure | null; href?: string | null } | null;
 };
+
+/** Teinte stable d'un rond d'initiales, déterminée par l'identifiant. */
+export function discTone(id: string): "peach" | "blue" | "green" {
+  let h = 0;
+  for (let k = 0; k < id.length; k++) h = (h * 31 + id.charCodeAt(k)) >>> 0;
+  return (["peach", "blue", "green"] as const)[h % 3];
+}
 
 export type ConsoleAsk = {
   value: string;
@@ -176,7 +189,7 @@ export function ConsoleScreen({ requests, selectedId, onSelect, onOpen, detail, 
                 onOpen={onOpen ? () => onOpen(r.id) : undefined}
                 progress={r.progress}
                 live={r.live}
-                avatar={r.technician ? undefined : <InitialsDisc name={r.client.name} src={r.client.src} size={50} />}
+                avatar={r.technician ? undefined : <InitialsDisc name={r.client.name} src={r.client.src} size={50} tone={discTone(r.id)} />}
                 footer={
                   r.route ? (
                     <RouteCard
@@ -235,8 +248,27 @@ export function ConsoleScreen({ requests, selectedId, onSelect, onOpen, detail, 
               </div>
             )}
 
+            {(detail?.slot || detail?.technician) && (
+              <div className="mt-8 flex items-center gap-4">
+                {detail.technician && <Avatar seed={detail.technician.id} name={detail.technician.name} src={detail.technician.src} size={56} />}
+                {detail.technician && <span className="min-w-0 truncate text-[20px] leading-tight font-semibold text-(--k-text)">{detail.technician.name}</span>}
+                {detail.slot && <span className="ml-auto shrink-0 font-display text-[28px] leading-none font-semibold text-(--k-faint) tabular-nums">{detail.slot}</span>}
+              </div>
+            )}
+
+            {detail?.place && (
+              <RouteCard
+                className="mt-6"
+                title={detail.place.title}
+                subtitle={detail.place.subtitle ?? undefined}
+                distance={detail.place.distance && detail.place.eta ? detail.place.distance : null}
+                eta={detail.place.distance && detail.place.eta ? detail.place.eta : null}
+                routeHref={detail.place.href ?? undefined}
+              />
+            )}
+
             {!!detail?.attachments?.length && (
-              <div className="mt-10 flex flex-col gap-3">
+              <div className="mt-6 flex flex-col gap-3">
                 {detail.attachments.map((a) => <Attachment key={a.id} a={a} onOpen={onAttachmentOpen} />)}
               </div>
             )}
