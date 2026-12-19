@@ -1262,6 +1262,12 @@ export type Database = {
         }
         Returns: Database['public']['Tables']['medias']['Row']
       }
+      anonymize_text: {
+        Args: {
+          p_text: string
+        }
+        Returns: string
+      }
       assign_tech: {
         Args: {
           p_intervention_id: string
