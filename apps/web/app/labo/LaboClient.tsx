@@ -244,7 +244,9 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
           value: modelValue,
           unit: modelValue != null ? "%" : undefined,
           caption: modelCaption,
-          progress: modelProgress,
+          progress: phase.kind === "training" ? modelProgress : null,
+          ratio: phase.kind === "training" && event?.valAccuracy != null ? event.valAccuracy : shown ? shown.accuracy : null,
+          history: (runs ?? []).map((r) => r.accuracy),
           training: busy,
           onRetrain: dataset ? () => void retrain() : undefined,
         }}
