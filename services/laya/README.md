@@ -10,16 +10,25 @@ Agent `ml-laya`. Modèle : [`convaiinnovations/laya-multilingual`](https://huggi
 | `laya_core.py` | fine-tune (`laya.train.finetune`), évaluation, `route` / ensemble conforme |
 | `modal_app.py` | app Modal `kaoly-laya` : entraînement GPU L4, évaluation, point d'inférence (T4, scale to zero) |
 | `bench/` | benchmark Laya vs TF.js : `run.sh` (une commande), `compute.py`, `results.json`, `RESULTS.md`, `robustness_cases.jsonl` |
+| `build_full.ts` | jeu complet : toutes les interventions IDF étiquetées hors test fixe (même featurisation et anonymisation que ml-data) |
 | `smoke_local.py` | essai CPU local sur 240 lignes (valide l'API, pas un résultat) |
 
 ```bash
 python3 services/laya/prepare_data.py && python3 services/laya/prepare_office.py
+npx -y tsx services/laya/build_full.ts      # jeu complet (~28 000 lignes), vérifie qu'aucune ligne du test ne fuit
 cd services/laya
 LAYA_TRAIN_ONLY=1 uvx modal run modal_app.py::train_classic           # diagnostic (≈ 7 min L4)
 LAYA_TRAIN_ONLY=1 uvx modal run modal_app.py::train_office --task prio
 uvx modal deploy modal_app.py                                         # point d'inférence
-bash bench/run.sh                                                     # benchmark complet
+bash bench/run.sh                                                     # benchmark complet (une commande)
+WITH_29K=1 bash bench/run.sh                                          # + (e) entraînement sur ~28 000 interventions
 ```
+
+**Un passage complet de `bench/run.sh`** (mesuré le 19 déc. 2026, sans `WITH_29K`) : **601 s** de bout en bout
+(`/usr/bin/time`), 9 jobs Modal pour 1 408 s cumulées (5 entraînements en parallèle, puis probabilités, robustesse, Lyon),
+soit **≈ 0,31 $** au tarif L4 approximatif de 0,80 $/h (durée création → arrêt de chaque app, donc un majorant).
+Il régénère `bench/results.json` et `bench/RESULTS.md`. Le fine-tune n'est pas bit à bit déterministe sur GPU : deux passages
+de la même configuration (graine 0) ont donné 82,7 % puis 83,6 % sur le test fixe ; les chiffres publiés sont ceux du dernier passage.
 
 `LAYA_TRAIN_ONLY=1` : n'enregistre pas le point web, pour lancer plusieurs `modal run` en parallèle.
 Poids du modèle : volume Modal `kaoly-laya-cache` (`runs/<nom>/`), jamais dans git.
