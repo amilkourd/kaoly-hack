@@ -2,5 +2,24 @@
   "name": "@kaoly/voice-agent",
   "private": true,
   "version": "0.1.0",
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "download-files": "node src/main.ts download-files",
+    "dev": "node src/main.ts dev",
+    "start": "node src/main.ts start",
+    "test:tools": "node src/smoke-tools.ts"
+  },
+  "engines": { "node": ">=24.0.0" },
+  "dependencies": {
+    "@livekit/agents": "^1.12.1",
+    "@livekit/rtc-node": "^1.2.2",
+    "@supabase/supabase-js": "^2.120.1",
+    "dotenv": "^17.4.2",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
 }
