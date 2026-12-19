@@ -174,14 +174,16 @@
 
 ## web-builder
 
-_branche `agent/web-builder` · preview https://kaoly-hack-oie1e2gyd-snak1.vercel.app_
+_branche `agent/web-builder` · preview https://kaoly-hack-34vnwffq4-snak1.vercel.app (rebuild en cours avec le dernier correctif)_
 
-- **Fait (vu marcher sur preview)** :
-  - Accueil (production) : Console Bureau, CEO cockpit, Brain, Call Kelvin, tous en 200, pour chaque rôle.
-  - Brain : barre « Ask the Brain » (contrat `/api/ask` de PRODUCT §3 bis) en haut de `/labo` (renommé Brain), dans `/bureau` (envoie la fiche ouverte : interventionId, equipementId, clientId) et dans `/ceo` ; questions suggérées qui appellent l'API ; sources cliquables (fiche dans `/bureau?intervention=…`, vidéo, écran du chiffre). Sans `/api/ask` déployé, la barre affiche « The Brain is not available on this deployment yet » (vu) ; pas de réponse simulée.
-  - `/bureau` : décision `modifie` en un geste : « Same technician, other time » ou « Or another technician » sur une proposition de Kelvin (accept_proposition, vu : validation `modifie`), « Edit amount » sur un devis ou une facture (log_validation `modifie` + `p_apres.montant_ht`, vu sur une facture brouillon de test : 186 → 175 €, statut `emise`). File des factures testée avec `?tests=1`. Lignes de test supprimées par identifiant.
-  - `/labo` : modèle en service affiché en mots (« Answering Kelvin and the console now: version 4… »).
-- **Pas encore** : réponses réelles du Brain (attend la fusion de `/api/ask` par ml-data) ; couverture de l'index (vue `v_brain_coverage` pas encore là, rien n'est affiché tant qu'elle manque).
+- **Fait (vu marcher sur preview, 19/12 ~15:30)** :
+  - Les quatre pages (`/`, `/bureau`, `/ceo`, `/labo`) dans une seule coque partagée (`apps/web/app/bureau/_components/FrostShell.tsx` = `AppShell` sans fond, rail Console / Cockpit / Brain / Call) + `Page` / `PageHeader` / `SectionHeader` / `GlassPanel` / `PageGrid` / `Stack` / `RowList` / `Notice` / `BigNumber`. Thème blanc de `main` fusionné.
+  - `/bureau` calqué sur `/design/bureau` : 3 tuiles (To validate / To schedule / Issues), file `RowList` + `InterventionRow` (heure, client, un état ; cause supposée et % en info-bulle), fiche avec `DiagnosisStages` (Customer report / Possible cause / Confirmed on site), « On the way » (avancement + trajet), planning glisser-déposer. Chaque bureau ne voit que son site (CEO : les deux). « Today » limité à 8 lignes + « Show all ». Conversation repliée ; vidéo terrain affichée si elle existe. Plus de codes ni de dates brutes (« Wed 2 Dec · 08:00-10:00 »).
+  - `/ceo` : deux chiffres par site (marge 48 / 29 %, délai de facturation 3 / 15 j), le Sankey, les heures d'admin (0 h réalisées ; 377 / 305 / 447 h/an potentielles). Coût horaire, interventions/jour, brouillons, tables, journal : repliés derrière « Details » ; méthode derrière « How this is computed ».
+  - `/labo` (Brain) : `NeuralNetCanvas` retiré. Bouton Retrain, état réel (époque n / total lue dans `trainFull`), un chiffre (« 83.4 % · 1,163 unseen jobs · version 4 »), courbe par version. Jeu de données, mode ombre, ce que le modèle sait, versions, benchmark : repliés derrière « More about the model ».
+  - Barre du Cerveau branchée sur `/api/ask` en haut des trois écrans : « Pourquoi la marge de Lyon est plus basse ? » (rôle ceo) → réponse en français + 3 sources « Cockpit figure » (titres humains, détail brut en info-bulle). Depuis une fiche : « Dernière intervention sur ce groupe froid ? » → état honnête « Je ne sais pas ».
+  - Déjà vérifié avant : modifie (autre créneau / autre technicien / montant corrigé), file des brouillons de facture (Issue après write_report), lignes de test nettoyées.
+- **Pas encore** : couverture de l'index (`v_brain_coverage` → 404, rien n'est affiché) ; adoption de `AskBar` quand ui-redesign le publie.
 - **Bloqué** : rien.
 
 ## mobile-builder

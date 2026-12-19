@@ -139,7 +139,7 @@ export function AskBrain(props: {
           {state.result.known ? (
             <p className="text-lg" lang={state.result.lang}>{state.result.answer}</p>
           ) : (
-            <p className="text-lg">{`I don't know: no source found.${state.result.answer ? ` ${state.result.answer}` : ""}`}</p>
+            <p className="text-lg" lang={state.result.answer ? state.result.lang : undefined}>{state.result.answer?.trim() || "I don't know: no source found."}</p>
           )}
           {state.result.sources.length > 0 && (
             <ul aria-label="Sources" className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
