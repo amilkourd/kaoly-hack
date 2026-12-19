@@ -41,7 +41,8 @@ type Run = {
 };
 
 const EPOCHS = 20;
-/** Shadow mode: a task is measurable once the validation model has given an opinion on this many office decisions. */
+/** Shadow mode thresholds (docs/EVALS.md): ≥ 100 real office decisions overall, ≥ 30 per task, both outcomes present. */
+const MIN_SHADOW_TOTAL = 100;
 const MIN_SHADOW_SAMPLES = 30;
 /** Agreement above which a task could be validated without the office. */
 const AUTOMATION_THRESHOLD = 0.9;
@@ -106,19 +107,21 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
     const { data, error } = await db().from("validations").select("objet_type, decision, prediction_modele").eq("est_test", false).limit(5000);
     if (error) return setShadowError(`Could not read office decisions (code ${error.code ?? "?"}).`);
     const rows = data ?? [];
-    const by = new Map<string, { n: number; agree: number }>();
+    const by = new Map<string, { n: number; agree: number; approve: number; reject: number }>();
     let withOpinion = 0;
     for (const r of rows) {
       const pm = r.prediction_modele as { decision?: string } | null;
       if (!pm || typeof pm !== "object" || !pm.decision) continue;
       withOpinion++;
       const office = r.decision === "rejete" ? "refuser" : "valider";
-      const t = by.get(r.objet_type) ?? { n: 0, agree: 0 };
+      const t = by.get(r.objet_type) ?? { n: 0, agree: 0, approve: 0, reject: 0 };
       t.n++;
+      if (office === "refuser") t.reject++;
+      else t.approve++;
       if (pm.decision === office) t.agree++;
       by.set(r.objet_type, t);
     }
-    const tasks = [...by.entries()].filter(([, t]) => t.n >= MIN_SHADOW_SAMPLES).map(([task, t]) => ({ task, agreement: t.agree / t.n, samples: t.n }));
+    const tasks = rows.length < MIN_SHADOW_TOTAL ? [] : [...by.entries()].filter(([, t]) => t.n >= MIN_SHADOW_SAMPLES && t.approve > 0 && t.reject > 0).map(([task, t]) => ({ task, agreement: t.agree / t.n, samples: t.n }));
     setShadow({ total: rows.length, withOpinion, tasks });
     setShadowError(null);
   }, []);
@@ -172,11 +175,7 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
       const testIds = new Set((tests.data ?? []).map((r) => `DI-${r.id}`));
       const ds = { ...raw, items: raw.items.filter((i) => !(i.collectedAt && testIds.has(i.id))) };
       setDataset(ds);
-      const [{ trainFull }, tf] = await Promise.all([import("@kaoly/ml/train"), import("@tensorflow/tfjs")]);
-      // CPU backend: this small network trains in well under a second per epoch, and the WebGL backend
-      // stalled before the first epoch in some embedded browsers.
-      await tf.setBackend("cpu");
-      await tf.ready();
+      const { trainFull } = await import("@kaoly/ml/train");
       setEvent(null);
       setCurve([]);
       setPhase({ kind: "training" });
@@ -270,9 +269,9 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
             {datasetError || collectedError ? <p role="alert">{datasetError ?? collectedError}</p> : !dataset || !collected ? <p>Loading…</p> : (
               <DatasetCounter
                 title="Examples collected today"
-                total={collected.today}
+                total={dataset.collected?.today ?? collected.today}
                 items={[
-                  { label: "Collected in total", count: collected.total },
+                  { label: "Collected in total", count: dataset.collected?.total ?? collected.total },
                   { label: "Historical (case files)", count: counts?.idf ?? 0 },
                 ]}
                 tag={dataset.demo ? "demo data" : undefined}
@@ -287,7 +286,7 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
               <AutomationGauge tasks={shadow.tasks} threshold={AUTOMATION_THRESHOLD} />
             ) : (
               <p>
-                {`Not measurable yet: ${shadow.total} office decision${shadow.total === 1 ? "" : "s"} recorded, ${shadow.withOpinion} with a validation-model opinion. A task becomes measurable at ${MIN_SHADOW_SAMPLES} decisions with an opinion.`}
+                {`Not measurable yet: ${shadow.total} of ${MIN_SHADOW_TOTAL} office decisions needed (at least ${MIN_SHADOW_SAMPLES} per task, with both approvals and rejections).`}
               </p>
             )}
           </section>

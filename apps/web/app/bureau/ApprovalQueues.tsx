@@ -10,6 +10,8 @@ type Quote = { id: string; site: string; objet: string | null; montant_ht: numbe
 type Draft = { id: string | null; site: string | null; raison_sociale: string | null; montant_ht: number | null; montant_ttc: number | null; lignes: unknown; created_at: string | null };
 
 const eur = (v: number | null) => (v == null ? "—" : new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(v));
+/** Oldest first; only the head of each queue is shown, the count is in the title. */
+const VISIBLE = 6;
 const site = (s: string | null) => (s === "lyon" ? "lyon" : "paris") as "paris" | "lyon";
 
 /** Two one-click approval queues: quotes waiting to be sent, draft invoices prepared from field reports. */
@@ -74,7 +76,7 @@ export function ApprovalQueues({ role }: { role: DemoRole }) {
         <h2>{`Quotes to send${quotes ? ` · ${quotes.length}` : ""}`}</h2>
         {!quotes ? <p>Loading…</p> : quotes.length === 0 ? <p>No quote waiting.</p> : (
           <ul className="flex flex-col gap-3">
-            {quotes.map((q) => (
+            {quotes.slice(0, VISIBLE).map((q) => (
               <li key={q.id} className="flex flex-wrap items-center gap-3">
                 <SiteBadge site={site(q.site)} compact />
                 <span className="min-w-0 flex-1">{`${q.clients?.raison_sociale ?? "Customer"} · ${eur(q.montant_ht)}`}</span>
@@ -93,7 +95,7 @@ export function ApprovalQueues({ role }: { role: DemoRole }) {
         <h2>{`Invoices to validate${drafts ? ` · ${drafts.length}` : ""}`}</h2>
         {!drafts ? <p>Loading…</p> : drafts.length === 0 ? <p>No draft invoice. A technician&apos;s report prepares one here.</p> : (
           <ul className="flex flex-col gap-3">
-            {drafts.map((d) => (
+            {drafts.slice(0, VISIBLE).map((d) => (
               <li key={d.id} className="flex flex-wrap items-center gap-3">
                 <SiteBadge site={site(d.site)} compact />
                 <span className="min-w-0 flex-1">{`${d.raison_sociale ?? "Customer"} · ${eur(d.montant_ht)}`}</span>
