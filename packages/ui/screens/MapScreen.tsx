@@ -128,7 +128,7 @@ function Pane({ site, jobs, agencies, route, selectedId, onSelect, token, shiftF
   return (
     <div ref={ref} className="relative min-w-0 flex-1 overflow-hidden bg-[linear-gradient(135deg,#e3edf3,#f6e7e0)]">
       {inner}
-      <span className="pointer-events-none absolute top-5 right-5 rounded-full bg-white/90 px-4 py-2 font-display text-[15px] leading-none font-semibold text-(--k-text) shadow-(--k-shadow)">{name}</span>
+      <span className="pointer-events-none absolute top-5 right-5 rounded-full bg-white/90 px-4 py-2 font-display text-[15px] leading-none font-medium text-(--k-text) shadow-(--k-shadow)">{name}</span>
       {token && <span className="pointer-events-none absolute right-4 bottom-2 text-[9px] leading-none text-(--k-text)/40">© Mapbox © OpenStreetMap</span>}
     </div>
   );

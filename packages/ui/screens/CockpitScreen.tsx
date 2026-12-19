@@ -31,6 +31,8 @@ export type CockpitMetric = {
   ratio?: number | null;
   /** 0..1 : barre horizontale comparée (ex. rapportée au site le plus lent) sous le chiffre. */
   bar?: number | null;
+  /** Barres verticales comparées (une par site), la courante en noir ; valeurs en info-bulle. */
+  compare?: { label: string; value: number; display: string; current?: boolean }[];
 };
 
 export type CockpitSite = {
@@ -90,7 +92,6 @@ export type CockpitScreenProps = {
 const CARD = "min-w-0 rounded-[32px] bg-(--k-glass) p-8 text-(--k-text) shadow-(--k-shadow)";
 const ROUND = "flex size-[46px] shrink-0 items-center justify-center rounded-full border border-(--k-border) bg-(--k-glass) text-(--k-text) outline-none transition-colors hover:bg-(--k-surface) focus-visible:ring-2 focus-visible:ring-(--k-text)/40 focus-visible:ring-offset-2";
 const DISC = "flex size-[40px] shrink-0 items-center justify-center rounded-full border border-(--k-border) bg-(--k-glass-strong) text-(--k-text)";
-const BIG = "font-display text-[clamp(44px,5.2vw,78px)] leading-[0.95] font-bold tracking-[-0.035em] tabular-nums";
 
 function SiteCard({ s, onOpen }: { s: CockpitSite; onOpen?: (id: string) => void }) {
   const metrics = (s.metrics ?? []).slice(0, 2);
@@ -98,8 +99,8 @@ function SiteCard({ s, onOpen }: { s: CockpitSite; onOpen?: (id: string) => void
     <section aria-label={s.name} className={cx(CARD, "flex flex-col")}>
       <header className="flex h-[46px] items-center gap-3">
         <span className={DISC}><IconPin size={20} /></span>
-        <h2 className="min-w-0 flex-1 truncate font-display text-[26px]! leading-none font-bold tracking-[-0.02em]">{s.name}</h2>
-        {!!s.alerts && <span role="img" aria-label={`${s.alerts} alert${s.alerts === 1 ? "" : "s"}`} title={`${s.alerts} alert${s.alerts === 1 ? "" : "s"}`} className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-(--k-rail) text-[14px] font-semibold text-white tabular-nums">{s.alerts}</span>}
+        <h2 className="min-w-0 flex-1 truncate text-[16px]! leading-none font-medium">{s.name}</h2>
+        {!!s.alerts && <span role="img" aria-label={`${s.alerts} alert${s.alerts === 1 ? "" : "s"}`} title={`${s.alerts} alert${s.alerts === 1 ? "" : "s"}`} className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-(--k-rail) text-[14px] font-medium text-white tabular-nums">{s.alerts}</span>}
         {s.href ? (
           <a href={s.href} aria-label={`Open ${s.name}`} className={ROUND}><IconArrowRight size={19} /></a>
         ) : onOpen ? (
@@ -109,23 +110,17 @@ function SiteCard({ s, onOpen }: { s: CockpitSite; onOpen?: (id: string) => void
       {metrics.length === 0 ? (
         <EmptyState icon={<IconCockpit size={28} />} label="No figures yet" className="min-h-[150px]!" />
       ) : (
-        <div className="mt-4 grid flex-1 grid-cols-2 items-center">
+        <div className="mt-2 grid min-h-0 flex-1 grid-cols-2 items-stretch">
           {metrics.map((m, i) => (
-            <div key={m.label} title={m.hint} className={cx("flex min-w-0 flex-col justify-center gap-4", i > 0 && "border-l border-(--k-border) pl-8")}>
+            <div key={m.label} title={m.hint} className={cx("flex min-w-0 flex-col items-center justify-end gap-3", i > 0 && "border-l border-(--k-border) pl-6")}>
               {m.ratio !== undefined ? (
-                <ArcGauge value={m.ratio} display={m.value != null ? `${m.value}${m.unit ?? ""}` : null} label={m.label} size={190} tone="green" className="mx-auto" />
+                <ArcGauge value={m.ratio} display={m.value != null ? `${m.value}${m.unit ?? ""}` : null} label={m.label} size={210} />
+              ) : m.compare?.length ? (
+                <CompareBars items={m.compare} label={m.label} />
               ) : (
                 <>
-                  <div className="truncate text-[17px] leading-none text-(--k-muted)">{m.label}</div>
-                  <div className={BIG}>
-                    {m.value ?? "–"}
-                    {m.unit && m.value != null && <span className="ml-[0.18em] text-[0.45em] font-semibold text-(--k-muted)">{m.unit}</span>}
-                  </div>
-                  {typeof m.bar === "number" && (
-                    <div className="h-[14px] w-full overflow-hidden rounded-full bg-(--k-surface2)" aria-hidden>
-                      <div className="h-full rounded-full bg-(--k-peach-strong)" style={{ width: `${Math.max(4, Math.min(100, m.bar * 100))}%` }} />
-                    </div>
-                  )}
+                  <div className="font-display text-[44px] leading-none font-light tracking-[-0.02em] tabular-nums">{m.value ?? "–"}{m.unit && m.value != null && <span className="ml-1 text-[18px] text-(--k-muted)">{m.unit}</span>}</div>
+                  <div className="text-[13px] text-(--k-muted)">{m.label}</div>
                 </>
               )}
             </div>
@@ -133,6 +128,51 @@ function SiteCard({ s, onOpen }: { s: CockpitSite; onOpen?: (id: string) => void
         </div>
       )}
     </section>
+  );
+}
+
+/** Barres verticales comparées, comme les barres d'énergie des références : la courante en noir, l'autre en gris. */
+function CompareBars({ items, label }: { items: { label: string; value: number; display: string; current?: boolean }[]; label: string }) {
+  const max = Math.max(...items.map((x) => x.value)) || 1;
+  return (
+    <div className="flex w-full flex-col items-center gap-3" role="img" aria-label={`${label}: ${items.map((x) => `${x.label} ${x.display}`).join(", ")}`}>
+      <div className="flex h-[150px] items-end gap-5">
+        {items.map((x) => (
+          <div key={x.label} title={`${x.label}: ${x.display}`} className="flex h-full flex-col items-center justify-end gap-2">
+            {x.current && <span className="text-[13px] font-light tabular-nums">{x.display}</span>}
+            <div className={cx("w-[38px] rounded-[12px]", x.current ? "bg-[#111]" : "bg-[rgba(17,17,17,0.12)]")} style={{ height: `${Math.max(8, (x.value / max) * 112)}px` }} />
+            <span className="text-[12px] text-(--k-muted)">{x.label}</span>
+          </div>
+        ))}
+      </div>
+      <span className="text-[13px] text-(--k-muted)">{label}</span>
+    </div>
+  );
+}
+
+/** Anneau à segments (valeurs réelles), le total fin au centre. */
+function Ring({ parts, total, unit }: { parts: { label: string; value: number; display: string }[]; total: string; unit?: string }) {
+  const sum = parts.reduce((t, p) => t + p.value, 0) || 1;
+  const R = 62;
+  const C = 2 * Math.PI * R;
+  const gap = 6;
+  const colors = ["#111", "#f3a77f"];
+  let offset = 0;
+  return (
+    <div className="relative size-[168px]" role="img" aria-label={parts.map((p) => `${p.label} ${p.display}`).join(", ")}>
+      <svg viewBox="0 0 168 168" className="absolute inset-0 -rotate-90" aria-hidden>
+        <circle cx={84} cy={84} r={R} fill="none" stroke="rgba(17,17,17,0.08)" strokeWidth={12} />
+        {parts.map((p, k) => {
+          const len = Math.max(0, (p.value / sum) * C - gap);
+          const el = <circle key={p.label} cx={84} cy={84} r={R} fill="none" stroke={colors[k % colors.length]} strokeWidth={12} strokeLinecap="round" strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-offset}><title>{`${p.label}: ${p.display}`}</title></circle>;
+          offset += (p.value / sum) * C;
+          return el;
+        })}
+      </svg>
+      <div className="absolute inset-0 flex items-center justify-center">
+        <span className="font-display text-[40px] leading-none font-light tracking-[-0.02em] tabular-nums">{total}{unit && <span className="ml-0.5 text-[18px] text-(--k-muted)">{unit}</span>}</span>
+      </div>
+    </div>
   );
 }
 
@@ -161,7 +201,7 @@ export function CockpitScreen({ sites, onOpenSite, flow, flowTitle = "Where the 
         )}
         <div className={cx("grid min-h-0 gap-4", highlight && "lg:grid-cols-[minmax(0,3fr)_minmax(250px,1fr)]")}>
           <section aria-label={flowTitle} className={cx(CARD, "flex min-h-0 flex-col")}>
-            <div className="flex items-center gap-3"><span className={DISC}><IconMoney size={20} /></span><h2 className="font-display text-[24px]! leading-none font-bold tracking-[-0.015em]">{flowTitle}</h2></div>
+            <div className="flex items-center gap-3"><span className={DISC}><IconMoney size={20} /></span><h2 className="text-[16px]! leading-none font-medium">{flowTitle}</h2></div>
             <div ref={flowRef} className="mt-6 min-h-0 flex-1">
               {flow && flow.links.length > 0 ? (
                 flowBox && <MoneyFlow bare columns={flow.columns} links={flow.links} formatValue={flow.formatValue} alerts={flow.alerts} tones={flow.tones} height={Math.max(160, flowBox.h - 8)} />
@@ -174,31 +214,22 @@ export function CockpitScreen({ sites, onOpenSite, flow, flowTitle = "Where the 
             <section aria-label={highlight.title} title={highlight.hint} className="flex min-w-0 flex-col rounded-[32px] bg-(--k-peach) p-7 text-(--k-text) shadow-(--k-shadow)">
               <div className="flex items-center gap-3">
                 {highlight.icon && <span className={DISC}>{highlight.icon}</span>}
-                <h2 className="font-display text-[24px]! leading-none font-bold tracking-[-0.015em]">{highlight.title}</h2>
+                <h2 className="text-[16px]! leading-none font-medium">{highlight.title}</h2>
               </div>
-              <div className="mt-5 flex flex-wrap items-baseline gap-x-2">
-                <span className="font-display text-[56px] leading-[0.95] font-bold tracking-[-0.035em] tabular-nums">{highlight.value ?? "–"}</span>
-                {highlight.unit && highlight.value != null && <span className="font-display text-[26px] font-semibold text-(--k-muted)">{highlight.unit}</span>}
-                {highlight.caption && <span className="text-[15px] text-(--k-muted)">{highlight.caption}</span>}
-              </div>
-              {!!highlight.parts?.length && (() => {
-                const total = highlight.parts!.reduce((t, p) => t + p.value, 0) || 1;
-                const shades = ["bg-[#f3a77f]", "bg-[#f8cdb3]", "bg-[#fbe3d5]"];
-                return (
-                  <div className="mt-auto flex flex-col gap-3 pt-5">
-                    <div className="flex h-[16px] w-full gap-1 overflow-hidden rounded-full" aria-hidden>
-                      {highlight.parts!.map((p, k) => <div key={p.label} className={cx("h-full rounded-full", shades[k % shades.length])} style={{ width: `${(p.value / total) * 100}%` }} />)}
+              <div className="flex flex-1 flex-col items-center justify-center gap-5 pt-4">
+                {highlight.parts?.length ? (
+                  <>
+                    <Ring parts={highlight.parts} total={highlight.value ?? "–"} unit={highlight.unit} />
+                    <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-[13px] text-(--k-muted)">
+                      {highlight.parts.map((p, k) => (
+                        <span key={p.label} title={`${p.label}: ${p.display}`} className="flex items-center gap-2"><span aria-hidden className={cx("size-[10px] rounded-full", k % 2 ? "bg-[#f3a77f]" : "bg-[#111]")} />{p.label}</span>
+                      ))}
                     </div>
-                    {highlight.parts!.map((p, k) => (
-                      <div key={p.label} className="flex items-center gap-3 text-[15px]">
-                        <span className={cx("flex size-[30px] shrink-0 items-center justify-center rounded-full text-(--k-text)", shades[k % shades.length])}>{p.icon}</span>
-                        <span className="min-w-0 flex-1 truncate text-(--k-muted)">{p.label}</span>
-                        <span className="font-semibold tabular-nums">{p.display}</span>
-                      </div>
-                    ))}
-                  </div>
-                );
-              })()}
+                  </>
+                ) : (
+                  <span className="font-display text-[44px] leading-none font-light tabular-nums">{highlight.value ?? "–"}{highlight.unit && <span className="ml-1 text-[18px] text-(--k-muted)">{highlight.unit}</span>}</span>
+                )}
+              </div>
             </section>
           )}
         </div>

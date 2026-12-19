@@ -154,7 +154,7 @@ function Attachment({ a, onOpen }: { a: ConsoleAttachment; onOpen?: (a: ConsoleA
         </IconDisc>
       )}
       <span className="min-w-0 flex-1 text-left">
-        <span className="block truncate font-display text-[19px] leading-tight font-semibold text-(--k-text)">{a.title}</span>
+        <span className="block truncate font-display text-[19px] leading-tight font-medium text-(--k-text)">{a.title}</span>
         {a.meta && <span className="mt-1.5 block truncate text-[16px] leading-tight text-(--k-faint) tabular-nums">{a.meta}</span>}
       </span>
     </>
@@ -225,7 +225,7 @@ export function ConsoleScreen({ requests, selectedId, onSelect, onOpen, detail, 
           <>
             <header className="flex items-center gap-6">
               <InitialsDisc name={cur.client.name} src={cur.client.src} size={92} tone="peach" />
-              <h1 className="min-w-0 flex-1 font-display text-[25px]! leading-[1.2] font-bold tracking-[-0.015em]">{cur.client.name}</h1>
+              <h1 className="min-w-0 flex-1 font-display text-[25px]! leading-[1.2] font-medium tracking-[-0.015em]">{cur.client.name}</h1>
               {aside}
               {(detail?.callHref || onCallBack) &&
                 (detail?.callHref ? (
@@ -236,7 +236,7 @@ export function ConsoleScreen({ requests, selectedId, onSelect, onOpen, detail, 
               {onOpen && <button type="button" aria-label="Open the full record" title="Open the full record" onClick={() => onOpen(cur.id)} className={ROUND}><IconArrowUpRight size={22} /></button>}
             </header>
 
-            <p className="mt-10 font-display text-[clamp(28px,3.05vw,46px)] leading-[1.2] font-semibold tracking-[-0.012em] text-balance text-(--k-text)">
+            <p className="mt-10 font-display text-[clamp(28px,3.05vw,46px)] leading-[1.2] font-medium tracking-[-0.012em] text-balance text-(--k-text)">
               {detail?.quote ? `“${detail.quote.replace(/^["“”«\s]+|["“”»\s]+$/g, "")}”` : cur.title}
             </p>
 
@@ -244,11 +244,11 @@ export function ConsoleScreen({ requests, selectedId, onSelect, onOpen, detail, 
               <div className="mt-8 flex items-center gap-4">
                 {cur.fault && <FaultIcon kind={cur.fault} size={44} />}
                 {!detail?.causeConfirmed && typeof detail?.causeConfidence === "number" && (
-                  <ArcGauge value={detail.causeConfidence} display={`${Math.round(detail.causeConfidence * 100)}%`} size={96} tone="green" />
+                  <ArcGauge value={detail.causeConfidence} display={`${Math.round(detail.causeConfidence * 100)}%`} size={110} />
                 )}
                 {detail?.cause && (
                   <p className="text-[20px] leading-snug text-(--k-faint)">
-                    <span className="font-semibold text-(--k-muted)">{detail.causeConfirmed ? "Confirmed on site:" : "Likely cause:"}</span> {detail.cause}
+                    <span className="font-medium text-(--k-muted)">{detail.causeConfirmed ? "Confirmed on site:" : "Likely cause:"}</span> {detail.cause}
                   </p>
                 )}
               </div>
@@ -257,8 +257,8 @@ export function ConsoleScreen({ requests, selectedId, onSelect, onOpen, detail, 
             {(detail?.slot || detail?.technician) && (
               <div className="mt-8 flex items-center gap-4">
                 {detail.technician && <Avatar seed={detail.technician.id} name={detail.technician.name} src={detail.technician.src} size={56} />}
-                {detail.technician && <span className="min-w-0 truncate text-[20px] leading-tight font-semibold text-(--k-text)">{detail.technician.name}</span>}
-                {detail.slot && <span className="ml-auto shrink-0 font-display text-[28px] leading-none font-semibold text-(--k-faint) tabular-nums">{detail.slot}</span>}
+                {detail.technician && <span className="min-w-0 truncate text-[20px] leading-tight font-medium text-(--k-text)">{detail.technician.name}</span>}
+                {detail.slot && <span className="ml-auto shrink-0 font-display text-[28px] leading-none font-medium text-(--k-faint) tabular-nums">{detail.slot}</span>}
               </div>
             )}
 

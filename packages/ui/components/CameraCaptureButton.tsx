@@ -16,7 +16,7 @@ export function CameraCaptureButton({ recording, onToggle, elapsedSec, isDisable
   return (
     <div className={cx("flex flex-col items-center gap-2", className)}>
       {recording && elapsedSec !== undefined && (
-        <span className="rounded-md bg-(--k-danger) px-2 py-0.5 font-mono text-xs font-semibold text-(--k-text) tabular-nums">{mmss(elapsedSec)}</span>
+        <span className="rounded-md bg-(--k-danger) px-2 py-0.5 font-mono text-xs font-medium text-(--k-text) tabular-nums">{mmss(elapsedSec)}</span>
       )}
       <button
         type="button"

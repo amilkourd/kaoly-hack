@@ -83,12 +83,12 @@ export function BrainScreen({ ask, model, assistant = { name: "Kelvin", role: "A
           {idle ? (
             ask.suggestions?.length ? (
               <div className="flex flex-1 flex-col">
-                <div className="flex items-center gap-3"><span className={DISC}><IconBrain size={20} /></span><h2 className="font-display text-[24px]! leading-none font-bold tracking-[-0.015em]">Ask the Brain</h2></div>
+                <div className="flex items-center gap-3"><span className={DISC}><IconBrain size={20} /></span><h2 className="font-display text-[24px]! leading-none font-medium tracking-[-0.015em]">Ask the Brain</h2></div>
                 <div className="mt-6 grid flex-1 content-start gap-3 sm:grid-cols-2">
                   {ask.suggestions.map((q) => (
                     <button key={q} type="button" onClick={() => { ask.onChange(q); ask.onSubmit(q); }} className="flex min-h-[120px] flex-col justify-between gap-4 rounded-[24px] bg-(--k-glass-strong) p-5 text-left shadow-(--k-shadow) outline-none transition-colors hover:bg-white/80 focus-visible:ring-2 focus-visible:ring-(--k-text)/40">
                       <span className={DISC}><IconSearch size={18} /></span>
-                      <span className="text-[18px] leading-snug font-semibold text-(--k-text)">{q}</span>
+                      <span className="text-[18px] leading-snug font-medium text-(--k-text)">{q}</span>
                     </button>
                   ))}
                 </div>
@@ -104,14 +104,14 @@ export function BrainScreen({ ask, model, assistant = { name: "Kelvin", role: "A
           <section aria-label={model.label ?? "Model"} className="flex min-w-0 flex-col rounded-[34px] bg-(--k-glass) p-7 text-(--k-text) shadow-(--k-shadow)">
             <div className="flex items-center gap-3">
               <span className={DISC}><IconTag size={20} /></span>
-              <h2 className="min-w-0 flex-1 font-display text-[24px]! leading-none font-bold tracking-[-0.015em]">{model.label ?? "Model"}</h2>
+              <h2 className="min-w-0 flex-1 font-display text-[24px]! leading-none font-medium tracking-[-0.015em]">{model.label ?? "Model"}</h2>
               {model.href ? (
                 <a href={model.href} aria-label="Open the model" className={ROUND}><IconArrowUpRight size={20} /></a>
               ) : model.onOpen ? (
                 <button type="button" onClick={model.onOpen} aria-label="Open the model" className={ROUND}><IconArrowUpRight size={20} /></button>
               ) : null}
             </div>
-            <ArcGauge value={model.ratio ?? null} display={model.value != null ? `${model.value}${model.unit ?? ""}` : null} label={model.caption} size={230} tone="green" className="mx-auto mt-6" />
+            <ArcGauge value={model.ratio ?? null} display={model.value != null ? `${model.value}${model.unit ?? ""}` : null} label={model.caption} size={240} sweep={270} className="mx-auto mt-6" />
             {model.training && typeof model.progress === "number" && (
               <div className="mt-4 h-[10px] w-full overflow-hidden rounded-full bg-(--k-surface2)" role="progressbar" aria-label="Training" aria-valuenow={Math.round(model.progress * 100)} aria-valuemin={0} aria-valuemax={100}>
                 <div className="h-full rounded-full bg-(--k-text)" style={{ width: `${Math.max(2, model.progress * 100)}%` }} />
@@ -123,7 +123,7 @@ export function BrainScreen({ ask, model, assistant = { name: "Kelvin", role: "A
               </div>
             )}
             {model.onRetrain && (
-              <button type="button" onClick={model.onRetrain} disabled={model.training} className="mt-auto h-[58px] w-full rounded-full bg-(--k-rail) px-6 text-[18px] font-semibold text-white outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-(--k-text)/40 focus-visible:ring-offset-2 disabled:opacity-60">
+              <button type="button" onClick={model.onRetrain} disabled={model.training} className="mt-auto h-[58px] w-full rounded-full bg-(--k-rail) px-6 text-[18px] font-medium text-white outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-(--k-text)/40 focus-visible:ring-offset-2 disabled:opacity-60">
                 Retrain
               </button>
             )}

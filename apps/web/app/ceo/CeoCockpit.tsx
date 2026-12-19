@@ -26,13 +26,13 @@ const OUTCOME: [RegExp, string][] = [
   [/^Pas encore échu$/, "Not yet due"],
   [/^Impayé échu/, "Overdue"],
   [/^Non facturé/, "Not invoiced"],
-  [/^Marge directe/, "Margin (est.)"],
+  [/^Marge directe/, "Margin"],
   [/^Main-d'œuvre/, "Labour"],
   [/^Pièces/, "Parts"],
 ];
 const outcome = (s: string) => OUTCOME.find(([re]) => re.test(s))?.[1] ?? null;
 const siteOfNode = (s: string) => (/\bLyon$/.test(s) ? "Lyon" : /\bParis$/.test(s) ? "Paris" : null);
-const FLOW_TONES: Record<string, MoneyFlowTone> = { Collected: "green", "Not yet due": "blue", Overdue: "peach", "Not invoiced": "peach", "Margin (est.)": "green", Labour: "blue", Parts: "grey", Paris: "grey", Lyon: "grey" };
+const FLOW_TONES: Record<string, MoneyFlowTone> = { Collected: "green", "Not yet due": "blue", Overdue: "peach", "Not invoiced": "peach", Margin: "green", Labour: "blue", Parts: "grey", Paris: "grey", Lyon: "grey" };
 const money = (v: number) => (v >= 1e6 ? `€${(v / 1e6).toFixed(v < 1e7 ? 2 : 1)}M` : v >= 1e3 ? `€${Math.round(v / 1e3)}k` : `€${Math.round(v)}`);
 
 type Loaded<T> = { data: T | null; error: string | null };
@@ -168,7 +168,6 @@ export function CeoCockpit() {
   const summary = "cursor-pointer list-none text-[16px] font-medium text-(--k-text) underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden";
   const h3 = "text-[16px] font-medium text-(--k-text)";
 
-  const slowest = Math.max(0, ...(delays.data ?? []).map((r) => Number(r.delai_facturation_median_j ?? 0)));
   const siteCards: CockpitSite[] = SITES.map((site) => {
     const m = bySite(sites.data, site);
     const d = bySite(delays.data, site);
@@ -179,8 +178,16 @@ export function CeoCockpit() {
       metrics:
         sites.data || delays.data
           ? [
-              { label: "Margin (est.)", value: m?.taux_marge_directe != null ? (m.taux_marge_directe * 100).toFixed(0) : null, unit: "%", ratio: m?.taux_marge_directe ?? null, hint: "Estimated direct margin, before overheads. Service work only." },
-              { label: "Days to invoice", value: d?.delai_facturation_median_j != null ? n(d.delai_facturation_median_j) : null, unit: "days", bar: d?.delai_facturation_median_j != null && slowest ? d.delai_facturation_median_j / slowest : null, hint: "Median days between the visit and its invoice, compared with the slower site." },
+              { label: "Margin", value: m?.taux_marge_directe != null ? (m.taux_marge_directe * 100).toFixed(0) : null, unit: "%", ratio: m?.taux_marge_directe ?? null, hint: "Margin (est.): estimated direct margin, before overheads. Service work only." },
+              {
+                label: "Days to invoice",
+                value: d?.delai_facturation_median_j != null ? n(d.delai_facturation_median_j) : null,
+                hint: "Median days between the visit and its invoice.",
+                compare: SITES.flatMap((other) => {
+                  const v = bySite(delays.data, other)?.delai_facturation_median_j;
+                  return v != null ? [{ label: SITE_NAME[other], value: Number(v), display: `${n(v)} days`, current: other === site }] : [];
+                }),
+              },
             ]
           : undefined,
     };
@@ -202,8 +209,7 @@ export function CeoCockpit() {
                 icon: <IconClock size={20} />,
                 value: n(officePotential.reduce((t, r) => t + Number(r.heures_par_an), 0)),
                 unit: "h",
-                caption: "a year, potential",
-                hint: officePotential.map((r) => `${r.libelle}: ${n(r.heures_par_an)} h a year`).join("\n"),
+                hint: "A year, potential.\n" + officePotential.map((r) => `${r.libelle}: ${n(r.heures_par_an)} h a year`).join("\n"),
                 parts: officePotential.map((r) => ({
                   label: r.indicateur === "status_calls" ? "Status calls" : "Intake calls",
                   value: Number(r.heures_par_an),
@@ -221,7 +227,6 @@ export function CeoCockpit() {
           answer: brain.answer,
           sources: brain.sources,
           error: brain.error,
-          suggestions: ["Pourquoi la marge de Lyon est plus basse ?"],
           onClose: brain.reset,
         }}
       >

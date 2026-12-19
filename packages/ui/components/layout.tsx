@@ -53,7 +53,7 @@ export function PageHeader({ title, subtitle, status, actions, className }: Page
   return (
     <header className={cx("flex flex-wrap items-end gap-x-6 gap-y-3", className)}>
       <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="font-display text-[34px] leading-[1.05] font-semibold tracking-[-0.02em] text-(--k-text)">{title}</h1>
+        <h1 className="font-display text-[34px] leading-[1.05] font-medium tracking-[-0.02em] text-(--k-text)">{title}</h1>
         {subtitle && <p className="text-[16px] text-(--k-muted)">{subtitle}</p>}
       </div>
       {status && <div className="pb-0.5 text-[15px] text-(--k-muted) tabular-nums" role="status">{status}</div>}
@@ -115,7 +115,7 @@ export function FileCard({ title, meta, icon, href, onOpen, className }: { title
   const inner = (
     <>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[16px] leading-tight font-semibold">{title}</span>
+        <span className="block truncate text-[16px] leading-tight font-medium">{title}</span>
         {meta && <span className="mt-1 block truncate text-[14px] leading-tight text-(--k-muted)">{meta}</span>}
       </span>
       {icon && <span className="shrink-0 text-(--k-text)">{icon}</span>}

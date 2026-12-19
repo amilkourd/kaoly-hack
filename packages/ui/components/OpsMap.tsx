@@ -120,7 +120,7 @@ function Pane({ site, points, token, selectedId, onSelect, route, focus, bare }:
       {!bare && route?.eta && (
         <div className="pointer-events-none absolute bottom-5 left-5 flex flex-col rounded-[22px] bg-white/92 px-5 py-4 text-(--k-text) shadow-(--k-shadow)">
           <span className="text-[14px] leading-tight text-(--k-muted)">{route.eta.label ?? "Arrival"}</span>
-          <span className="mt-1.5 flex items-baseline gap-1.5 font-display font-bold tracking-[-0.02em]">
+          <span className="mt-1.5 flex items-baseline gap-1.5 font-display font-medium tracking-[-0.02em]">
             <span className="text-[34px] leading-[0.9] tabular-nums">{route.eta.value}</span>
             <span className="text-[17px]">{route.eta.unit}</span>
           </span>

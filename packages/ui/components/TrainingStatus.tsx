@@ -31,7 +31,7 @@ export function TrainingStatus({ label, progress, value, unit, caption, icon, ac
         {label}
       </div>
       {value != null && (
-        <div className="mt-10 flex items-baseline gap-2 font-display font-bold tracking-[-0.03em]">
+        <div className="mt-10 flex items-baseline gap-2 font-display font-medium tracking-[-0.03em]">
           <span className="text-[clamp(48px,4.8vw,68px)] leading-[0.9] tabular-nums">{value}</span>
           {unit && <span className="text-[clamp(48px,4.8vw,68px)] leading-[0.9]">{unit}</span>}
         </div>

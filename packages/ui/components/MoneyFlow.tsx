@@ -120,7 +120,7 @@ export function MoneyFlow({ columns, links, formatValue = fmtEur, height = 300, 
 
   return (
     <div className={cx("min-w-0 text-(--k-text)", !bare && "rounded-[32px] bg-(--k-glass) p-8 shadow-(--k-shadow)", className)}>
-      {title && <h2 className="mb-7 font-display text-[26px]! leading-none font-bold tracking-[-0.015em]">{title}</h2>}
+      {title && <h2 className="mb-7 font-display text-[26px]! leading-none font-medium tracking-[-0.015em]">{title}</h2>}
       {links.length === 0 ? (
         <div role="img" aria-label="No flow" style={{ height }} />
       ) : (
@@ -171,14 +171,14 @@ export function MoneyFlow({ columns, links, formatValue = fmtEur, height = 300, 
                     onBlur={() => setHover(null)}
                     className={cx(
                       "absolute flex items-center gap-3 border border-(--k-border) bg-(--k-glass) leading-none outline-none focus-visible:ring-2 focus-visible:ring-(--k-text)/40",
-                      n.h >= 44 ? "rounded-[18px] text-[17px]" : "rounded-[14px] text-[15px]",
+                      n.h >= 44 ? "rounded-[18px] text-[15px]" : "rounded-[14px] text-[14px]",
                       isLast ? "pr-4 pl-4" : "justify-center px-3",
                     )}
                     style={{ left: n.x, top: n.y, width: n.w, height: n.h }}
                   >
                     {isLast && tone && <span aria-hidden className="size-[18px] shrink-0 rounded-full" style={{ background: TONES[tone].dot }} />}
                     <span className="min-w-0 truncate">{n.name}</span>
-                    {isLast && !layout.compact && <span className="ml-auto shrink-0 pl-2 text-[17px] font-bold text-[#111] tabular-nums">{formatValue(n.value)}</span>}
+                    {isLast && !layout.compact && <span className="ml-auto shrink-0 pl-2 text-[13px] font-light text-(--k-muted) tabular-nums">{formatValue(n.value)}</span>}
                   </div>
                 );
               })}

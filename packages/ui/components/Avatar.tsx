@@ -102,7 +102,7 @@ export function InitialsDisc({ name, size = 46, tone = "grey", src, className }:
   const letters = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("");
   const tones = { grey: "bg-(--k-surface2) text-(--k-text)", blue: "bg-(--k-blue-soft) text-(--k-blue-ink)", peach: "bg-(--k-peach) text-(--k-peach-ink)", green: "bg-(--k-green-soft) text-(--k-green-ink)" };
   return (
-    <span aria-hidden className={cx("flex shrink-0 items-center justify-center rounded-full font-semibold", tones[tone], className)} style={{ width: size, height: size, fontSize: Math.round(size * 0.34) }}>
+    <span aria-hidden className={cx("flex shrink-0 items-center justify-center rounded-full font-medium", tones[tone], className)} style={{ width: size, height: size, fontSize: Math.round(size * 0.34) }}>
       {letters}
     </span>
   );

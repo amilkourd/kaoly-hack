@@ -9,7 +9,7 @@ export type ReadingBadgeProps = { value: string; label?: string; caption?: strin
 export function ReadingBadge({ value, label, caption, className }: ReadingBadgeProps) {
   return (
     <div className={cx("inline-flex h-[46px] items-center gap-3 rounded-[13px] bg-[#0d141b] pr-4 pl-3.5 text-white", className)}>
-      <span className="font-dot text-[23px] leading-none font-bold tracking-[0.02em] whitespace-nowrap">{value}</span>
+      <span className="font-dot text-[23px] leading-none font-medium tracking-[0.02em] whitespace-nowrap">{value}</span>
       {(label || caption) && (
         <span className="flex flex-col gap-[3px] text-[11px] leading-none">
           {label && <span className="font-medium">{label}</span>}

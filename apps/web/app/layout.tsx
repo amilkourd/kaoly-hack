@@ -1,19 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import type { CSSProperties, ReactNode } from "react";
-import { Doto, Geist, Geist_Mono } from "next/font/google";
-import localFont from "next/font/local";
+import { Doto, Geist_Mono, Urbanist } from "next/font/google";
 import { themeVars } from "@kaoly/ui";
 import "./globals.css";
 
-// Titres : Bricolage Grotesque (fichier local, licence OFL à côté dans public/fonts/).
-const bricolage = localFont({
-  src: "../public/fonts/bricolagegrotesque.ttf",
-  variable: "--font-bricolage",
-  weight: "200 800",
-  display: "swap",
-});
-// Texte et chiffres : Geist (grotesque neutre des références), chiffres tabulaires.
-const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
+// Police unique de l'interface : Urbanist (géométrique ronde et fine des références), 300 à 500.
+const urbanist = Urbanist({ subsets: ["latin"], variable: "--font-urbanist", weight: ["300", "400", "500"], display: "swap" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 // Afficheur à points de la pastille « −8 °C » (R4).
 const doto = Doto({ subsets: ["latin"], variable: "--font-doto", weight: ["700"], display: "swap" });
@@ -30,7 +22,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html
       lang="en"
       data-theme="light"
-      className={`light ${bricolage.variable} ${geist.variable} ${geistMono.variable} ${doto.variable}`}
+      className={`light ${urbanist.variable} ${geistMono.variable} ${doto.variable}`}
       style={themeVars as CSSProperties}
     >
       <body>{children}</body>
