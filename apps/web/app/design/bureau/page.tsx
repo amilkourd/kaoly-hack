@@ -45,7 +45,7 @@ export default function BureauMock() {
         </div>
       </Zone>
 
-      <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(360px,1fr)_minmax(380px,1fr)_minmax(380px,1.1fr)]">
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(440px,1.2fr)_minmax(360px,1fr)_minmax(360px,1fr)]">
         <Zone name="1 · File unique" note="InterventionRow — nouvelle = glisse en haut, point teal 10 s">
           <div className="overflow-hidden rounded-(--k-radius-inner) border border-(--k-border) bg-(--k-surface)">
             {list.map((i) => (

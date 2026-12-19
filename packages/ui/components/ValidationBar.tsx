@@ -59,13 +59,13 @@ export function ValidationBar({ onValidate, onEdit, onReject, model, shortcuts, 
         )}
         {onValidate && (
           <Button aria-label="Valider (V)" className={cx(pill, "flex-[1.4] bg-(--k-text) text-(--k-bg) hover:bg-(--k-text)/90")} isDisabled={isDisabled} onPress={onValidate}>
-            <span className="text-lg">✓</span>
+            <span className="text-lg font-semibold text-(--k-bg)">✓</span>
           </Button>
         )}
       </div>
-      <div className="flex items-center justify-between px-2 text-[11px] text-(--k-muted)">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-2 text-[11px] text-(--k-muted)">
         {shortcuts ? <span className="font-mono text-(--k-faint)">R refuser · M dicter · V valider</span> : <span />}
-        <span className="flex items-center gap-1.5">
+        <span className="flex items-center gap-1.5 whitespace-nowrap">
           <span className="size-1.5 rounded-full bg-(--k-accent) shadow-[0_0_8px_var(--k-accent-glow)]" />
           mode ombre :{" "}
           {model ? (
