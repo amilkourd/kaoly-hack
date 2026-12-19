@@ -1042,6 +1042,19 @@ export type Database = {
         }
         Relationships: []
       }
+      v_admin_hours: {
+        Row: {
+          section: string | null
+          ordre: number | null
+          indicateur: string | null
+          libelle: string | null
+          nombre: number | null
+          heures: number | null
+          heures_par_an: number | null
+          methode: string | null
+        }
+        Relationships: []
+      }
       v_cout_techniciens_site: {
         Row: {
           site: string | null
