@@ -63,6 +63,7 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
   const [datasetError, setDatasetError] = useState<string | null>(null);
   const [runs, setRuns] = useState<Run[] | null>(null);
   const [runsError, setRunsError] = useState<string | null>(null);
+  const [servingId, setServingId] = useState<string | null | undefined>(undefined);
   const [event, setEvent] = useState<TrainingEvent | null>(null);
   const [curve, setCurve] = useState<AccuracyPoint[]>([]);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
@@ -98,6 +99,9 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
       const j = (await fetchRuns()) as { runs?: Run[] };
       setRuns([...(j.runs ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at)));
       setRunsError(null);
+      // Which run /api/predict serves right now (GET returns servingRunId).
+      const sv = await fetch("/api/predict", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      setServingId(sv && typeof sv.servingRunId === "string" ? sv.servingRunId : null);
     } catch {
       setRunsError("Could not load the training history.");
     }
@@ -238,7 +242,7 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
           )}
           {phase.kind === "saved" && (
             <p role="status">
-              {`Saved as run ${phase.saved.run.id.slice(0, 8)} · test accuracy recomputed by the server: ${pct(phase.saved.run.accuracy)} on ${phase.saved.run.n_test ?? "?"} fixed test cases · ${phase.saved.served ? "now serving predictions" : "not serving (the current model stays in service)"}`}
+              {`Saved as version ${(runs?.findIndex((r) => r.id === phase.saved.run.id) ?? -1) + 1 || "new"} · ${pct(phase.saved.run.accuracy)} on the fixed test set (checked by the server) · ${phase.saved.served ? "now in service" : "not in service (below the quality bar)"}`}
             </p>
           )}
           {phase.kind === "error" && (
@@ -256,6 +260,17 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
             {runsError ? <p role="alert">{runsError}</p> : runs === null ? <p>Loading…</p> : runs.length === 0 ? <p>No saved run yet.</p> : (
               <>
                 <AccuracyChart points={versionPoints} xLabel="model version" height={130} />
+                {(() => {
+                  if (servingId === undefined) return null;
+                  const k = runs.findIndex((r) => r.id === servingId);
+                  return (
+                    <p>
+                      {k >= 0
+                        ? `Answering Kelvin and the console now: version ${k + 1} (${pct(runs[k].accuracy)}), trained ${when(runs[k].created_at)}.`
+                        : "Answering Kelvin and the console now: the model shipped with the app (no saved run in service)."}
+                    </p>
+                  );
+                })()}
                 <ol className="flex flex-col gap-1">
                   {runs.map((r, k) => (
                     <li key={r.id}>{`v${k + 1} · ${when(r.created_at)} · ${pct(r.accuracy)} · trained on ${r.n_train ?? "?"} · tested on ${r.n_test ?? "?"}`}</li>

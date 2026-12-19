@@ -392,9 +392,17 @@ function DetailPanel({ item: i, role, prediction, realtimeLost, detail, error }:
           <h3>{`Slot proposed by ${proposal.propose_par}`}</h3>
           <p>{`${proposal.technicien_nom} · ${proposal.date} · ${proposal.creneau}${proposal.distance_km != null ? ` · ${proposal.distance_km} km` : ""}`}</p>
           <ValidationBar shortcuts model={null} isDisabled={busy || realtimeLost} onValidate={() => void accept()} onReject={() => void decide("rejete")} />
+          <div className="flex flex-wrap items-center gap-2">
+            <span>{`Same technician, other time:`}</span>
+            {CRENEAUX.filter((c) => c !== proposal.creneau).map((c) => (
+              <Button key={c} size="sm" isDisabled={busy || realtimeLost} onPress={() => void accept({ ...proposal, creneau: c })}>
+                {c}
+              </Button>
+            ))}
+          </div>
           {proposal.alternatives?.length > 0 && (
             <div className="flex flex-col gap-2">
-              <h3>Or accept with another slot</h3>
+              <h3>Or another technician</h3>
               {proposal.alternatives.map((a) => (
                 <Button key={`${a.technicien_id}-${a.date}-${a.creneau}`} isDisabled={busy || realtimeLost} onPress={() => void accept(a)}>
                   {`${a.technicien_nom} · ${a.date} · ${a.creneau}${a.distance_km != null ? ` · ${a.distance_km} km` : ""}`}
