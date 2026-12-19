@@ -60,6 +60,7 @@ import { AskBrain } from "./_components/AskBrain";
 import { FrostShell } from "./_components/FrostShell";
 
 const MAPBOX = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+const TODAY_VISIBLE = 8;
 type Site = "paris" | "lyon";
 const siteOf = (s: string): Site => (s === "lyon" ? "lyon" : "paris");
 const uiStatus = (i: QueueItem) => toUiStatus(i.statut, { valideeAt: i.validee_at, creePar: i.cree_par });
@@ -224,6 +225,7 @@ function Queue(p: {
   liveIds: Set<string>;
   predictionFor: (i: QueueItem) => Prediction | null;
 }) {
+  const [allToday, setAllToday] = useState(false);
   return (
     <Stack>
       <SectionHeader icon={<IconConsole size={17} />} title="Requests" hint={p.loading ? undefined : String(p.incoming.length)} />
@@ -238,7 +240,14 @@ function Queue(p: {
       {p.loading ? null : p.planned.length === 0 ? (
         <Notice>Nothing planned today.</Notice>
       ) : (
-        <Rows items={p.planned} p={p} timeOf={(i) => i.creneau?.slice(0, 5)} />
+        <>
+          <Rows items={allToday ? p.planned : p.planned.slice(0, TODAY_VISIBLE)} p={p} timeOf={(i) => i.creneau?.slice(0, 5)} />
+          {p.planned.length > TODAY_VISIBLE && (
+            <Button variant="ghost" className="self-start" onPress={() => setAllToday((v) => !v)}>
+              {allToday ? "Show less" : `Show all ${p.planned.length}`}
+            </Button>
+          )}
+        </>
       )}
     </Stack>
   );

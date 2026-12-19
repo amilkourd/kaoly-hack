@@ -29,6 +29,20 @@ const TYPE_LABEL: Record<BrainSource["type"], string> = {
   figure: "Cockpit figure",
 };
 
+/** Cockpit views cited as figures: shown by what they measure, never by their table name. */
+const FIGURE_TITLES: Record<string, string> = {
+  v_marge_site: "Margin by site",
+  v_delais: "Invoicing delays",
+  v_utilisation_techniciens: "Technician utilisation",
+  v_flux_argent: "Where the money goes",
+  v_admin_hours: "Admin hours",
+  v_kpi_ceo: "Cockpit totals",
+  v_marge_technicien: "Margin by technician",
+  v_marge_panne: "Margin by fault",
+  v_marge_client: "Margin by customer",
+};
+const titleOf = (s: BrainSource) => (s.type === "figure" ? FIGURE_TITLES[s.title] ?? FIGURE_TITLES[s.id] ?? "Cockpit figure" : s.title);
+
 function day(d?: string | null) {
   if (!d) return null;
   const x = new Date(d);
@@ -138,12 +152,12 @@ export function AskBrain(props: {
                       <span>{TYPE_LABEL[s.type] ?? "Source"}</span>
                       {day(s.date) && <span>{day(s.date)}</span>}
                     </span>
-                    <span>{s.title}</span>
-                    {s.snippet && <span>{s.snippet.length > 160 ? `${s.snippet.slice(0, 157)}…` : s.snippet}</span>}
+                    <span className="font-medium">{titleOf(s)}</span>
+                    {s.snippet && s.type !== "figure" && <span className="text-(--k-muted)">{s.snippet.length > 140 ? `${s.snippet.slice(0, 137)}…` : s.snippet}</span>}
                   </span>
                 );
                 return (
-                  <li key={`${s.type}-${s.id}`}>
+                  <li key={`${s.type}-${s.id}`} title={s.type === "figure" ? s.snippet ?? undefined : undefined}>
                     {t ? (
                       <a href={t.href} target={t.external ? "_blank" : undefined} rel={t.external ? "noreferrer" : undefined} className="block underline-offset-4 hover:underline">
                         {body}
