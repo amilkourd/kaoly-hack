@@ -23,9 +23,10 @@ import {
   type TimelineStep,
   type TranscriptItem,
 } from "@kaoly/ui";
-import { CODES_PANNE, CRENEAUX } from "@kaoly/shared";
+import { CODES_PANNE, CRENEAUX, type CreneauPropose, type Proposition } from "@kaoly/shared";
 import { DEMO_ROLES, canWrite, isDemoRole, readStoredRole, storeRole, type DemoRole } from "./_lib/roles";
 import {
+  acceptProposition,
   assignTech,
   clientLabel,
   crowKm,
@@ -45,7 +46,8 @@ const MAPBOX = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 type Site = "paris" | "lyon";
 const siteOf = (s: string): Site => (s === "lyon" ? "lyon" : "paris");
 const uiStatus = (i: QueueItem) => toUiStatus(i.statut, { valideeAt: i.validee_at, creePar: i.cree_par });
-const faultText = (code: string) => (CODES_PANNE[code] ? `${code} · ${CODES_PANNE[code]}` : code);
+/** Codes are real; the case has no official labels: CODES_PANNE is inferred from customer reports, so it stays secondary. */
+const inferredLabel = (code: string) => (CODES_PANNE[code] ? `“${CODES_PANNE[code]}” (label inferred from customer reports)` : null);
 
 const ACTION_LABELS: Record<string, string> = {
   find_client: "Customer found",
@@ -230,7 +232,7 @@ function timelineFor(i: QueueItem, pred: Prediction | null, d: Detail | null): T
   done.push(true);
   if (i.symptome) {
     const ok = pred && "label" in pred ? pred : null;
-    steps.push({ label: "Possible cause", detail: ok ? `${faultText(ok.label)} · ${Math.round(ok.confidence * 100)} %` : undefined });
+    steps.push({ label: "Possible cause", detail: ok ? `${ok.label} · ${Math.round(ok.confidence * 100)} %` : undefined });
     done.push(!!ok);
   }
   steps.push({ label: "Validated by the office", detail: i.validee_par ?? undefined, at: hhmm(i.validee_at) });
@@ -306,6 +308,23 @@ function DetailPanel({ item: i, role, prediction, realtimeLost, detail, error }:
     }
   };
 
+  const proposal = (i.proposition && typeof i.proposition === "object" && !Array.isArray(i.proposition) ? (i.proposition as unknown as Proposition) : null);
+
+  const accept = async (alt?: CreneauPropose) => {
+    setBusy(true);
+    setActionError(null);
+    try {
+      const seconds = (Date.now() - openedAt.current) / 1000;
+      await acceptProposition({ id: i.id, role, seconds, change: alt ? { technicien_id: alt.technicien_id, date: alt.date, creneau: alt.creneau } : undefined });
+      const s = alt ?? proposal;
+      setFeedback(`${alt ? "Accepted with a change" : "Accepted"} · ${s?.technicien_nom} · ${s?.date} · ${s?.creneau} · saved in validations · ${Math.round(seconds)} s to decide`);
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const lastValidation = detail?.validations[0];
   const siteName = i.site === "lyon" ? "Lyon" : "Paris";
 
@@ -330,8 +349,9 @@ function DetailPanel({ item: i, role, prediction, realtimeLost, detail, error }:
         </div>
         {i.symptome && (
           <div>
-            <dt>{ok ? `Possible cause · ${faultText(ok.label)}` : "Possible cause"}</dt>
+            <dt>{ok ? `Possible cause · ${ok.label}` : "Possible cause"}</dt>
             <dd>
+              {ok && inferredLabel(ok.label) && <>{inferredLabel(ok.label)}. </>}
               {ok
                 ? ok.source === "stored"
                   ? `Suggested by the diagnostic model when the request was created (${i.cree_par}).`
@@ -369,11 +389,27 @@ function DetailPanel({ item: i, role, prediction, realtimeLost, detail, error }:
         </p>
       ) : !writable ? (
         <p>Read only: this is a {siteName} request. Switch to the {siteName} office role to decide.</p>
+      ) : proposal ? (
+        <div className="flex flex-col gap-2">
+          <h3>{`Slot proposed by ${proposal.propose_par}`}</h3>
+          <p>{`${proposal.technicien_nom} · ${proposal.date} · ${proposal.creneau}${proposal.distance_km != null ? ` · ${proposal.distance_km} km` : ""}`}</p>
+          <ValidationBar shortcuts model={null} isDisabled={busy || realtimeLost} onValidate={() => void accept()} onReject={() => void decide("rejete")} />
+          {proposal.alternatives?.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <h3>Or accept with another slot</h3>
+              {proposal.alternatives.map((a) => (
+                <Button key={`${a.technicien_id}-${a.date}-${a.creneau}`} isDisabled={busy || realtimeLost} onPress={() => void accept(a)}>
+                  {`${a.technicien_nom} · ${a.date} · ${a.creneau}${a.distance_km != null ? ` · ${a.distance_km} km` : ""}`}
+                </Button>
+              ))}
+            </div>
+          )}
+        </div>
       ) : (
         <ValidationBar shortcuts model={null} isDisabled={busy || realtimeLost} onValidate={() => void decide("valide")} onReject={() => void decide("rejete")} />
       )}
 
-      {writable && !closed && !i.technicien_id && (
+      {writable && !closed && !i.technicien_id && !(proposal && !decided) && (
         <div className="flex flex-col gap-2">
           {slots === null ? (
             <Button isDisabled={busy || realtimeLost} onPress={() => void suggest()}>Suggest a technician</Button>

@@ -1,6 +1,28 @@
 import type { Tables } from "@kaoly/shared";
 import { db } from "./supabase";
 
+/** Debug only: `?tests=1` in the URL shows rows marked est_test (build agents' test data). No UI control. */
+export function showTests(): boolean {
+  return typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tests") === "1";
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function real<Q extends { eq: (c: string, v: boolean) => any }>(q: Q): Q {
+  return showTests() ? q : q.eq("est_test", false);
+}
+
+const RPC_MESSAGES: Record<string, string> = {
+  P0002: "This request no longer exists.",
+  P0001: "This slot is already taken.",
+  "22023": "A value was rejected by the server.",
+};
+
+/** RPC/PostgREST errors carry French messages: show our own English text keyed on the code. */
+export function friendlyError(action: string, error: { code?: string | null }): Error {
+  const code = error.code ?? "";
+  return new Error(RPC_MESSAGES[code] ?? `${action} failed${code ? ` (code ${code})` : ""}.`);
+}
+
 type Intervention = Tables<"interventions">;
 
 export type QueueItem = Intervention & {
@@ -17,23 +39,23 @@ const OPEN = "(a_planifier,planifiee,en_cours,en_attente_piece,client_absent)";
 
 export async function fetchDemoDay(): Promise<string> {
   const { data, error } = await db().rpc("demo_today");
-  if (error) throw new Error(`demo_today: ${error.message}`);
+  if (error) throw friendlyError("Loading the demo day", error);
   return String(data);
 }
 
 export async function fetchQueue(day: string): Promise<{ incoming: QueueItem[]; planned: QueueItem[] }> {
   const [inc, plan] = await Promise.all([
-    db().from("interventions").select(QUEUE_SELECT).neq("cree_par", "import").filter("statut", "in", OPEN).order("created_at", { ascending: false }).limit(100),
-    db().from("interventions").select(QUEUE_SELECT).eq("date_prevue", day).order("creneau", { ascending: true }).limit(500),
+    real(db().from("interventions").select(QUEUE_SELECT).neq("cree_par", "import").filter("statut", "in", OPEN)).order("created_at", { ascending: false }).limit(100),
+    real(db().from("interventions").select(QUEUE_SELECT).eq("date_prevue", day)).order("creneau", { ascending: true }).limit(500),
   ]);
-  if (inc.error) throw new Error(`interventions (incoming): ${inc.error.message}`);
-  if (plan.error) throw new Error(`interventions (${day}): ${plan.error.message}`);
+  if (inc.error) throw friendlyError("Loading incoming requests", inc.error);
+  if (plan.error) throw friendlyError("Loading the demo day plan", plan.error);
   return { incoming: inc.data as unknown as QueueItem[], planned: plan.data as unknown as QueueItem[] };
 }
 
 export async function fetchOne(id: string): Promise<QueueItem | null> {
-  const { data, error } = await db().from("interventions").select(QUEUE_SELECT).eq("id", id).maybeSingle();
-  if (error) throw new Error(`intervention ${id}: ${error.message}`);
+  const { data, error } = await real(db().from("interventions").select(QUEUE_SELECT).eq("id", id)).maybeSingle();
+  if (error) throw friendlyError("Loading the request", error);
   return data as unknown as QueueItem | null;
 }
 
@@ -49,15 +71,15 @@ export type Detail = {
 export async function fetchDetail(id: string): Promise<Detail> {
   const s = db();
   const [actions, calls, messages, reports, medias, validations] = await Promise.all([
-    s.from("agent_actions").select("*").eq("objet_id", id).order("created_at", { ascending: true }).limit(200),
-    s.from("appels").select("*").eq("intervention_id", id).order("started_at", { ascending: true }),
-    s.from("messages").select("*").eq("intervention_id", id).order("created_at", { ascending: true }),
-    s.from("rapports").select("*").eq("intervention_id", id).order("created_at", { ascending: false }),
-    s.from("medias").select("*").eq("intervention_id", id).order("created_at", { ascending: false }),
-    s.from("validations").select("*").eq("objet_type", "intervention").eq("objet_id", id).order("created_at", { ascending: false }),
+    real(s.from("agent_actions").select("*").eq("objet_id", id)).order("created_at", { ascending: true }).limit(200),
+    real(s.from("appels").select("*").eq("intervention_id", id)).order("started_at", { ascending: true }),
+    real(s.from("messages").select("*").eq("intervention_id", id)).order("created_at", { ascending: true }),
+    real(s.from("rapports").select("*").eq("intervention_id", id)).order("created_at", { ascending: false }),
+    real(s.from("medias").select("*").eq("intervention_id", id)).order("created_at", { ascending: false }),
+    real(s.from("validations").select("*").eq("objet_type", "intervention").eq("objet_id", id)).order("created_at", { ascending: false }),
   ]);
   for (const [name, r] of Object.entries({ actions, calls, messages, reports, medias, validations })) {
-    if (r.error) throw new Error(`${name}: ${r.error.message}`);
+    if (r.error) throw friendlyError(`Loading ${name}`, r.error);
   }
   return {
     actions: actions.data ?? [],
@@ -73,13 +95,24 @@ export type Slot = { technicien_id: string; technicien_nom: string; specialite: 
 
 export async function proposeSlots(id: string): Promise<Slot[]> {
   const { data, error } = await db().rpc("propose_slot", { p_intervention_id: id, p_agent: "bureau_console" });
-  if (error) throw new Error(`propose_slot: ${error.message}`);
+  if (error) throw friendlyError("Suggesting a technician", error);
   return (data ?? []) as Slot[];
 }
 
 export async function assignTech(id: string, slot: { technicien_id: string; date: string; creneau: string }, role: string) {
   const { data, error } = await db().rpc("assign_tech", { p_intervention_id: id, p_technicien_id: slot.technicien_id, p_date: slot.date, p_creneau: slot.creneau, p_par: role });
-  if (error) throw new Error(`assign_tech: ${error.message}`);
+  if (error) throw friendlyError("Assigning the technician", error);
+  return data;
+}
+
+export async function acceptProposition(p: { id: string; role: string; seconds: number; change?: { technicien_id: string; date: string; creneau: string } }) {
+  const { data, error } = await db().rpc("accept_proposition", {
+    p_intervention_id: p.id,
+    p_role: p.role,
+    p_duree_sec: Math.round(p.seconds * 10) / 10,
+    ...(p.change ? { p_technicien_id: p.change.technicien_id, p_date: p.change.date, p_creneau: p.change.creneau } : {}),
+  });
+  if (error) throw friendlyError("Accepting the proposal", error);
   return data;
 }
 
@@ -92,7 +125,7 @@ export async function logValidation(p: { id: string; decision: "valide" | "rejet
     p_role: p.role,
     p_avant: p.before as never,
   });
-  if (error) throw new Error(`log_validation: ${error.message}`);
+  if (error) throw friendlyError("Saving the decision", error);
   return data as unknown as Tables<"validations">;
 }
 
@@ -100,7 +133,7 @@ export type Planning = { techs: { id: string; name: string; site: "paris" | "lyo
 
 export async function fetchWorkingTechs(day: string): Promise<{ id: string; name: string; site: "paris" | "lyon"; lat: number | null; lng: number | null }[]> {
   const { data, error } = await db().from("planning").select("technicien_id, statut, employes(prenom, nom, site, lat, lng)").eq("date", day).eq("statut", "travail");
-  if (error) throw new Error(`planning: ${error.message}`);
+  if (error) throw friendlyError("Loading the planning", error);
   type Row = { technicien_id: string; employes: { prenom: string | null; nom: string | null; site: string; lat: number | null; lng: number | null } | null };
   return ((data ?? []) as unknown as Row[])
     .map((r) => ({
@@ -120,7 +153,7 @@ export async function predictLive(symptom: string, equipmentType?: string | null
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ symptom, equipmentType: equipmentType ?? undefined }),
   });
-  if (!r.ok) throw new Error(`/api/predict ${r.status}`);
+  if (!r.ok) throw new Error(`the diagnostic model answered HTTP ${r.status}`);
   return r.json();
 }
 

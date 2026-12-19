@@ -15,6 +15,20 @@ const SCREENS: { href: string; label: string; detail: string; roles: DemoRole[];
     roles: ["bureau_paris", "bureau_lyon", "ceo"],
     withRole: true,
   },
+  {
+    href: "/labo",
+    label: "Open the AI lab",
+    detail: "Retrain the diagnostic model in your browser and watch its accuracy by version.",
+    roles: ["bureau_paris", "bureau_lyon", "ceo"],
+    withRole: false,
+  },
+  {
+    href: "/call",
+    label: "Call Kelvin",
+    detail: "Talk to Frost's AI assistant from your browser. The request lands in the office console.",
+    roles: ["bureau_paris", "bureau_lyon", "ceo"],
+    withRole: false,
+  },
 ];
 
 export function EntryChooser() {
