@@ -12,10 +12,14 @@
     "./build-dataset": "./build-dataset.ts",
     "./data/dataset.json": "./data/dataset.json",
     "./model/model.json": "./model/model.json",
-    "./*": "./*"
+    "./*": "./*",
+    "./store": "./store.ts",
+    "./client": "./client.ts",
+    "./data/testset.json": "./data/testset.json"
   },
   "dependencies": {
-    "@tensorflow/tfjs": "^4.22.0"
+    "@tensorflow/tfjs": "^4.22.0",
+    "@kaoly/shared": "*"
   },
   "scripts": {
     "build-dataset": "tsx scripts/build-dataset.ts",

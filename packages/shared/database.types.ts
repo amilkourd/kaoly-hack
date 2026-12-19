@@ -103,6 +103,54 @@ export type Database = {
         }
         Relationships: []
       }
+      appels_aircall: {
+        Row: {
+          id: number
+          site: string | null
+          date_heure: string
+          file: string | null
+          numero: string | null
+          telephone_norm: string | null
+          client_id: string | null
+          attente_s: number | null
+          decroche: boolean | null
+          duree_s: number | null
+          agent_id: string | null
+          motif: string | null
+          note: string | null
+        }
+        Insert: {
+          id: number
+          site?: string | null
+          date_heure: string
+          file?: string | null
+          numero?: string | null
+          telephone_norm?: string | null
+          client_id?: string | null
+          attente_s?: number | null
+          decroche?: boolean | null
+          duree_s?: number | null
+          agent_id?: string | null
+          motif?: string | null
+          note?: string | null
+        }
+        Update: {
+          id?: number
+          site?: string | null
+          date_heure?: string
+          file?: string | null
+          numero?: string | null
+          telephone_norm?: string | null
+          client_id?: string | null
+          attente_s?: number | null
+          decroche?: boolean | null
+          duree_s?: number | null
+          agent_id?: string | null
+          motif?: string | null
+          note?: string | null
+        }
+        Relationships: []
+      }
       clients: {
         Row: {
           id: string
@@ -178,6 +226,51 @@ export type Database = {
           lng?: number | null
           geocode_score?: number | null
           created_at?: string
+        }
+        Relationships: []
+      }
+      contrats: {
+        Row: {
+          id: string
+          site: string
+          source_site: string
+          client_id: string | null
+          formule: string | null
+          date_debut: string | null
+          date_fin: string | null
+          reconduction: string | null
+          prix_annuel_ht: number | null
+          nb_equipements: number | null
+          statut: string | null
+          dernier_renouvellement: string | null
+        }
+        Insert: {
+          id: string
+          site: string
+          source_site: string
+          client_id?: string | null
+          formule?: string | null
+          date_debut?: string | null
+          date_fin?: string | null
+          reconduction?: string | null
+          prix_annuel_ht?: number | null
+          nb_equipements?: number | null
+          statut?: string | null
+          dernier_renouvellement?: string | null
+        }
+        Update: {
+          id?: string
+          site?: string
+          source_site?: string
+          client_id?: string | null
+          formule?: string | null
+          date_debut?: string | null
+          date_fin?: string | null
+          reconduction?: string | null
+          prix_annuel_ht?: number | null
+          nb_equipements?: number | null
+          statut?: string | null
+          dernier_renouvellement?: string | null
         }
         Relationships: []
       }
@@ -646,6 +739,66 @@ export type Database = {
         }
         Relationships: []
       }
+      pieces: {
+        Row: {
+          ref: string
+          libelle: string | null
+          famille: string | null
+          marque: string | null
+          prix_achat_ht: number | null
+          prix_vente_ht: number | null
+          stock_gennevilliers: number | null
+          stock_venissieux: number | null
+          seuil_reappro: number | null
+        }
+        Insert: {
+          ref: string
+          libelle?: string | null
+          famille?: string | null
+          marque?: string | null
+          prix_achat_ht?: number | null
+          prix_vente_ht?: number | null
+          stock_gennevilliers?: number | null
+          stock_venissieux?: number | null
+          seuil_reappro?: number | null
+        }
+        Update: {
+          ref?: string
+          libelle?: string | null
+          famille?: string | null
+          marque?: string | null
+          prix_achat_ht?: number | null
+          prix_vente_ht?: number | null
+          stock_gennevilliers?: number | null
+          stock_venissieux?: number | null
+          seuil_reappro?: number | null
+        }
+        Relationships: []
+      }
+      pieces_utilisees: {
+        Row: {
+          id: number
+          intervention_id: string
+          ref_piece: string | null
+          quantite: number | null
+          origine: string | null
+        }
+        Insert: {
+          id: number
+          intervention_id: string
+          ref_piece?: string | null
+          quantite?: number | null
+          origine?: string | null
+        }
+        Update: {
+          id?: number
+          intervention_id?: string
+          ref_piece?: string | null
+          quantite?: number | null
+          origine?: string | null
+        }
+        Relationships: []
+      }
       planning: {
         Row: {
           date: string
@@ -859,6 +1012,239 @@ export type Database = {
           specialite: string | null
           lat: number | null
           lng: number | null
+        }
+        Relationships: []
+      }
+      v_cout_techniciens_site: {
+        Row: {
+          site: string | null
+          nb_techniciens: number | null
+          cout_techniciens_fenetre: number | null
+          heures_terrain: number | null
+          cout_horaire_complet: number | null
+          cout_horaire_paye_moyen: number | null
+        }
+        Relationships: []
+      }
+      v_delais: {
+        Row: {
+          site: string | null
+          type: string | null
+          nb_interventions: number | null
+          delai_intervention_median_j: number | null
+          delai_intervention_moyen_j: number | null
+          delai_facturation_median_j: number | null
+          delai_facturation_moyen_j: number | null
+          delai_facturation_p90_j: number | null
+          part_facturee_apres_6_semaines: number | null
+          part_non_facturee: number | null
+        }
+        Relationships: []
+      }
+      v_flux_argent: {
+        Row: {
+          vue: string | null
+          source: string | null
+          cible: string | null
+          montant: number | null
+          estime: boolean | null
+          niveau: number | null
+        }
+        Relationships: []
+      }
+      v_interventions_finance: {
+        Row: {
+          id: string | null
+          site: string | null
+          source_site: string | null
+          client_id: string | null
+          equipement_id: string | null
+          technicien_id: string | null
+          type: string | null
+          priorite: string | null
+          canal: string | null
+          statut: string | null
+          resultat: string | null
+          code_panne: string | null
+          rapport: string | null
+          date_demande: string | null
+          date_intervention: string | null
+          mois: string | null
+          sous_contrat: boolean | null
+          facturable_attendu: boolean | null
+          duree_min: number | null
+          trajet_min: number | null
+          trajet_impute: boolean | null
+          heures_terrain: number | null
+          cout_horaire: number | null
+          cout_mo: number | null
+          cout_pieces: number | null
+          ca_ht: number | null
+          nb_factures: number | null
+          impaye_ht: number | null
+          date_facture: string | null
+          delai_intervention_j: number | null
+          delai_facturation_j: number | null
+          statut_facturation: string | null
+          marge_directe: number | null
+          panne_predite: string | null
+          confiance: number | null
+          cree_par: string | null
+        }
+        Relationships: []
+      }
+      v_interventions_finance_live: {
+        Row: {
+          id: string | null
+          site: string | null
+          source_site: string | null
+          client_id: string | null
+          equipement_id: string | null
+          technicien_id: string | null
+          type: string | null
+          priorite: string | null
+          canal: string | null
+          statut: string | null
+          resultat: string | null
+          code_panne: string | null
+          rapport: string | null
+          date_demande: string | null
+          date_intervention: string | null
+          mois: string | null
+          sous_contrat: boolean | null
+          facturable_attendu: boolean | null
+          duree_min: number | null
+          trajet_min: number | null
+          trajet_impute: boolean | null
+          heures_terrain: number | null
+          cout_horaire: number | null
+          cout_mo: number | null
+          cout_pieces: number | null
+          ca_ht: number | null
+          nb_factures: number | null
+          impaye_ht: number | null
+          date_facture: string | null
+          delai_intervention_j: number | null
+          delai_facturation_j: number | null
+          statut_facturation: string | null
+          marge_directe: number | null
+          panne_predite: string | null
+          confiance: number | null
+          cree_par: string | null
+        }
+        Relationships: []
+      }
+      v_kpi_ceo: {
+        Row: {
+          ca_total_ht: number | null
+          ca_sav_ht: number | null
+          marge_directe: number | null
+          impaye_ht: number | null
+          nb_non_facturees: number | null
+          non_facture_lyon_estime: number | null
+          interventions_creees_par_agents: number | null
+          validations_bureau: number | null
+          secondes_validation: number | null
+        }
+        Relationships: []
+      }
+      v_marge_client: {
+        Row: {
+          client_id: string | null
+          raison_sociale: string | null
+          site: string | null
+          segment: string | null
+          ville: string | null
+          contrat_actif: boolean | null
+          nb_interventions: number | null
+          ca_total_ht: number | null
+          cout_interventions: number | null
+          marge_directe: number | null
+          impaye_ht: number | null
+          max_relances: number | null
+          nb_non_facturees: number | null
+          nb_revisites: number | null
+        }
+        Relationships: []
+      }
+      v_marge_panne: {
+        Row: {
+          site: string | null
+          code_panne: string | null
+          nb_interventions: number | null
+          ca_ht: number | null
+          cout_mo: number | null
+          cout_pieces: number | null
+          marge_directe: number | null
+          marge_moyenne: number | null
+          taux_piece_a_commander: number | null
+          taux_resolution: number | null
+          duree_moyenne_min: number | null
+        }
+        Relationships: []
+      }
+      v_marge_site: {
+        Row: {
+          site: string | null
+          nb_factures: number | null
+          nb_interventions: number | null
+          ca_total_ht: number | null
+          ca_sav_ht: number | null
+          ca_interventions_ht: number | null
+          ca_contrats_ht: number | null
+          ca_installations_ht: number | null
+          impaye_ht: number | null
+          heures_terrain: number | null
+          nb_techniciens: number | null
+          cout_mo: number | null
+          cout_pieces: number | null
+          marge_directe: number | null
+          taux_marge_directe: number | null
+          ca_sav_par_heure_terrain: number | null
+          cout_horaire_complet: number | null
+          cout_horaire_paye_moyen: number | null
+          nb_facturables: number | null
+          nb_non_facturees: number | null
+        }
+        Relationships: []
+      }
+      v_marge_technicien: {
+        Row: {
+          technicien_id: string | null
+          nom: string | null
+          site: string | null
+          specialite: string | null
+          niveau_technique: string | null
+          nb_interventions: number | null
+          heures_terrain: number | null
+          ca_ht: number | null
+          cout_mo: number | null
+          cout_pieces: number | null
+          marge_directe: number | null
+          taux_resolution: number | null
+          taux_piece_a_commander: number | null
+          part_revisites: number | null
+          part_rapports_papier: number | null
+        }
+        Relationships: []
+      }
+      v_utilisation_techniciens: {
+        Row: {
+          technicien_id: string | null
+          nom: string | null
+          site: string | null
+          specialite: string | null
+          jours_travailles: number | null
+          jours_conge: number | null
+          jours_absence: number | null
+          nb_interventions: number | null
+          heures_terrain: number | null
+          heures_sur_site: number | null
+          heures_trajet: number | null
+          heures_capacite: number | null
+          taux_utilisation: number | null
+          interventions_par_jour: number | null
+          initiales_ambigues: boolean | null
         }
         Relationships: []
       }

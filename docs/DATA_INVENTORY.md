@@ -55,18 +55,18 @@ Comptes calculés avec `examples/load_data.py` (stdlib Python) ; ils seront re-v
 | Priorité | toujours remplie | **3 911 vides (30 %)** | nul |
 | Code panne | 15 codes | aucun | nul à Lyon |
 | Rapport | `app` 32 652 / `papier` 8 625 | 100 % papier ressaisi (`Saisi le`, **8 jours de délai médian**) | `rapport = 'papier'` à Lyon |
-| Clients | Sellsy, segment, contact, email | EBP, `Catégorie` en MAJUSCULES, SIRET avec espaces (96 vides), encours | SIRET sans espaces ; **38 SIRET présents dans les deux CRM** (doublons inter-agences) ; doublons internes : 80 Paris, 95 Lyon |
+| Clients | Sellsy, segment, contact, email | EBP, `Catégorie` en MAJUSCULES, SIRET avec espaces (96 vides), encours | SIRET sans espaces ; **37 SIRET présents dans les deux CRM** (doublons inter-agences) ; 53 SIRET en double dans un même CRM (90 fiches en trop) ; 124 fiches sans SIRET |
 | Factures | `nature` minuscules, TVA séparée | MAJUSCULES, pas de TVA (HT/TTC) | `tva = ttc - ht` à Lyon |
 | Charge fluide | `12.34` | `2,41` (virgule) dans le même fichier parc | `parseFrenchNumber` |
 
-## Chiffres parlants pour le CEO (provisoires, à figer en SQL dans `CLAIMS.md`)
+## Chiffres parlants pour le CEO (provisoires — les chiffres qui font foi sont dans `CLAIMS.md`, avec leur requête)
 
 1. CA facturé HT sur 2 ans : Paris **20,61 M€** (31 663 factures), Lyon **6,13 M€** (9 661).
 2. Interventions sur 2 ans : Paris 41 277, Lyon 12 942 ; techniciens terrain : 65 Gennevilliers, 26 Vénissieux (frigoristes, cuisine, monteurs, chefs d'équipe).
 3. Revisites : 8 479 Paris (20,5 %), 2 710 « RETOUR » Lyon (20,9 %) → 1 intervention sur 5 est un retour.
 4. `piece_a_commander` : 6 413 Paris + 2 054 Lyon → la bonne pièce n'était pas dans le véhicule.
 5. Rapports papier : 8 625 Paris (21 %) et 100 % à Lyon, ressaisis avec 8 jours de délai médian.
-6. Lyon : 35 % des bons sans canal, 30 % sans priorité, 2 techniciens indiscernables par leurs initiales.
+6. Lyon : 35 % des bons sans canal, 46 % sans équipement identifié, 30 % sans priorité, 2 techniciens indiscernables par leurs initiales.
 7. Trajet moyen Paris 48 min pour 86 min sur site (36 % du temps terrain en route).
 8. Interventions terminées sans facture liée par n° : 11 752 Paris / 5 618 Lyon (**à qualifier** : une partie est sous contrat, donc non facturée à l'acte — ne pas annoncer comme « fuite de CA » sans filtre contrat).
 9. Factures impayées (sans date de règlement) : 2 875 Paris, 897 Lyon.

@@ -161,8 +161,66 @@ async function importFactures(db) {
   return upsert(db, 'factures', cols, out);
 }
 
+// Tables sans clé d'origine : on vide puis on réinsère (idempotent).
+async function replaceAll(db, table, cols, rows) {
+  await db.query(`truncate public.${table} restart identity`);
+  const per = Math.floor(30000 / cols.length);
+  for (let i = 0; i < rows.length; i += per) {
+    const chunk = rows.slice(i, i + per);
+    const vals = [];
+    const ph = chunk.map((r, j) => `(${r.map((_, k) => { vals.push(r[k]); return `$${j * cols.length + k + 1}`; }).join(',')})`);
+    await db.query(`insert into public.${table} (${cols.join(',')}) values ${ph.join(',')}`, vals);
+  }
+  console.log(`${table}: ${rows.length} lignes insérées`);
+  return rows.length;
+}
+
+// ───────── v2 : contrats, pièces, pièces utilisées, appels Aircall ─────────
+async function importContrats(db) {
+  const rows = read('contrats/contrats_maintenance.csv');
+  const cols = ['id', 'site', 'source_site', 'client_id', 'formule', 'date_debut', 'date_fin', 'reconduction', 'prix_annuel_ht',
+    'nb_equipements', 'statut', 'dernier_renouvellement'];
+  const out = rows.map((r) => {
+    const site = r.contrat_id.startsWith('CT-LY') ? 'lyon' : 'paris';
+    return [r.contrat_id, site, site, nz(r.client_ref), nz(r.formule), parseFrDate(r.date_debut), parseFrDate(r.date_fin),
+      nz(r.reconduction), parseFrenchNumber(r.prix_annuel_ht), int(r.nb_equipements), nz(r.statut), parseFrDate(r.dernier_renouvellement)];
+  });
+  return upsert(db, 'contrats', cols, out);
+}
+
+async function importPieces(db) {
+  const cat = read('stock/catalogue_pieces.csv');
+  const stock = new Map(read('stock/stock_magasins.csv').map((r) => [r.ref, r]));
+  const cols = ['ref', 'libelle', 'famille', 'marque', 'prix_achat_ht', 'prix_vente_ht', 'stock_gennevilliers', 'stock_venissieux', 'seuil_reappro'];
+  const out = cat.map((r) => {
+    const s = stock.get(r.ref) ?? {};
+    return [r.ref, nz(r.libelle), nz(r.famille), nz(r.marque), parseFrenchNumber(r.prix_achat_ht), parseFrenchNumber(r.prix_vente_ht),
+      int(s.stock_gennevilliers), int(s.stock_venissieux), int(s.seuil_reappro)];
+  });
+  return upsert(db, 'pieces', cols, out, ['ref']);
+}
+
+async function importPiecesUtilisees(db) {
+  const rows = read('interventions/pieces_utilisees.csv');
+  return replaceAll(db, 'pieces_utilisees', ['intervention_id', 'ref_piece', 'quantite', 'origine'],
+    rows.map((r) => [r.intervention_id, nz(r.ref_piece), parseFrenchNumber(r.quantite), nz(r.origine)]));
+}
+
+async function importAircall(db) {
+  const rows = read('telephonie/appels_aircall.csv');
+  const { rows: cl } = await db.query('select id from public.clients');
+  const known = new Set(cl.map((c) => c.id));
+  const site = (f) => (/lyon/i.test(f) ? 'lyon' : /idf/i.test(f) ? 'paris' : null);
+  return replaceAll(db, 'appels_aircall',
+    ['site', 'date_heure', 'file', 'numero', 'telephone_norm', 'client_id', 'attente_s', 'decroche', 'duree_s', 'agent_id', 'motif', 'note'],
+    rows.map((r) => [site(r.file), parseFrDate(r.date_heure), nz(r.file), nz(r.numero_appelant), normalizePhone(r.numero_appelant),
+      known.has(nz(r.client_ref)) ? nz(r.client_ref) : null, int(r.attente_s), ouiNon(r.decroche), int(r.duree_s), nz(r.agent),
+      nz(r.motif), nz(r.note)]));
+}
+
 const STEPS = { employes: importEmployes, clients: importClients, equipements: importEquipements,
-  planning: importPlanning, interventions: importInterventions, factures: importFactures };
+  planning: importPlanning, interventions: importInterventions, factures: importFactures,
+  contrats: importContrats, pieces: importPieces, pieces_utilisees: importPiecesUtilisees, appels_aircall: importAircall };
 
 const want = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(STEPS);
 const db = await connect();
