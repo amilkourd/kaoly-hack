@@ -93,6 +93,18 @@
 
 ## voice-agent
 
+**Kelvin en ligne (15h15)** — agent LiveKit Agents (Node) déployé sur LiveKit Cloud, projet `kaoly-hu3e55jb`, agent `CA_d9D4cxdo4Esq`, eu-central (jamais `warren`). Preview `/call` : https://kaoly-hack-cc17bth3m-snak1.vercel.app/call
+
+- Numéro : **option A** (Vonage → SIP → trunk LiveKit) retenue, pas encore branchée.
+- Fait et vu marcher :
+  - Outils sur la vraie base (`node services/voice-agent/src/smoke-tools.ts`) : `find_client` → `list_equipements` → `/api/predict` → `create_intervention` → `propose_slot` (part du 2/12) → `assign_tech` → `appels` lié, ~0,9 s pour la chaîne, nettoyé ensuite.
+  - De bout en bout sur l'agent déployé, via la route `/call/token` de la preview (`node services/voice-agent/src/e2e-chat.ts <url>`, texte sur `lk.chat` à la place du micro) : Kelvin ouvre en anglais, bascule en français, trouve le client (demande de choisir entre 2 adresses Pausa Café Lyon 5e), reformule, diagnostique, crée l'intervention (P1, FROID-01), propose « mercredi 2 décembre, 8 h-10 h ». Transcription écrite dans `appels`, liée à l'intervention. Données de test supprimées ensuite.
+  - `/call` (anglais, variables CSS uniquement) : jeton OK sur la preview, page « Call Kelvin », état de l'agent, transcription en direct, actions intercalées, intervention relue en base + Realtime.
+- Pas vérifié : un appel au **micro** (STT Deepgram nova-3 `multi` et lecture audio dans le navigateur) — personne n'a encore parlé à Kelvin. Latence perçue : ~1 s avant que l'agent commence à parler sur le premier tour (attributs `thinking` → `speaking`), non mesurée au micro.
+- Modèles LiveKit Inference (aucune autre clé) : STT `deepgram/nova-3` (multi), LLM `google/gemini-3.5-flash`, TTS `gradium/default` voix Lilou (fr-FR). Surchargeables par `VOICE_*`.
+- Redéployer l'agent : `services/voice-agent/deploy.sh` (lit `.env.local`, passe URL/clé explicitement, refuse `warren`).
+- Pas encore : numéro Vonage US en SIP, WhatsApp, 20 scénarios `docs/EVALS.md`, 10 appels simultanés.
+
 ## web-builder
 
 ## mobile-builder
