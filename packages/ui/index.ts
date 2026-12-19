@@ -36,4 +36,11 @@ export * from "./components/MoneyFlow";
 export * from "./components/AskBar";
 export * from "./components/RouteCard";
 export * from "./components/TrainingStatus";
+export * from "./components/Avatar";
+export * from "./components/FaultIcon";
+// Écrans complets, sans données : l'app n'y branche que les vraies données (voir l'en-tête de chaque fichier).
+export * from "./screens/ScreenShell";
+export * from "./screens/ConsoleScreen";
+export * from "./screens/CockpitScreen";
+export * from "./screens/BrainScreen";
 export * from "./status";

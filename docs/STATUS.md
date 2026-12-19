@@ -134,13 +134,19 @@
   - Testé : 24 tests Vitest passent. En base : 2 lignes, toutes de test → vrais exemples collectés : **0**.
 - **Fait (16h20) — WebGL** : `trainFull` choisit lui-même le backend (option `backend`, `"cpu"` par défaut, avec `tf.ready()`). Même précision, 83,4 %. Demande du web-builder cochée dans REQUESTS.
 - **Modèle de validation (mode ombre) : Not measurable yet.** La table `validations` a 0 ligne. Le seuil est écrit dans `docs/EVALS.md` : au moins 100 vraies décisions, au moins 30 par type de tâche, et les deux issues présentes.
-- **En cours (16h55) — Cerveau Brévane** : `POST /api/ask` et `GET /api/ask/context` sont déployés sur la preview https://kaoly-hack-3dwwzllih-snak1.vercel.app.
+- **Fait — Cerveau Brévane** (preview https://kaoly-hack-qcouwy7re-snak1.vercel.app) : `POST /api/ask` et `GET /api/ask/context` sont branchés sur le schéma réel (`context_for`, `match_brain_chunks`, `v_brain_sources`, `v_brain_coverage`).
   - Vu marcher :
-    - la question de démo CEO sur la marge de Lyon (chiffres de CLAIMS, sources `figure`) ;
-    - le refus de la même question pour le bureau ;
-    - « Je ne sais pas » sans source.
-  - Pas encore : l'index vectoriel, la question 1 (groupe froid) et `contextFor`, qui attendent `brain_chunks`, `v_brain_sources`, `match_brain_chunks` et `context_for` du backend. Couverture affichée : indisponible pour l'instant, jamais « tout ».
-  - Script d'indexation prêt : `node packages/ml/brain/index.mjs`.
+    - question de démo 1 (EQ-219244 / PLAN-2026-0021) → la vraie dernière visite du 26/11 ;
+    - question de démo 2 (CEO, marge de Lyon) → 14 chiffres sur 14 alignés sur CLAIMS, utilisation de Lyon corrigée à 48,1 % ;
+    - « Je ne sais pas » hors sujet ;
+    - refus des marges pour un bureau et pour `kelvin` ;
+    - question lyonnaise → sources lyonnaises seulement ;
+    - rôle `kelvin` (site obligatoire, 2 phrases sans identifiant).
+  - Seuil de similarité mesuré : 0,47. Détails dans `docs/EVALS.md`.
+- **BLOQUÉ — indexation arrêtée : la base Supabase est pleine.** Erreur `53100 could not extend file … No space left on device`, vers 15h44 à l'horloge de la machine.
+  - Couverture réelle au moment de l'arrêt : **42 869 sur 54 083 textes** (Lyon 10 264 sur 12 989, Paris 32 605 sur 41 094). Le jour de démo et toute la période de juin 2025 à décembre 2026 sont indexés.
+  - Taille de la base : 916 Mo, dont `brain_chunks` 738 Mo (vecteurs stockés à part par Postgres : 350 Mo ; index HNSW : 341 Mo).
+  - Je ne relance rien et je ne supprime rien sans décision.
 
 
 ## ml-laya
@@ -176,17 +182,16 @@
 
 ## web-builder
 
-_branche `agent/web-builder` · preview https://kaoly-hack-23y6ozyzv-snak1.vercel.app_
+_branche `agent/web-builder` · preview https://kaoly-hack-qsw39uwfd-snak1.vercel.app_
 
-- **Fait (vu marcher sur preview, 19/12 ~15:30)** :
-  - Les quatre pages (`/`, `/bureau`, `/ceo`, `/labo`) dans une seule coque partagée (`apps/web/app/bureau/_components/FrostShell.tsx` = `AppShell` sans fond, rail Console / Cockpit / Brain / Call) + `Page` / `PageHeader` / `SectionHeader` / `GlassPanel` / `PageGrid` / `Stack` / `RowList` / `Notice` / `BigNumber`. Thème blanc de `main` fusionné.
-  - `/bureau` calqué sur `/design/bureau` : 3 tuiles (To validate / To schedule / Issues), file `RowList` + `InterventionRow` (heure, client, un état ; cause supposée et % en info-bulle), fiche avec `DiagnosisStages` (Customer report / Possible cause / Confirmed on site), « On the way » (avancement + trajet), planning glisser-déposer. Chaque bureau ne voit que son site (CEO : les deux). « Today » limité à 8 lignes + « Show all ». Conversation repliée ; vidéo terrain affichée si elle existe. Plus de codes ni de dates brutes (« Wed 2 Dec · 08:00-10:00 »).
-  - `/ceo` : deux chiffres par site (marge 48 / 29 %, délai de facturation 3 / 15 j), le Sankey, les heures d'admin (0 h réalisées ; 377 / 305 / 447 h/an potentielles). Coût horaire, interventions/jour, brouillons, tables, journal : repliés derrière « Details » ; méthode derrière « How this is computed ».
-  - `/labo` (Brain) : `NeuralNetCanvas` retiré. Bouton Retrain, état réel (époque n / total lue dans `trainFull`), un chiffre (« 83.4 % · 1,163 unseen jobs · version 4 »), courbe par version. Jeu de données, mode ombre, ce que le modèle sait, versions, benchmark : repliés derrière « More about the model ».
-  - Barre du Cerveau branchée sur `/api/ask` en haut des trois écrans : « Pourquoi la marge de Lyon est plus basse ? » (rôle ceo) → réponse en français + 3 sources « Cockpit figure » (titres humains, détail brut en info-bulle). Depuis une fiche : « Dernière intervention sur ce groupe froid ? » → état honnête « Je ne sais pas ».
-  - Corrections du retour de production (19/12 ~15:35) : frise calculée sur l'état en base (On site / Report grisés tant qu'ils n'ont pas eu lieu ; « Validated by the office » absent pour un dossier importé) ; note de dispatch en mots, références en info-bulle ; pas de barre de décision sur un dossier déjà planifié ; « Nothing waiting. » quand les trois compteurs sont à 0 ; un seul cadre autour du Sankey et de la courbe ; barre du Cerveau avec un vrai champ, pastilles neutres, bouton noir.
-  - Re-testé sur cette preview avec des lignes `test_web` (INT-PAR-261219-0051/0052, FB-PAR-261219-0019), puis supprimées par ID : proposition de Kelvin → « Other time 13:30-15:30 » → validation `modifie` (apres = créneau, E050) et intervention planifiée ; brouillon de facture → « Edit amount » 175 → « Correct and issue » → `modifie` {montant_ht: 175}, facture `emise` à 175 €.
-- **Pas encore** : couverture de l'index (`v_brain_coverage` → 404, rien n'est affiché) ; adoption de `AskBar` quand ui-redesign le publie.
+- **Fait (19/12 ~16:05)** : couche de données des nouveaux écrans dans `apps/web/lib/frost/` (sans rien de visuel) : `useConsole` / `useRecord` / `useApprovals`, `useCockpit`, `useDiagnosticModel` + `useAsk` + `useBrainCoverage`, `useMapData`, table panne / machine → clé d'icône (`cooling | ice | leak | electrical | heating | door | mechanical | other`) + libellé anglais court (`labels.ts`). Typés et compilés ; `useMapData` vu marcher sur `/map` (nouvelle route : 30 interventions géolocalisées, un point par agence, distance « from the agency »). Carte et frise sombre retirées de `/bureau`. Constat : tous les techniciens ont les coordonnées de leur agence (65 Paris, 26 Lyon) : la position affichée est l'agence, dite comme telle.
+- **Fait (vu marcher sur preview, 19/12 ~15:45)** :
+  - Style R8 de `main` fusionné ; `/bureau` calqué sur `/design/bureau` : champ « Ask the Brain » (`AskField`) en haut de la colonne, pile de cartes (`RowList` / `InterventionRow`), fiche à droite. Une question (champ ou pastilles de la fiche) affiche la réponse et ses sources **à la place de la fiche** (`AskAnswer`), bouton rond de retour à la fiche. Sources cliquables vers les fiches (`?intervention=`), titres en mots (« Repair · Condensing unit · Boulangerie… »), références retirées.
+  - Cartes : titre = panne en mots (constatée, sinon « Possible cause · … »), sinon machine en anglais (« Condensing unit », marque en info-bulle) ; `progress` = étapes réellement atteintes / total ; `RouteCard` seulement pour une intervention « en cours » avec position du technicien (aucune le 2 déc. : rien n'est affiché).
+  - Frise : étapes lues en base (On site / Report grisés tant qu'ils n'ont pas eu lieu). Note de dispatch en mots, références en info-bulle. Pas de barre de décision sur un dossier déjà planifié.
+  - `/ceo` et `/labo` : `AskBar` (pilule + pastilles + réponse) ; panneaux d'une même rangée à la même hauteur, rien ne déborde à 1280 px. `/labo` : « 28,317 of 54,083 texts indexed » depuis `v_brain_coverage` (somme `indexes` / somme `a_indexer`) ; Retrain noir.
+  - Re-testé à 15:31 : `modifie` sur proposition (autre créneau) et sur brouillon de facture (montant 175 €, facture émise) ; lignes de test supprimées par ID.
+- **Pas encore** : avatar par technicien (`technician={{ id, name }}` et `Avatar` pas encore publiés par ui-redesign) ; texte des réponses du Brain encore avec références et dates brutes (REQUESTS 15:45 → ml-data).
 - **Bloqué** : rien.
 
 ## mobile-builder

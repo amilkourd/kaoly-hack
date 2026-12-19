@@ -6,6 +6,8 @@ import {
   Mic01Icon, Navigation03Icon, NeuralNetworkIcon, PencilEdit01Icon, Robot01Icon, Route01Icon, Search01Icon, SmartPhone01Icon, SnowIcon,
   Task01Icon, ThermometerIcon, Tick02Icon, Upload01Icon, UserIcon, UserMultipleIcon, Video01Icon, VideoOffIcon, WhatsappIcon, WorkHistoryIcon,
   Wrench01Icon,
+  Brain02Icon, Door01Icon, DropletIcon, File01Icon, FilterHorizontalIcon, FireIcon, FlashIcon, HelpCircleIcon, IceCubesIcon, InboxIcon, PlayIcon,
+  Settings01Icon, Tag01Icon,
 } from "@hugeicons/core-free-icons";
 
 /**
@@ -72,3 +74,22 @@ export const IconMoney = make(Coins01Icon, "IconMoney");
 export const IconInvoice = make(Invoice01Icon, "IconInvoice");
 export const IconAlert = make(Alert02Icon, "IconAlert");
 export const IconInfo = make(InformationCircleIcon, "IconInfo");
+
+// Rail et écrans (concepts du 19 déc.)
+export const IconBrain = make(Brain02Icon, "IconBrain");
+export const IconInbox = make(InboxIcon, "IconInbox");
+export const IconFilter = make(FilterHorizontalIcon, "IconFilter");
+export const IconPlay = make(PlayIcon, "IconPlay");
+export const IconFile = make(File01Icon, "IconFile");
+export const IconTag = make(Tag01Icon, "IconTag");
+export const IconSettings = make(Settings01Icon, "IconSettings");
+
+// Types de panne : une icône au trait par famille, jamais d'emoji. Voir `FaultIcon` (pastille ronde teintée).
+export const IconFaultCooling = make(SnowIcon, "IconFaultCooling");
+export const IconFaultIce = make(IceCubesIcon, "IconFaultIce");
+export const IconFaultLeak = make(DropletIcon, "IconFaultLeak");
+export const IconFaultElectrical = make(FlashIcon, "IconFaultElectrical");
+export const IconFaultHeating = make(FireIcon, "IconFaultHeating");
+export const IconFaultDoor = make(Door01Icon, "IconFaultDoor");
+export const IconFaultMechanical = make(Wrench01Icon, "IconFaultMechanical");
+export const IconFaultOther = make(HelpCircleIcon, "IconFaultOther");

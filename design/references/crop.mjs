@@ -23,6 +23,13 @@ const jobs = [
   ["terrain_carte-souvenir-refuser-voix-valider.jpg", "r6-barre-validation.png", 262, 432, 212, 56, 4],
   ["terrain_carte-souvenir-refuser-voix-valider.jpg", "r6-compteurs.png", 262, 134, 212, 56, 4],
   ["terrain_carte-souvenir-refuser-voix-valider.jpg", "r6-navigation.png", 248, 566, 240, 64, 4],
+  // R8 — fait foi pour le web (dashboard, cartes blanches, rail de ronds)
+  ["dashboard_cartes-blanches-rail-ronds.png", "r8-coque.png", 280, 134, 920, 1214, 1],
+  ["dashboard_cartes-blanches-rail-ronds.png", "r8-rail.png", 296, 150, 104, 1180, 1],
+  ["dashboard_cartes-blanches-rail-ronds.png", "r8-recherche.png", 410, 158, 380, 86, 2],
+  ["dashboard_cartes-blanches-rail-ronds.png", "r8-cartes.png", 408, 646, 380, 526, 2],
+  ["dashboard_cartes-blanches-rail-ronds.png", "r8-mini-carte.png", 408, 238, 380, 420, 2],
+  ["dashboard_cartes-blanches-rail-ronds.png", "r8-fiche.png", 790, 240, 410, 1090, 1],
 ];
 for (const [src, name, left, top, width, height, s] of jobs) {
   await sharp(R(src)).extract({ left, top, width, height }).resize(width * s, height * s, { kernel: "lanczos3" }).png().toFile(out(name));

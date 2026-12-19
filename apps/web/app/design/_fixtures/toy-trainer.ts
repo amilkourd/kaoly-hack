@@ -20,7 +20,7 @@ export function makeToyDataset(n = 240, seed = 7) {
   const Y: number[] = [];
   for (let i = 0; i < n; i++) {
     const y = i % 3;
-    const noise = () => (r() - 0.5) * 0.9;
+    const noise = () => (r() - 0.5) * 2.1; // classes qui se chevauchent : la précision plafonne sous 100 %
     const x =
       y === 0 ? [0.8 + noise(), 0.3 + noise(), 0.9 + noise(), -0.6 + noise()]
       : y === 1 ? [0.4 + noise(), -0.5 + noise(), -0.2 + noise(), 0.1 + noise()]
