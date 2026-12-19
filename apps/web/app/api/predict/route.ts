@@ -1,16 +1,17 @@
 import { NextResponse } from "next/server";
 import { anonymize, type PredictInput } from "@kaoly/ml";
-import { predict, embeddedModel } from "@kaoly/ml/server";
+import { predict, loadServingModel } from "@kaoly/ml/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type" };
 
-/** GET : infos du modèle en service (précision réelle sur le jeu de test fixe). */
+/** GET : modèle en service (dernier run Supabase, sinon embarqué) et sa précision réelle sur le jeu de test fixe. */
 export async function GET() {
-  const { run, labels } = embeddedModel;
-  return NextResponse.json({ model: run, labels, usage: "POST { symptom, equipmentType?, equipmentAgeYears?, priorHistory?, season? }" }, { headers: CORS });
+  const s = await loadServingModel();
+  const { run, labels } = s.model;
+  return NextResponse.json({ servingRunId: s.runId, source: s.source, testAccuracy: s.accuracy, model: run, labels, usage: "POST { symptom, equipmentType?, equipmentAgeYears?, priorHistory?, season? }" }, { headers: CORS });
 }
 
 /** POST { symptom, ... } → { label, confidence, top, modelRunId } */

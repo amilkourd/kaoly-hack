@@ -47,7 +47,7 @@ Dernière exécution : 19/12 vers 14h35.
 | v1 | 2 148 interventions de 2024-2025 | **80,1 %** |
 | v2 : ré-entraînement avec les interventions 2026 | 4 078 interventions de 2024-2026 | **83,4 %** |
 
-- Le réseau est un TensorFlow.js 278 → 32 → 16 → 14, entraîné 20 époques avec Adam (pas d'apprentissage 0,005).
+- Le réseau est un TensorFlow.js 157 → 32 → 16 → 14, entraîné 20 époques avec Adam (pas d'apprentissage 0,005).
 - Le plafond est d'environ 86 % : dans les données, environ 14 % des interventions avec un symptôme identique sont codées AUTRE par le technicien.
 - Sans le type d'équipement, la précision reste à 83,8 % : c'est le texte du symptôme qui porte presque tout le signal.
 

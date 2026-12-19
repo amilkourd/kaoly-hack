@@ -15,10 +15,15 @@ export type DatasetItem = {
   label: string;              // famille de panne constatée (ex. "FROID", "ELEC")
   labelCode?: string;         // code détaillé quand il existe (ex. "FROID-03")
   split: "train" | "test";    // jeu de test FIXE (hash déterministe de l'id)
+  /** Présents pour les exemples collectés dans l'app (dataset_items), absents pour l'historique. */
+  collectedAt?: string;
+  sourceType?: string;
 };
 
 export type Dataset = {
   items: DatasetItem[];
+  /** Compteurs réels des exemples collectés (dataset_items), renvoyés par /api/predict/dataset. */
+  collected?: { total: number; today: number; since: string | null };
   labels: string[];           // classes, ordre stable
   /** true = jeu construit/complété à partir du cas, affiché comme tel dans l'UI. */
   demo: boolean;
