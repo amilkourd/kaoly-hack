@@ -108,6 +108,27 @@ html{scroll-behavior:smooth}
 h1 span{bottom:calc(42% + 50vw)}h1 b{bottom:42%}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* App terrain, vivante dans un cadre de téléphone */
+.app{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:clamp(32px,6vw,120px);padding-top:clamp(40px,5vw,96px)!important;padding-bottom:clamp(40px,5vw,96px)}
+.app h2{font-weight:500;font-size:clamp(34px,4.3vw,82px);line-height:1.05;letter-spacing:-.035em}
+.app p{margin-top:clamp(14px,1.4vw,26px);color:#687f8b;font-size:clamp(22px,2.35vw,45px);line-height:1.15;letter-spacing:-.025em}
+.app-links{display:flex;align-items:center;flex-wrap:wrap;gap:clamp(20px,2.4vw,44px);margin-top:clamp(28px,3.2vw,60px)}
+.pill{display:inline-flex;align-items:center;gap:12px;height:clamp(58px,4.3vw,70px);padding:0 clamp(32px,2.6vw,44px);border-radius:320px;background:#0d2c45;color:#fff;font-size:clamp(15px,1.08vw,18px);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;white-space:nowrap;box-shadow:0 18px 50px -18px rgb(13 44 69/.6);transition:transform .5s cubic-bezier(.23,1,.32,1),background-color .5s cubic-bezier(.23,1,.32,1)}
+.pill svg{width:19px;height:19px;transition:transform .5s cubic-bezier(.23,1,.32,1)}
+.pill:hover{transform:translateY(-2px);background:#143d5c}
+.pill:hover svg{transform:translateX(4px)}
+.qr{display:flex;align-items:center;gap:14px;color:#687f8b;font-size:14px;line-height:1.3;letter-spacing:0;text-decoration:none}
+.qr img{display:block;width:96px;height:96px;border-radius:12px}
+.phone{width:clamp(280px,24vw,350px);aspect-ratio:390/844;padding:10px;border-radius:54px;background:#0b0b0d;box-shadow:0 50px 100px -40px rgb(13 44 69/.55),0 0 0 1px rgb(13 44 69/.12)}
+.phone iframe{display:block;width:100%;height:100%;border:0;border-radius:44px;background:#141416}
+a:focus-visible{outline-color:currentColor}
+@media(max-width:900px){
+.app{grid-template-columns:1fr;justify-items:start}
+.phone{justify-self:center;width:min(78vw,340px)}
+.qr{display:none}
+}
+@media(max-width:700px){.cta .btn{flex:1 1 40%;padding:0 10px;gap:8px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -118,12 +139,24 @@ h1 span{bottom:calc(42% + 50vw)}h1 b{bottom:42%}
     <a class="btn primary" href="/bureau">Dashboard<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     <a class="btn" href="/call"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5h2.7l1.5 4-2 1.4a12 12 0 0 0 6.3 6.3l1.4-2 4 1.5v2.7a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></svg>Try it</a>
     <a class="btn" href="#film"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l10.5-6.5L8 5.5Z"/></svg>Watch the demo</a>
+    <a class="btn" href="#app"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M11 18.5h2"/></svg>Mobile app</a>
   </div>
   <h1><span>Frost prepares <br>Brévane for the</span> <b>great change</b></h1>
   <img class="ice" src="/landing/seracs-front.webp" alt="">
 </div>
 <section class="band film" id="film" aria-label="Demo film">
   <div class="slot"><video controls playsinline preload="metadata" poster="/landing/frost-demo-poster.jpg" src="/landing/frost-demo.mp4"></video></div>
+</section>
+<section class="band app" id="app" aria-label="Field app">
+  <div class="app-copy">
+    <h2>The field app, live</h2>
+    <p>Swipe a job. Tap to film.</p>
+    <div class="app-links">
+      <a class="pill" href="/terrain">Open full screen<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="qr" href="/terrain" aria-label="Open the field app on your phone"><img src="/landing/qr-terrain.svg" alt="QR code to kaoly-hack.vercel.app/terrain" width="96" height="96"><span>Scan to open<br>on your phone</span></a>
+    </div>
+  </div>
+  <div class="phone"><iframe src="/terrain" title="Frost field app" loading="lazy" allow="camera; microphone; geolocation"></iframe></div>
 </section>
 <section class="band">
   <table>
