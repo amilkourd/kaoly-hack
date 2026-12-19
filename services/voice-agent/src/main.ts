@@ -55,6 +55,7 @@ export default defineAgent({
     const m = models();
     const session = new voice.AgentSession({
       stt: m.stt,
+      llm: m.llm,
       tts: m.tts,
       turnHandling: {
         turnDetection: new inference.TurnDetector(),
@@ -88,7 +89,7 @@ export default defineAgent({
 
     session.generateReply({
       instructions:
-        'Salue en une phrase : « Brévane, bonjour, je suis l’assistant de l’accueil dépannage. » puis demande le nom de l’établissement et la ville.',
+        'Say exactly, in English: "Hi, I\'m Kelvin, Frost\'s AI assistant. What\'s happening with your equipment?"',
     });
   },
 });
