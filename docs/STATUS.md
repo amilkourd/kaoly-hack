@@ -110,4 +110,19 @@
 
 ## web-builder
 
+_15h20 · branche `agent/web-builder` · preview https://kaoly-hack-q59aepfg8-snak1.vercel.app_
+
+- **Fait (vu marcher sur la preview)** :
+  - `/` : page d'entrée sans connexion, choix du rôle (Paris office / Lyon office / CEO) en 1 clic → `/bureau?role=…`. Ne liste que les écrans qui existent (pas de lien mort) : /labo, /ceo, /call seront ajoutés à leur arrivée.
+  - `/bureau` : file « Incoming requests » (demandes Kelvin/WhatsApp ouvertes) + table des 39 interventions planifiées du 2 déc. 2026 (`demo_today()`), Paris + Lyon, en direct (Realtime `interventions` : INSERT, UPDATE et DELETE appliqués sans recharger). Une intervention créée par `create_intervention` est apparue en ~1 s avec le badge « live ».
+  - « Possible cause » : prédiction stockée si Kelvin l'a enregistrée, sinon appel réel à `POST /api/predict` sur le symptôme, libellé « Computed now … Not stored ». Mention Lyon (pas de code de panne).
+  - Validation en 1 clic (bouton ou touche V) → RPC `log_validation` : ligne vue dans `validations` (decision, duree_sec, role, site, avant). Refus → `rejete`. Lecture seule sur l'autre ville selon le rôle.
+  - « Suggest a technician » → `propose_slot` ; « Assign … » → `assign_tech` : l'intervention passe au planning du jour.
+  - Fiche : signalement client / cause possible / constat sur site (rapports), timeline réelle, transcription d'appel (`appels.transcript`) + actions des agents (`agent_actions`), médias si présents.
+  - OpsMap (fond Mapbox) : interventions du jour + technicien de la fiche, tracé base → client, distance à vol d'oiseau (libellée comme telle).
+  - Planning (PlanningGrid) des techniciens au travail ce jour-là, glisser-déposer → `assign_tech`.
+  - Lignes de test supprimées après vérification.
+- **Pas encore** : modifier une intervention (bouton « dicter » non affiché tant qu'il n'a pas d'effet) ; avis du modèle de validation (mode ombre) : aucune donnée ; /labo ; /ceo.
+- **Bloqué** : rien. Libellés internes des composants encore en français (voir REQUESTS).
+
 ## mobile-builder
