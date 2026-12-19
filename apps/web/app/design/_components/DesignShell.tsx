@@ -1,15 +1,11 @@
 "use client";
 import type { ReactNode } from "react";
-import { IconComponents, IconField, IconGuide, Page, ScreenShell, type ScreenId } from "@kaoly/ui";
+import { IconGuide, Page, ScreenShell, type ScreenId } from "@kaoly/ui";
 import { FAKE_USER } from "../_fixtures/fake-data";
 import { MockBanner } from "./MockBanner";
 
-const HREFS: Partial<Record<ScreenId, string>> = { console: "/design/bureau", cockpit: "/design/ceo", brain: "/design/labo", call: "/design/call" };
-const FOOTER = [
-  { id: "terrain", label: "Field camera (mockup)", icon: <IconField size={22} />, href: "/design/terrain" },
-  { id: "composants", label: "Components vs references", icon: <IconComponents size={22} />, href: "/design/composants" },
-  { id: "index", label: "Design gallery", icon: <IconGuide size={22} />, href: "/design" },
-];
+const HREFS: Partial<Record<ScreenId, string>> = { console: "/design/bureau", cockpit: "/design/ceo", brain: "/design/labo", map: "/design/map", call: "/design/call" };
+const FOOTER = [{ id: "index", label: "Design gallery", icon: <IconGuide size={22} />, href: "/design" }];
 const ACTIVE: Record<string, ScreenId> = { bureau: "console", ceo: "cockpit", labo: "brain", map: "map", call: "call" };
 
 /**

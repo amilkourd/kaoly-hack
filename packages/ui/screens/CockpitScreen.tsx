@@ -8,7 +8,7 @@
  * Aucune donnée, aucun appel réseau : tout vient des props. À poser dans `ScreenShell active="cockpit"`.
  *
  * Tout est optionnel : un site sans `metrics` montre un état vide dessiné, `flow` absent → « No flow yet »,
- * `highlight` absent → la carte étroite disparaît, un site sans `href` ni `onOpen` n'a pas de bouton →.
+ * `highlight` absent → la carte étroite disparaît, un site sans `href` ni `onOpen` n'a pas de bouton →. États vides : une icône seule ; aucune phrase d'explication dans l'écran.
  */
 import type { ReactNode } from "react";
 import { IconArrowRight, IconClose, IconCockpit, IconMoney } from "../icons";
@@ -20,8 +20,8 @@ import { EmptyState } from "./ScreenShell";
 export type CockpitMetric = {
   /** Deux ou trois mots (« Margin », « Days to invoice »). */
   label: string;
-  /** Valeur déjà mise en forme (« 48 », « 3 »). null : tiret. */
-  value?: string | null;
+  /** Valeur déjà mise en forme (« 48 », « 3 ») ou nombre. null / absent (chargement, donnée manquante) : tiret. */
+  value?: string | number | null;
   unit?: string;
   /** Précision en info-bulle (période, méthode de calcul). */
   hint?: string;
@@ -45,7 +45,7 @@ export type CockpitFlow = {
   tones?: Record<string, MoneyFlowTone>;
 };
 
-export type CockpitHighlight = { title: string; value?: string | null; unit?: string; caption?: string; hint?: string };
+export type CockpitHighlight = { title: string; value?: string | number | null; unit?: string; caption?: string; hint?: string };
 
 export type CockpitAsk = {
   value: string;

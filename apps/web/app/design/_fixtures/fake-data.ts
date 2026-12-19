@@ -13,6 +13,9 @@ import type {
   ContextChip,
   DatasetCounterItem,
   InterventionRowProps,
+  MapScreenJob,
+  MapScreenRoute,
+  MapScreenTechnician,
   OpsMapPoint,
   PlanningBlock,
   PlanningTechnician,
@@ -291,3 +294,27 @@ export const FAKE_BRAIN = {
   } as Record<string, { title: string; answer: string; sources: { id: string; type: string; title: string; date?: string; site?: string; href?: string }[] }>,
 };
 export const fakeBrain = (q: string) => FAKE_BRAIN.answers[q.trim()] ?? null;
+
+// ───────── Map : positions FACTICES autour de Paris (aucune adresse du cas) ─────────
+export const FAKE_MAP: { technicians: MapScreenTechnician[]; jobs: MapScreenJob[]; routes: MapScreenRoute[] } = {
+  technicians: [
+    { id: "tech-demo-1", name: "Technician One", site: "paris", lat: 48.8925, lng: 2.2369 },
+    { id: "tech-demo-2", name: "Technician Two", site: "paris", lat: 48.8925, lng: 2.2369 },
+    { id: "tech-demo-3", name: "Technician Three", site: "paris", lat: 48.8925, lng: 2.2369 },
+    { id: "tech-demo-4", name: "Technician Four", site: "paris", lat: 48.8925, lng: 2.2369 },
+  ],
+  jobs: [
+    { id: "c1", client: "Sample Bakery", city: "Paris 10e", site: "paris", lat: 48.8722, lng: 2.3601, issue: { icon: "cooling", label: "Cold room not cooling" }, slot: "08:00 – 10:00", technicianId: "tech-demo-1", status: "en_cours" },
+    { id: "c2", client: "Sample Brasserie", city: "Paris 11e", site: "paris", lat: 48.8581, lng: 2.3802, issue: { icon: "ice", label: "Ice machine stopped" }, slot: "08:00 – 10:00", technicianId: "tech-demo-2", status: "planifie" },
+    { id: "c3", client: "Sample Café", city: "Paris 3e", site: "paris", lat: 48.8635, lng: 2.3615, issue: { icon: "leak", label: "Water leak under counter" }, slot: "10:00 – 12:00", technicianId: "tech-demo-3", status: "en_cours" },
+    { id: "c4", client: "Sample Grocery", city: "Paris 18e", site: "paris", lat: 48.8925, lng: 2.3444, issue: { icon: "cooling", label: "Display fridge icing up" }, slot: "14:00 – 16:00", technicianId: "tech-demo-4", status: "planifie" },
+    { id: "c5", client: "Sample Canteen", city: "Paris 12e", site: "paris", lat: 48.8396, lng: 2.3876, issue: { icon: "door", label: "Oven door not closing" }, slot: "16:00 – 18:00", status: "a_valider" },
+    { id: "c6", client: "Sample Hotel", city: "Paris 15e", site: "paris", lat: 48.8417, lng: 2.2925, issue: { icon: "electrical", label: "Control board fault" }, slot: "10:00 – 12:00", status: "planifie" },
+  ],
+  routes: [
+    { jobId: "c1", technicianId: "tech-demo-1", from: { lat: 48.8925, lng: 2.2369 }, to: { lat: 48.8722, lng: 2.3601 }, distanceKm: 9.3, etaMin: 28 },
+    { jobId: "c2", technicianId: "tech-demo-2", from: { lat: 48.8925, lng: 2.2369 }, to: { lat: 48.8581, lng: 2.3802 }, distanceKm: 11.2, etaMin: 34 },
+    { jobId: "c3", technicianId: "tech-demo-3", from: { lat: 48.8925, lng: 2.2369 }, to: { lat: 48.8635, lng: 2.3615 }, distanceKm: 9.7, etaMin: 30 },
+    { jobId: "c4", technicianId: "tech-demo-4", from: { lat: 48.8925, lng: 2.2369 }, to: { lat: 48.8925, lng: 2.3444 }, distanceKm: 7.9, etaMin: 22 },
+  ],
+};

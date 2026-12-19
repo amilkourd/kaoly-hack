@@ -43,4 +43,5 @@ export * from "./screens/ScreenShell";
 export * from "./screens/ConsoleScreen";
 export * from "./screens/CockpitScreen";
 export * from "./screens/BrainScreen";
+export * from "./screens/MapScreen";
 export * from "./status";
