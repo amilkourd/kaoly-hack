@@ -142,7 +142,10 @@
     - question lyonnaise → sources lyonnaises seulement ;
     - rôle `kelvin` (site obligatoire, 2 phrases sans identifiant).
   - Seuil de similarité mesuré : 0,47. Détails dans `docs/EVALS.md`.
-- **En cours — indexation** (`node packages/ml/brain/index.mjs`) : jour de démo d'abord (39 interventions, leurs équipements et clients, Paris et Lyon), puis du plus récent au plus ancien. Couverture réelle relevée : **24 272 sur 54 083 textes** (Lyon 5 784 sur 12 989, Paris 18 488 sur 41 094).
+- **BLOQUÉ — indexation arrêtée : la base Supabase est pleine.** Erreur `53100 could not extend file … No space left on device`, vers 15h44 à l'horloge de la machine.
+  - Couverture réelle au moment de l'arrêt : **42 869 sur 54 083 textes** (Lyon 10 264 sur 12 989, Paris 32 605 sur 41 094). Le jour de démo et toute la période de juin 2025 à décembre 2026 sont indexés.
+  - Taille de la base : 916 Mo, dont `brain_chunks` 738 Mo (vecteurs stockés à part par Postgres : 350 Mo ; index HNSW : 341 Mo).
+  - Je ne relance rien et je ne supprime rien sans décision.
 
 
 ## ml-laya
