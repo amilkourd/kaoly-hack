@@ -23,9 +23,10 @@ import {
   type TimelineStep,
   type TranscriptItem,
 } from "@kaoly/ui";
-import { CODES_PANNE, CRENEAUX } from "@kaoly/shared";
+import { CODES_PANNE, CRENEAUX, type CreneauPropose, type Proposition } from "@kaoly/shared";
 import { DEMO_ROLES, canWrite, isDemoRole, readStoredRole, storeRole, type DemoRole } from "./_lib/roles";
 import {
+  acceptProposition,
   assignTech,
   clientLabel,
   crowKm,
@@ -307,6 +308,23 @@ function DetailPanel({ item: i, role, prediction, realtimeLost, detail, error }:
     }
   };
 
+  const proposal = (i.proposition && typeof i.proposition === "object" && !Array.isArray(i.proposition) ? (i.proposition as unknown as Proposition) : null);
+
+  const accept = async (alt?: CreneauPropose) => {
+    setBusy(true);
+    setActionError(null);
+    try {
+      const seconds = (Date.now() - openedAt.current) / 1000;
+      await acceptProposition({ id: i.id, role, seconds, change: alt ? { technicien_id: alt.technicien_id, date: alt.date, creneau: alt.creneau } : undefined });
+      const s = alt ?? proposal;
+      setFeedback(`${alt ? "Accepted with a change" : "Accepted"} · ${s?.technicien_nom} · ${s?.date} · ${s?.creneau} · saved in validations · ${Math.round(seconds)} s to decide`);
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const lastValidation = detail?.validations[0];
   const siteName = i.site === "lyon" ? "Lyon" : "Paris";
 
@@ -371,11 +389,27 @@ function DetailPanel({ item: i, role, prediction, realtimeLost, detail, error }:
         </p>
       ) : !writable ? (
         <p>Read only: this is a {siteName} request. Switch to the {siteName} office role to decide.</p>
+      ) : proposal ? (
+        <div className="flex flex-col gap-2">
+          <h3>{`Slot proposed by ${proposal.propose_par}`}</h3>
+          <p>{`${proposal.technicien_nom} · ${proposal.date} · ${proposal.creneau}${proposal.distance_km != null ? ` · ${proposal.distance_km} km` : ""}`}</p>
+          <ValidationBar shortcuts model={null} isDisabled={busy || realtimeLost} onValidate={() => void accept()} onReject={() => void decide("rejete")} />
+          {proposal.alternatives?.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <h3>Or accept with another slot</h3>
+              {proposal.alternatives.map((a) => (
+                <Button key={`${a.technicien_id}-${a.date}-${a.creneau}`} isDisabled={busy || realtimeLost} onPress={() => void accept(a)}>
+                  {`${a.technicien_nom} · ${a.date} · ${a.creneau}${a.distance_km != null ? ` · ${a.distance_km} km` : ""}`}
+                </Button>
+              ))}
+            </div>
+          )}
+        </div>
       ) : (
         <ValidationBar shortcuts model={null} isDisabled={busy || realtimeLost} onValidate={() => void decide("valide")} onReject={() => void decide("rejete")} />
       )}
 
-      {writable && !closed && !i.technicien_id && (
+      {writable && !closed && !i.technicien_id && !(proposal && !decided) && (
         <div className="flex flex-col gap-2">
           {slots === null ? (
             <Button isDisabled={busy || realtimeLost} onPress={() => void suggest()}>Suggest a technician</Button>

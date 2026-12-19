@@ -105,6 +105,17 @@ export async function assignTech(id: string, slot: { technicien_id: string; date
   return data;
 }
 
+export async function acceptProposition(p: { id: string; role: string; seconds: number; change?: { technicien_id: string; date: string; creneau: string } }) {
+  const { data, error } = await db().rpc("accept_proposition", {
+    p_intervention_id: p.id,
+    p_role: p.role,
+    p_duree_sec: Math.round(p.seconds * 10) / 10,
+    ...(p.change ? { p_technicien_id: p.change.technicien_id, p_date: p.change.date, p_creneau: p.change.creneau } : {}),
+  });
+  if (error) throw friendlyError("Accepting the proposal", error);
+  return data;
+}
+
 export async function logValidation(p: { id: string; decision: "valide" | "rejete"; seconds: number; role: string; before: Record<string, unknown> }) {
   const { data, error } = await db().rpc("log_validation", {
     p_objet_type: "intervention",
