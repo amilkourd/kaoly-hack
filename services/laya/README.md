@@ -46,7 +46,12 @@ curl -s -X POST https://snakoffice--kaoly-laya-predictor-predict.us-east.modal.r
 ```
 
 Entrée : `symptom` (requis), `equipmentType`, `equipmentAgeYears`, `priorHistory`, `season`.
-GPU T4, `min_containers=0`, arrêt après 120 s sans requête : premier appel ≈ 19 s (démarrage à froid), ensuite ≈ 0,4 s.
+
+**CPU seul, sans GPU** (2 cœurs, 5,5 Gio, `min_containers=0`, `max_containers=1`, arrêt 60 s après la dernière requête).
+Mesuré le 19 déc. 2026 : premier appel 18,1 s (démarrage à froid, vu par curl), ensuite 0,73 s (0,6 s de calcul dans
+le conteneur, `cpu_probe`), sortie identique à la version T4. Coût au tarif lu sur modal.com/pricing (CPU 0,0000131 $/cœur/s,
+mémoire 0,00000222 $/Gio/s) : 0,0000384 $/s de conteneur, soit ≈ 0,003 $ pour un appel isolé (18 s de démarrage + 60 s d'attente
+avant arrêt), ≈ 0,00003 $ par appel supplémentaire dans la minute ; **0 $ à l'arrêt**. En T4, la carte seule coûtait 0,000150 $/s.
 
 ## Ce que `route`, `abstain` et `prediction_set` veulent dire ici
 
