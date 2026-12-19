@@ -32,8 +32,8 @@ import { issueOf, machine, type Issue, type Label } from "./labels";
 
 export type Site = "paris" | "lyon";
 export type Technician = { id: string; name: string };
-/** Straight line from the technician's home base to the customer; etaMin only if the base stores a planned travel time. */
-export type CardRoute = { client: string; city: string | null; distanceKm: number; distanceKind: "straight_line_from_base"; etaMin: number | null };
+/** Straight line from the technician's agency (the only position in the case data) to the customer; etaMin only if a planned travel time is stored. */
+export type CardRoute = { client: string; city: string | null; distanceKm: number; distanceKind: "straight_line_from_agency"; etaMin: number | null };
 
 export type ConsoleCard = {
   id: string;
@@ -164,7 +164,7 @@ function routeOf(i: QueueItem): CardRoute | null {
     client: clientLabel(i),
     city: i.clients?.ville ?? null,
     distanceKm: Math.round(crowKm({ lat: i.employes.lat, lng: i.employes.lng }, { lat: i.clients.lat, lng: i.clients.lng }) * 10) / 10,
-    distanceKind: "straight_line_from_base",
+    distanceKind: "straight_line_from_agency",
     etaMin: i.trajet_min ?? null,
   };
 }

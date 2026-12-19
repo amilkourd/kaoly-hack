@@ -31,12 +31,12 @@ export function MapClient() {
   const points: OpsMapPoint[] = useMemo(
     () => [
       ...m.jobs.map((j) => ({ id: j.id, kind: "intervention" as const, site: j.site, lat: j.lat, lng: j.lng, label: `${j.client} · ${j.issue.label}`, status: j.status })),
-      ...m.technicians.map((t) => ({ id: `tech-${t.id}`, kind: "technicien" as const, site: t.site, lat: t.lat, lng: t.lng, label: `${t.name} · home base` })),
+      ...m.agencies.map((a) => ({ id: `agency-${a.site}`, kind: "technicien" as const, site: a.site, lat: a.lat, lng: a.lng, label: `${a.site === "lyon" ? "Lyon" : "Paris"} agency · ${a.techniciansWorking} technicians working` })),
     ],
-    [m.jobs, m.technicians],
+    [m.jobs, m.agencies],
   );
   const opsRoute: OpsMapRoute | undefined = route && job
-    ? { site: job.site, path: [[route.from.lng, route.from.lat], [route.to.lng, route.to.lat]], eta: route.etaMin != null ? { value: String(route.etaMin), unit: "min", label: "planned travel" } : { value: route.distanceKm.toFixed(1), unit: "km", label: "straight line from base" } }
+    ? { site: job.site, path: [[route.from.lng, route.from.lat], [route.to.lng, route.to.lat]], eta: route.etaMin != null ? { value: String(route.etaMin), unit: "min", label: "planned travel" } : { value: route.distanceKm.toFixed(1), unit: "km", label: "straight line from the agency" } }
     : undefined;
   const sites = role === "ceo" ? (["paris", "lyon"] as const) : ([role === "bureau_lyon" ? "lyon" : "paris"] as const);
 
@@ -48,7 +48,7 @@ export function MapClient() {
         {m.loading ? (
           <Notice>Loading…</Notice>
         ) : (
-          <OpsMap points={points} route={opsRoute} mapboxToken={MAPBOX} sites={[...sites]} selectedId={selected ?? undefined} onSelect={(id) => setSelected(id.startsWith("tech-") ? null : id)} height={560} />
+          <OpsMap points={points} route={opsRoute} mapboxToken={MAPBOX} sites={[...sites]} selectedId={selected ?? undefined} onSelect={(id) => setSelected(id.startsWith("agency-") ? null : id)} height={560} />
         )}
         {job && (
           <Panel as="section" aria-label="Selected job">
@@ -57,10 +57,10 @@ export function MapClient() {
               <span className="text-[17px] font-semibold">{job.client}</span>
               <span className="text-(--k-muted)">{[job.issue.kind === "possible" ? `Possible cause · ${job.issue.label}` : job.issue.label, job.city, job.slot].filter(Boolean).join(" · ")}</span>
             </div>
-            {route && <p className="mt-3 text-[15px] text-(--k-muted)">{`${m.technicianName(job.id) ?? "Technician"} · ${route.distanceKm} km in a straight line from home base`}</p>}
+            {route && <p className="mt-3 text-[15px] text-(--k-muted)">{`${m.technicianName(job.id) ?? "Technician"} · ${route.distanceKm} km in a straight line from the agency`}</p>}
           </Panel>
         )}
-        <Notice>{`${m.jobs.length} jobs and ${m.technicians.length} technicians working today. Technician positions are their home base: the case data has no live location.`}</Notice>
+        <Notice>{`${m.jobs.length} jobs and ${m.technicians.length} technicians working today. The case data has no live location: technicians are shown at their agency.`}</Notice>
       </Page>
     </FrostShell>
   );

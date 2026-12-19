@@ -1,7 +1,7 @@
 "use client";
 /**
- * Map data layer. Technician positions are their HOME BASE (employes.lat/lng): the case has no live GPS,
- * so positionSource says so and nothing is invented. Jobs are today's interventions with a geocoded customer.
+ * Map data layer. The case has no live GPS and every technician carries the coordinates of their AGENCY
+ * (employes.lat/lng = Gennevilliers for Paris, Vénissieux for Lyon): positions are agencies, said as such. Jobs are today's interventions with a geocoded customer.
  */
 import { useMemo } from "react";
 import { toUiStatus, toUiStatusLabel, type InterventionStatus } from "@kaoly/ui";
@@ -11,9 +11,10 @@ import { useQueue, usePredictions } from "../../app/bureau/_lib/useBureau";
 import { issueOf, type Issue } from "./labels";
 
 export type Site = "paris" | "lyon";
-export type MapTechnician = { id: string; name: string; site: Site; lat: number; lng: number; positionSource: "home_base"; jobsToday: number };
+export type MapTechnician = { id: string; name: string; site: Site; lat: number; lng: number; positionSource: "agency"; jobsToday: number };
+export type MapAgency = { site: Site; lat: number; lng: number; techniciansWorking: number };
 export type MapJob = { id: string; client: string; city: string | null; site: Site; lat: number; lng: number; issue: Issue; status: InterventionStatus; statusLabel: string; slot: string | null; technicianId: string | null };
-export type MapRoute = { jobId: string; technicianId: string; from: { lat: number; lng: number }; to: { lat: number; lng: number }; distanceKm: number; distanceKind: "straight_line_from_base"; etaMin: number | null };
+export type MapRoute = { jobId: string; technicianId: string; from: { lat: number; lng: number }; to: { lat: number; lng: number }; distanceKm: number; distanceKind: "straight_line_from_agency"; etaMin: number | null };
 
 export function useMapData(role: DemoRole) {
   const q = useQueue();
@@ -54,7 +55,7 @@ export function useMapData(role: DemoRole) {
         .filter((t) => mine(t.site) && t.lat != null && t.lng != null)
         .map((t) => {
           const tt = { lat: t.lat as number, lng: t.lng as number };
-          return { id: t.id, name: t.name, site: t.site, lat: tt.lat, lng: tt.lng, positionSource: "home_base" as const, jobsToday: items.filter((i) => i.technicien_id === t.id).length };
+          return { id: t.id, name: t.name, site: t.site, lat: tt.lat, lng: tt.lng, positionSource: "agency" as const, jobsToday: items.filter((i) => i.technicien_id === t.id).length };
         }),
     [q.techs, items], // eslint-disable-line react-hooks/exhaustive-deps
   );
@@ -66,13 +67,26 @@ export function useMapData(role: DemoRole) {
         .map((i) => {
           const from = { lat: i.employes!.lat!, lng: i.employes!.lng! };
           const to = { lat: i.clients!.lat!, lng: i.clients!.lng! };
-          return { jobId: i.id, technicianId: i.technicien_id!, from, to, distanceKm: Math.round(crowKm(from, to) * 10) / 10, distanceKind: "straight_line_from_base" as const, etaMin: i.trajet_min ?? null };
+          return { jobId: i.id, technicianId: i.technicien_id!, from, to, distanceKm: Math.round(crowKm(from, to) * 10) / 10, distanceKind: "straight_line_from_agency" as const, etaMin: i.trajet_min ?? null };
         }),
     [items],
   );
 
+  /** One point per agency (all technicians of a site share its coordinates). */
+  const agencies: MapAgency[] = useMemo(() => {
+    const m = new Map<string, MapAgency>();
+    for (const t of technicians) {
+      const k = `${t.site}:${t.lat}:${t.lng}`;
+      const a = m.get(k) ?? { site: t.site, lat: t.lat, lng: t.lng, techniciansWorking: 0 };
+      a.techniciansWorking++;
+      m.set(k, a);
+    }
+    return [...m.values()];
+  }, [technicians]);
+
   return {
     day: q.day,
+    agencies,
     loading: q.loading,
     error: q.loadError,
     realtime: q.rt,

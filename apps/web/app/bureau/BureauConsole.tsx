@@ -216,7 +216,7 @@ function routeOf(i: QueueItem): OpsMapRoute | undefined {
   return {
     site: siteOf(i.site),
     path: [[from.lng, from.lat], [to.lng, to.lat]],
-    eta: i.trajet_min ? { value: String(i.trajet_min), unit: "min", label: "planned travel" } : { value: crowKm(from, to).toFixed(1), unit: "km", label: "straight line from base" },
+    eta: i.trajet_min ? { value: String(i.trajet_min), unit: "min", label: "planned travel" } : { value: crowKm(from, to).toFixed(1), unit: "km", label: "straight line from the agency" },
   };
 }
 
