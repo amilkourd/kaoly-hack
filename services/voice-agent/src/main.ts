@@ -4,7 +4,7 @@
 import { ServerOptions, cli, defineAgent, inference, voice } from '@livekit/agents';
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'node:url';
-import { type CallState, type Lang, VOICES, createAgent, detectLang, models } from './agent.ts';
+import { type CallState, type Lang, VOICES, activeLlmName, createAgent, detectLang, models } from './agent.ts';
 import { agentIdForRoom, openAppel, updateAppel } from './backend.ts';
 
 // En local : .env.local du service, sinon celui de la racine du monorepo. En ligne : secrets LiveKit Cloud.
@@ -56,6 +56,7 @@ export default defineAgent({
     };
 
     const m = models();
+    console.log(`[voice-agent] LLM actif : ${activeLlmName()}`);
     const session = new voice.AgentSession({
       stt: m.stt,
       llm: m.llm,

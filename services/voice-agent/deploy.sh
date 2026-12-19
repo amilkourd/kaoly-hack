@@ -18,12 +18,14 @@ trap 'rm -f "$SECRETS"' EXIT
   echo "SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}"
   echo "SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}"
   echo "PREDICT_URL=${PREDICT_URL:-https://kaoly-hack.vercel.app/api/predict}"
+  [ -n "${AI_GATEWAY_API_KEY:-}" ] && echo "AI_GATEWAY_API_KEY=${AI_GATEWAY_API_KEY}"
+  echo "VOICE_LLM=${VOICE_LLM:-qwen}"
 } > "$SECRETS"
 
 LK=(lk --legacy-auth --url "$LIVEKIT_URL" --api-key "$LIVEKIT_API_KEY" --api-secret "$LIVEKIT_API_SECRET" -y)
 if [ -f livekit.toml ]; then
-  "${LK[@]}" agent update-secrets --secrets-file "$SECRETS" . || true
-  "${LK[@]}" agent deploy .
+  # un seul redémarrage : secrets et nouvelle version en une commande
+  "${LK[@]}" agent deploy --secrets-file "$SECRETS" .
 else
   "${LK[@]}" agent create --region "${LK_REGION:-eu-central}" --secrets-file "$SECRETS" .
 fi

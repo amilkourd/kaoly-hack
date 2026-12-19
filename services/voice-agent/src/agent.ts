@@ -1,5 +1,7 @@
 // L'agent d'accueil téléphonique de Brévane : prompt + outils branchés sur le backend réel.
 import { Agent, dedent, inference, llm } from '@livekit/agents';
+import * as openai from '@livekit/agents-plugin-openai';
+import OpenAI from 'openai';
 import { z } from 'zod';
 import * as be from './backend.ts';
 
@@ -217,6 +219,38 @@ export function createAgent(state: CallState) {
   });
 }
 
+/**
+ * LLM de Kelvin. VOICE_LLM=qwen (défaut, si AI_GATEWAY_API_KEY est fourni) : Qwen 4 35B via Vercel AI Gateway,
+ * raisonnement coupé (latence vocale), avec repli automatique sur Gemini (LiveKit Inference) en cas d'erreur ou de
+ * dépassement de 5 s. VOICE_LLM=gemini : Gemini seul.
+ */
+export const QWEN_MODEL = process.env.VOICE_QWEN_MODEL ?? 'alibaba/qwen4-35b-a3b';
+export const GEMINI_MODEL = process.env.VOICE_LLM_MODEL ?? 'google/gemini-3.5-flash';
+export function activeLlmName() {
+  return (process.env.VOICE_LLM ?? 'qwen') === 'qwen' && process.env.AI_GATEWAY_API_KEY ? `${QWEN_MODEL} (repli ${GEMINI_MODEL})` : GEMINI_MODEL;
+}
+function buildLlm() {
+  const gemini = new inference.LLM({ model: GEMINI_MODEL as 'google/gemini-3.5-flash' });
+  const key = process.env.AI_GATEWAY_API_KEY;
+  if ((process.env.VOICE_LLM ?? 'qwen') !== 'qwen' || !key) return gemini;
+  // AI Gateway (compatible OpenAI) : on ajoute `reasoning: { enabled: false }` au corps de chaque requête.
+  const noReasoningFetch: typeof fetch = async (input, init) => {
+    if (init?.body && typeof init.body === 'string') {
+      try {
+        const body = JSON.parse(init.body);
+        body.reasoning = { enabled: false };
+        init = { ...init, body: JSON.stringify(body) };
+      } catch {
+        /* corps non JSON : inchangé */
+      }
+    }
+    return fetch(input, init);
+  };
+  const client = new OpenAI({ apiKey: key, baseURL: process.env.AI_GATEWAY_BASE_URL ?? 'https://ai-gateway.vercel.sh/v1', fetch: noReasoningFetch });
+  const qwen = new openai.LLM({ model: QWEN_MODEL, client, strictToolSchema: false, temperature: 0.4 });
+  return new llm.FallbackAdapter({ llms: [qwen, gemini], attemptTimeout: 5 });
+}
+
 /** Voix Gradium (LiveKit Inference) : Kelvin = voix masculine, une par langue. */
 export const VOICES = {
   en: process.env.VOICE_TTS_VOICE_EN ?? '3ZFJotntJMBwFIHQ', // Gradium « Owen », en-US
@@ -240,7 +274,7 @@ export function detectLang(text: string, sttLang?: string | null): Lang | null {
 export function models() {
   return {
     stt: new inference.STT({ model: (process.env.VOICE_STT_MODEL ?? 'deepgram/nova-3') as 'deepgram/nova-3', language: (process.env.VOICE_STT_LANGUAGE ?? 'multi') as 'multi' }),
-    llm: new inference.LLM({ model: (process.env.VOICE_LLM_MODEL ?? 'google/gemini-3.5-flash') as 'google/gemini-3.5-flash' }),
+    llm: buildLlm(),
     // Kelvin ouvre en anglais (voix anglaise), puis la voix suit la langue de l'appelant (voir setVoiceLanguage).
     tts: new inference.TTS({
       model: (process.env.VOICE_TTS_MODEL ?? 'gradium/default') as 'gradium/default',
