@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Participant, Room, RoomEvent, Track, type RemoteTrack } from "livekit-client";
 import { getSupabase } from "@kaoly/shared";
+import { IconCall, IconClose } from "@kaoly/ui";
 
 type Phase = "idle" | "connecting" | "waiting_agent" | "in_call" | "ended" | "error";
 type Line = { id: string; who: "agent" | "client" | "action"; text: string; final: boolean };
@@ -31,18 +32,17 @@ const STATUS_EN: Record<string, string> = {
 
 // Thème : uniquement des variables CSS (HeroUI / packages/ui), surchargeables par le thème clair.
 const V = {
-  bg: "var(--call-bg, var(--background))",
-  panel: "var(--call-panel, var(--surface, var(--background-secondary)))",
-  fg: "var(--call-fg, var(--foreground))",
-  muted: "var(--call-muted, var(--muted))",
-  border: "var(--call-border, var(--border))",
-  accent: "var(--call-accent, var(--accent))",
-  accentFg: "var(--call-accent-fg, var(--accent-foreground))",
-  action: "var(--call-action, var(--success))",
-  danger: "var(--call-danger, var(--danger))",
-  dangerFg: "var(--call-danger-fg, var(--danger-foreground))",
-  warning: "var(--call-warning, var(--warning))",
+  glass: "var(--k-glass-strong)",
+  fg: "var(--k-text)",
+  muted: "var(--k-muted)",
+  border: "var(--k-border)",
+  disc: "var(--k-disc)",
+  discFg: "var(--k-night-text)",
+  action: "var(--k-accent-ink)",
+  danger: "var(--k-danger)",
+  shadow: "var(--k-shadow)",
 } as const;
+const PHONE = "+1 201 875 1724";
 
 const micError = (e: unknown) => {
   const name = e instanceof Error ? e.name : "";
@@ -218,104 +218,81 @@ export default function CallClient({ configured }: { configured: boolean }) {
 
   const live = phase === "connecting" || phase === "waiting_agent" || phase === "in_call";
   const statusText =
-    phase === "connecting" ? "Connecting…"
-    : phase === "waiting_agent" ? "Connected · waiting for Kelvin to join…"
-    : phase === "in_call" ? (AGENT_STATE[agentState ?? ""] ?? "On the line")
-    : phase === "ended" ? "Call ended"
-    : phase === "error" ? "Call failed"
-    : "Ready";
+    phase === "connecting" ? "Connecting"
+    : phase === "waiting_agent" ? "Waiting"
+    : phase === "in_call" ? ({ initializing: "Joining", listening: "Listening", thinking: "Thinking", speaking: "Speaking" }[agentState ?? ""] ?? "Live")
+    : phase === "ended" ? "Ended"
+    : phase === "error" ? "Failed"
+    : "";
 
   return (
-    <main className="min-h-screen" style={{ background: V.bg, color: V.fg }}>
-      <div className="mx-auto grid max-w-6xl gap-6 px-6 py-10 lg:grid-cols-[minmax(0,380px)_1fr]">
-        {/* Panneau d'appel */}
-        <section className="flex flex-col items-center gap-6 rounded-3xl border p-8 text-center" style={{ background: V.panel, borderColor: V.border }}>
-          <div className="flex flex-col gap-1">
-            <p className="text-xs uppercase tracking-[0.2em]" style={{ color: V.muted }}>Frost · service line</p>
-            <h1 className="text-3xl font-medium">Call Kelvin</h1>
-            <p className="text-sm" style={{ color: V.muted }}>Kelvin is Frost&apos;s AI assistant. Describe an equipment problem as a customer would, in English or French.</p>
-          </div>
-
+    <main className="min-h-screen font-normal" style={{ color: V.fg }}>
+      <div className="mx-auto grid max-w-5xl gap-6 px-6 py-12 lg:grid-cols-[minmax(0,340px)_1fr]">
+        <section
+          className="flex flex-col items-center gap-5 rounded-[32px] p-10 text-center"
+          style={{ background: V.glass, boxShadow: V.shadow }}
+        >
+          <h1 className="font-normal">Kelvin</h1>
           {!configured ? (
-            <p className="rounded-xl border p-4 text-sm" style={{ borderColor: V.warning, color: V.warning }}>
-              The voice service is not configured on this deployment yet (LiveKit credentials missing), so calls are unavailable here.
-            </p>
+            <p className="text-sm" style={{ color: V.muted }}>Unavailable</p>
           ) : (
             <>
               <button
                 onClick={live ? hangUp : start}
                 aria-label={live ? "Hang up" : "Call Kelvin"}
-                className="flex h-40 w-40 items-center justify-center rounded-full text-lg font-medium shadow-lg transition-transform hover:scale-105 focus-visible:outline-4"
-                style={live ? { background: V.danger, color: V.dangerFg } : { background: V.accent, color: V.accentFg }}
+                className="flex h-36 w-36 items-center justify-center rounded-full transition-transform hover:scale-105 focus-visible:outline-4"
+                style={{ background: live ? V.danger : V.disc, color: V.discFg }}
               >
-                {live ? "Hang up" : phase === "ended" || phase === "error" ? "Call again" : "Call Kelvin"}
+                {live ? <IconClose size={44} /> : <IconCall size={44} />}
               </button>
-              <p className="text-sm" aria-live="polite" style={{ color: V.muted }}>{statusText}</p>
-              {phase === "in_call" && (
-                <button onClick={toggleMute} className="rounded-full border px-4 py-2 text-sm" style={{ borderColor: V.border }}>
-                  {muted ? "Unmute microphone" : "Mute microphone"}
-                </button>
-              )}
+              <p className="h-5 text-sm" aria-live="polite" style={{ color: V.muted }}>{statusText}</p>
               {error && <p className="text-sm" style={{ color: V.danger }}>{error}</p>}
-              <p className="text-xs" style={{ color: V.muted }}>
-                Your microphone is requested only when you start the call. Try: “Our display fridge at Pausa Café, 30 cours Lafayette in Lyon, won’t go below 8 °C.”
-              </p>
             </>
           )}
+          <p className="text-lg tabular-nums" aria-label="Phone">{PHONE}</p>
         </section>
 
-        {/* Transcription + actions + fil de l'intervention */}
-        <section className="flex min-h-[420px] flex-col gap-4">
-          <div ref={scrollRef} className="flex max-h-[60vh] flex-1 flex-col gap-3 overflow-y-auto rounded-3xl border p-6" style={{ background: V.panel, borderColor: V.border }}>
-            <p className="text-xs uppercase tracking-[0.2em]" style={{ color: V.muted }}>Live transcript</p>
-            {lines.length === 0 && <p className="text-sm" style={{ color: V.muted }}>The conversation and Kelvin&apos;s actions will appear here.</p>}
-            {lines.map((l) =>
-              l.who === "action" ? (
-                <p key={l.id} className="border-l-2 pl-3 text-sm font-medium" style={{ borderColor: V.action, color: V.action }}>{l.text}</p>
-              ) : (
-                <p key={l.id} className="text-sm leading-relaxed" style={{ opacity: l.final || l.who === "agent" ? 1 : 0.7 }}>
-                  <span className="mr-2 text-xs uppercase tracking-wide" style={{ color: V.muted }}>{l.who === "agent" ? "Kelvin" : "You"}</span>
-                  {l.text}
-                </p>
-              ),
-            )}
-          </div>
-
-          {(intervention || interventionId) && (
-            <div className="grid gap-2 rounded-3xl border p-6 text-sm" style={{ background: V.panel, borderColor: V.border }}>
-              <p className="text-xs uppercase tracking-[0.2em]" style={{ color: V.muted }}>Service request · read back from the database</p>
-              {!intervention ? (
-                <p style={{ color: V.muted }}>{interventionId} · loading…</p>
-              ) : (
-                <>
-                  <p className="text-base font-medium">
-                    {intervention.id} · {intervention.site === "paris" ? "Paris team" : "Lyon team"} · {intervention.priorite ?? "—"}
+        <section className="flex flex-col gap-4">
+          {lines.length > 0 && (
+            <div
+              ref={scrollRef}
+              className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto rounded-[32px] p-6"
+              style={{ background: V.glass, boxShadow: V.shadow }}
+            >
+              {lines.map((l) =>
+                l.who === "action" ? (
+                  <p key={l.id} className="border-l-2 pl-3 text-sm" style={{ borderColor: V.action, color: V.action }}>{l.text}</p>
+                ) : (
+                  <p key={l.id} className="text-sm leading-relaxed" style={{ opacity: l.final || l.who === "agent" ? 1 : 0.7 }}>
+                    <span className="mr-2 text-xs" style={{ color: V.muted }}>{l.who === "agent" ? "Kelvin" : "You"}</span>
+                    {l.text}
                   </p>
-                  {intervention.symptome && <p><span style={{ color: V.muted }}>Customer report · </span>{intervention.symptome}</p>}
-                  {intervention.panne_predite && (
-                    <p>
-                      <span style={{ color: V.muted }}>Possible cause · </span>
-                      {intervention.panne_predite}
-                      {intervention.confiance != null ? ` (diagnostic model, ${Math.round(Number(intervention.confiance) * 100)}% confidence)` : ""}
-                    </p>
-                  )}
-                  <p><span style={{ color: V.muted }}>Status · </span>{STATUS_EN[intervention.statut] ?? intervention.statut}</p>
-                  {intervention.date_prevue ? (
-                    <p><span style={{ color: V.muted }}>Scheduled · </span>{intervention.date_prevue} · {intervention.creneau}</p>
-                  ) : intervention.proposition?.date || proposal ? (
-                    <p>
-                      <span style={{ color: V.muted }}>Proposed slot · </span>
-                      {intervention.proposition?.date ?? proposal?.date} · {intervention.proposition?.creneau ?? proposal?.creneau} ·{" "}
-                      {(intervention.proposition?.technicien_nom ?? proposal?.technicien ?? "").split(" ")[0]} · the office will confirm
-                    </p>
-                  ) : null}
-                </>
+                ),
               )}
             </div>
           )}
-          <p className="text-xs" style={{ color: V.muted }}>
-            Brévane customers and data are fictional case data. Kelvin never quotes prices. Calls are transcribed and stored.
-          </p>
+
+          {intervention && (
+            <div className="grid gap-1 rounded-[32px] p-6 text-sm" style={{ background: V.glass, boxShadow: V.shadow }}>
+              <p className="text-base">
+                {intervention.id} · {intervention.site === "paris" ? "Paris" : "Lyon"} · {intervention.priorite ?? "—"}
+              </p>
+              {intervention.panne_predite && (
+                <p style={{ color: V.muted }}>
+                  {intervention.panne_predite}
+                  {intervention.confiance != null ? ` · ${Math.round(Number(intervention.confiance) * 100)}%` : ""}
+                </p>
+              )}
+              <p style={{ color: V.muted }}>{STATUS_EN[intervention.statut] ?? intervention.statut}</p>
+              {intervention.date_prevue ? (
+                <p>{intervention.date_prevue} · {intervention.creneau}</p>
+              ) : intervention.proposition?.date || proposal ? (
+                <p>
+                  {intervention.proposition?.date ?? proposal?.date} · {intervention.proposition?.creneau ?? proposal?.creneau} · proposed
+                </p>
+              ) : null}
+            </div>
+          )}
         </section>
       </div>
       <div ref={audioRef} className="hidden" />
