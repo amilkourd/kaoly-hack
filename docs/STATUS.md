@@ -2,21 +2,18 @@
 
 ## Vue d'ensemble (orchestrateur)
 
-- Heure : 14h47
-- Phase : P1 → P2 — contrainte annoncée par Amil à 13h53 : « on a une heure »
-- Portes : P0 ☑ (14h06) · BACKEND ☑ (14h20) · DESIGN ◐ (concepts de composants + idées UI/UX par écran rendus ; Amil travaille en direct avec `ui-designer` : thème clair, nom, logo, typo à venir) · validation Amil ☐ · PARCOURS ☐ · Gel ☐
+- Heure : 15h02
+- Phase : P2 (production des écrans) en parallèle d'une refonte du design
+- Portes : P0 ☑ · BACKEND ☑ (14h20) · DESIGN ✗ refusé par Amil (« AI slop ») → refonte par `ui-redesign` (Fable 5.2, effort xhigh), fidèle aux 7 références · validation Amil ☐ · PARCOURS ☐ · Gel ☐
 - En ligne : https://kaoly-hack.vercel.app (public) · repo https://github.com/amilkourd/kaoly-hack · Supabase `kaoly-hack` (ref `pqyybhhtsnodylnabfqv`, Paris)
-- Fusionné et en production : `agent/ml-data` (×3) et `agent/backend` — vus en production : `/api/predict` (sert le dernier run enregistré), `/api/predict/runs` (2 runs réels : 80,1 % puis 83,4 %), `/api/predict/dataset` ; 30 tests verts
-- Correction : le réseau de diagnostic est 157→32→16→14 (et non 278→…)
-- Agents en cours : `ui-designer` (avec Amil), `backend` (vues cockpit + CLAIMS), `voice-agent` (identifiants LiveKit reçus à 14h36), `ml-laya` (Laya multilingue entraîné sur Modal, jeton validé à 14h37)
-- Interruption : un Stop sur le thread principal vers 14h30 a arrêté les 4 agents ; tous relancés à 14h32
-- Identifiants en place (`.env.local` + Vercel) : Supabase, Mapbox, Vonage, LiveKit (projet dédié `kaoly`, pas `warren`). Modal : profil `snakoffice`
-- Vonage : numéro US +1 201 875 1724 libre → celui de l'agent. Numéro GB déjà lié à une autre application → on n'y touche pas
+- Décisions d'Amil : produit **Frost**, assistant **Kelvin** (`design/BRANDING.md`) · thème clair, fond glacier (`design/assets/frost-glacier-sans-logo-4K.png`), Bricolage Grotesque, logo SVG · **interface en anglais** (données du cas laissées en français) · app terrain testée sur le simulateur iPhone · benchmark du modèle Laya entraîné
+- Fusionné et en production (14h58) : `agent/ml-data` (×3), `agent/backend` (×2 : schéma, RPC, vues cockpit, `v_flux_argent`, tables v2, CLAIMS à 12 chiffres), `agent/ui-designer` (packages/ui v0 + maquettes /design, base de travail en cours de refonte) ; 30 tests verts
+- Agents en cours : `ui-redesign` (Fable xhigh), `web-builder` (accueil + /bureau, puis /labo, /ceo), `mobile-builder` (Expo, simulateur iPhone 18 Pro), `voice-agent` (LiveKit projet `kaoly`), `ml-laya` (Laya sur Modal + benchmark), `backend` (write_report / add_media de bout en bout, upload medias, anonymisation)
+- Arrêté : `ui-designer` (remplacé par `ui-redesign`)
 - Déploiement : Vercel n'est pas branché sur GitHub → production déployée par l'orchestrateur en CLI, previews par les agents en CLI
 - Blocages : aucun
-- Marque (14h45, `design/BRANDING.md`) : produit **Frost**, assistant **Kelvin**, fond glacier, Bricolage Grotesque, thème clair → `ui-designer` refait tout, logo SVG et icônes compris
-- Manque côté Amil : validation du design (signal pour lancer `web-builder` et `mobile-builder`)
-- Prochaine action : fusionner `voice-agent` dès que /call marche ; lancer les builders à la validation du design
+- À faire avant soumission : retirer ou étiqueter clairement /design (données factices) · README final avec schéma d'orchestration · `scripts/check_submission.py`
+- Prochaine action : fusionner au fil de l'eau `ui-redesign` → prévenir `web-builder` ; montrer à Amil l'étape 1 du redesign (composants à côté de leurs références)
 
 ## Réel / Pas encore
 
