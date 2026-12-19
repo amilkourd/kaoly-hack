@@ -181,6 +181,9 @@
 - Cerveau : outil `ask_memory` (POST /api/ask, `role: 'kelvin'`) prêt derrière `VOICE_ASK_MEMORY=1`, **non déployé** ; 2 scénarios d'évals M01/M02.
 - Modèles LiveKit Inference : STT `deepgram/nova-3` (multi), TTS `gradium/default` (Owen / Timothée). Redéployer : `services/voice-agent/deploy.sh`. Tests : `node services/voice-agent/src/smoke-tools.ts`, `node services/voice-agent/src/e2e-chat.ts x "phrase 1" "phrase 2" …`.
 - Pas encore : 20 scénarios `docs/EVALS.md` (point 4), WhatsApp (point 5), 10 appels simultanés.
+- **WhatsApp (16h20) — PAS FAIT tant qu'un vrai message n'a pas fait l'aller-retour.** Code prêt : webhook `POST /call/whatsapp/inbound?t=<jeton>` (+ `/call/whatsapp/status`), jeton dérivé de `VONAGE_API_SECRET` (HMAC, aucune variable en plus), Kelvin en texte (même prompt métier, mêmes RPC : find_client, list_equipements, diagnose, create_intervention `canal='whatsapp'`, propose_and_store, intervention_status, ask_memory), LLM `google/gemini-3.5-flash` via AI Gateway, conversation = 1 ligne `appels` (canal whatsapp) + lignes `messages`. Numéro de l'expéditeur jamais stocké en clair (empreinte `wa-…`). Vu marcher en test à blanc (`dry=1`, sans envoi) sur la preview : 5 messages → intervention créée (P1, FROID-01, proposition 2/12 8h-10h), puis purgé. Identifiants Vonage acceptés par l'API du bac à sable (refus attendu : numéro non autorisé). Reste : inscription du numéro d'Amil + URL du webhook dans le tableau de bord (Amil), puis un aller-retour réel.
+- Limites du bac à sable : numéros autorisés un par un (phrase d'inscription envoyée depuis chaque WhatsApp), 1 message / s, ~100 messages / mois → vidéo + 2-3 jurés max. Aucun numéro de `data/` n'est contacté (Kelvin ne répond qu'à l'expéditeur).
+
 
 ## web-builder
 
