@@ -126,7 +126,14 @@ export async function loadCollectedItems(): Promise<DatasetItem[]> {
     .order("created_at", { ascending: true })
     .limit(5000);
   if (error) throw error;
-  return (data ?? []).map((r) => ({
+  return (data ?? []).map(toDatasetItem);
+}
+
+export type DatasetItemRow = { id: string; source_type: string; site: string | null; entree: string | null; label: string | null; created_at: string };
+
+/** Ligne dataset_items → DatasetItem d'entraînement (symptôme ré-anonymisé, test jamais modifié). */
+export function toDatasetItem(r: DatasetItemRow): DatasetItem {
+  return {
     id: `DI-${r.id}`,
     symptom: anonymize(r.entree ?? "").text,
     equipmentType: "inconnu",
@@ -139,5 +146,5 @@ export async function loadCollectedItems(): Promise<DatasetItem[]> {
     split: "train",
     collectedAt: r.created_at,
     sourceType: r.source_type,
-  }));
+  };
 }
