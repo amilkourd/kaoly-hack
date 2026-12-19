@@ -1,7 +1,7 @@
 /** Indexation (serveur) : v_brain_sources → embeddings → brain_chunks. Écrit avec la clé service_role. */
 import { getServiceSupabase } from "@kaoly/shared";
 import { embed } from "./gateway";
-import { T, toChunkInsert, toSourceRow, type SourceRow } from "./schema";
+import { T, toChunkInsert, toSourceRow, chunkKey, CHUNK_CONFLICT, type SourceRow } from "./schema";
 
 /* Les tables du Cerveau ne sont pas encore dans les types générés : client non typé ici. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -15,7 +15,7 @@ export async function indexRows(rows: SourceRow[]): Promise<number> {
   for (let i = 0; i < todo.length; i += 128) {
     const batch = todo.slice(i, i + 128);
     const vecs = await embed(batch.map((r) => [r.title, r.content].filter(Boolean).join("\n")));
-    const { error } = await sb.from(T.chunks).upsert(batch.map((r, k) => toChunkInsert(r, vecs[k])), { onConflict: "source_id" });
+    const { error } = await sb.from(T.chunks).upsert(batch.map((r, k) => toChunkInsert(r, vecs[k])), { onConflict: CHUNK_CONFLICT });
     if (error) throw error;
     n += batch.length;
   }
@@ -39,15 +39,17 @@ export async function indexScope(scope: { interventionId?: string; equipementId?
     if (error) throw error;
     for (const r of data ?? []) {
       const s = toSourceRow(r);
-      seen.set(s.source_id, s);
+      seen.set(chunkKey(s), s);
     }
   }
   if (!seen.size) return 0;
-  const ids = [...seen.keys()];
-  const { data: have, error: e2 } = await sb.from(T.chunks).select("source_id").in("source_id", ids);
-  if (e2) throw e2;
-  const done = new Set((have ?? []).map((h: { source_id: string }) => h.source_id));
-  return indexRows(ids.filter((id) => !done.has(id)).map((id) => seen.get(id)!));
+  const done = new Set<string>();
+  for (const [col, val] of filters) {
+    const { data: have, error: e2 } = await sb.from(T.chunks).select("source_type, source_id, chunk_index").eq(col, val).not("embedding", "is", null).limit(1000);
+    if (e2) throw e2;
+    for (const h of have ?? []) done.add(chunkKey(toSourceRow(h)));
+  }
+  return indexRows([...seen.entries()].filter(([k]) => !done.has(k)).map(([, v]) => v));
 }
 
 export async function coverage(): Promise<{ indexed: number; total: number } | null> {
@@ -56,8 +58,8 @@ export async function coverage(): Promise<{ indexed: number; total: number } | n
   // Accepte une ligne globale ou une ligne par type/site.
   let indexed = 0, total = 0;
   for (const r of data as Record<string, unknown>[]) {
-    indexed += Number(r.indexed ?? r.nb_indexes ?? r.indexed_count ?? 0);
-    total += Number(r.total ?? r.nb_sources ?? r.total_count ?? 0);
+    indexed += Number(r.indexes ?? 0);
+    total += Number(r.a_indexer ?? 0);
   }
   return { indexed, total };
 }

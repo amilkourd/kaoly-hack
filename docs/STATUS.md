@@ -134,13 +134,19 @@
   - Testé : 24 tests Vitest passent. En base : 2 lignes, toutes de test → vrais exemples collectés : **0**.
 - **Fait (16h20) — WebGL** : `trainFull` choisit lui-même le backend (option `backend`, `"cpu"` par défaut, avec `tf.ready()`). Même précision, 83,4 %. Demande du web-builder cochée dans REQUESTS.
 - **Modèle de validation (mode ombre) : Not measurable yet.** La table `validations` a 0 ligne. Le seuil est écrit dans `docs/EVALS.md` : au moins 100 vraies décisions, au moins 30 par type de tâche, et les deux issues présentes.
-- **En cours (16h55) — Cerveau Brévane** : `POST /api/ask` et `GET /api/ask/context` sont déployés sur la preview https://kaoly-hack-3dwwzllih-snak1.vercel.app.
+- **Fait — Cerveau Brévane** (preview https://kaoly-hack-qcouwy7re-snak1.vercel.app) : `POST /api/ask` et `GET /api/ask/context` sont branchés sur le schéma réel (`context_for`, `match_brain_chunks`, `v_brain_sources`, `v_brain_coverage`).
   - Vu marcher :
-    - la question de démo CEO sur la marge de Lyon (chiffres de CLAIMS, sources `figure`) ;
-    - le refus de la même question pour le bureau ;
-    - « Je ne sais pas » sans source.
-  - Pas encore : l'index vectoriel, la question 1 (groupe froid) et `contextFor`, qui attendent `brain_chunks`, `v_brain_sources`, `match_brain_chunks` et `context_for` du backend. Couverture affichée : indisponible pour l'instant, jamais « tout ».
-  - Script d'indexation prêt : `node packages/ml/brain/index.mjs`.
+    - question de démo 1 (EQ-219244 / PLAN-2026-0021) → la vraie dernière visite du 26/11 ;
+    - question de démo 2 (CEO, marge de Lyon) → 14 chiffres sur 14 alignés sur CLAIMS, utilisation de Lyon corrigée à 48,1 % ;
+    - « Je ne sais pas » hors sujet ;
+    - refus des marges pour un bureau et pour `kelvin` ;
+    - question lyonnaise → sources lyonnaises seulement ;
+    - rôle `kelvin` (site obligatoire, 2 phrases sans identifiant).
+  - Seuil de similarité mesuré : 0,47. Détails dans `docs/EVALS.md`.
+- **BLOQUÉ — indexation arrêtée : la base Supabase est pleine.** Erreur `53100 could not extend file … No space left on device`, vers 15h44 à l'horloge de la machine.
+  - Couverture réelle au moment de l'arrêt : **42 869 sur 54 083 textes** (Lyon 10 264 sur 12 989, Paris 32 605 sur 41 094). Le jour de démo et toute la période de juin 2025 à décembre 2026 sont indexés.
+  - Taille de la base : 916 Mo, dont `brain_chunks` 738 Mo (vecteurs stockés à part par Postgres : 350 Mo ; index HNSW : 341 Mo).
+  - Je ne relance rien et je ne supprime rien sans décision.
 
 
 ## ml-laya

@@ -1,0 +1,93 @@
+/**
+ * Lecture SQL directe (sans index) : historique réel de l'équipement / du client dans
+ * interventions + rapports + medias, anonymisé à la volée. Lignes de test exclues.
+ */
+import { getServiceSupabase } from "@kaoly/shared";
+import { anonymize } from "../anonymize";
+import type { BrainSource } from "./types";
+
+type Row = Record<string, unknown>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const sb = () => getServiceSupabase() as any;
+const A = (s: unknown) => (s == null || s === "" ? null : anonymize(String(s)).text);
+const dateOf = (r: Row) => (r.debut ?? r.date_prevue ?? r.date_demande ?? null) as string | null;
+const DONE = new Set(["terminee", "client_absent", "en_attente_piece"]);
+const TYPE_EN: Record<string, string> = {
+  depannage: "Repair", revisite: "Follow-up visit", preventive: "Preventive", controle_etancheite: "Leak check",
+  installation: "Installation", visite_devis: "Quote visit",
+};
+
+export type Scope = { interventionId?: string; equipementId?: string; clientId?: string };
+
+export async function resolveScope(s: Scope): Promise<Scope & { site?: string }> {
+  if (!s.interventionId || (s.equipementId && s.clientId)) return s;
+  const { data } = await sb().from("interventions").select("equipement_id, client_id, site").eq("id", s.interventionId).maybeSingle();
+  return { ...s, equipementId: s.equipementId ?? data?.equipement_id ?? undefined, clientId: s.clientId ?? data?.client_id ?? undefined, site: data?.site };
+}
+
+function interventionSource(r: Row): BrainSource {
+  const parts = [
+    r.symptome ? `Reported: ${A(r.symptome)}` : null,
+    r.code_panne ? `Fault: ${r.code_panne}` : null,
+    r.compte_rendu ? `Report: ${A(r.compte_rendu)}` : null,
+    r.resultat ? `Outcome: ${r.resultat}` : null,
+  ].filter(Boolean);
+  const d = dateOf(r);
+  return {
+    id: `intervention:${r.id}`,
+    type: "intervention",
+    title: `${TYPE_EN[String(r.type)] ?? r.type ?? "Intervention"}${d ? ` · ${String(d).slice(0, 10)}` : ""}`,
+    date: d,
+    site: (r.site as string) ?? null,
+    snippet: parts.join(" · ") || "No report text.",
+    interventionId: String(r.id),
+    ...(r.equipement_id ? { equipementId: String(r.equipement_id) } : {}),
+    href: `/bureau?intervention=${encodeURIComponent(String(r.id))}`,
+  };
+}
+
+/** Historique terminé de l'équipement (sinon du client), le plus récent d'abord, + rapports et médias terrain. */
+export async function directHistory(scope: Scope, limit = 6): Promise<BrainSource[]> {
+  const s = await resolveScope(scope);
+  const out: BrainSource[] = [];
+  const cols = "id, site, type, statut, symptome, code_panne, compte_rendu, resultat, debut, date_prevue, date_demande, equipement_id, client_id";
+  let hist: Row[] = [];
+  for (const [col, val] of [["equipement_id", s.equipementId], ["client_id", s.clientId]] as const) {
+    if (!val || hist.length) continue;
+    const { data } = await sb().from("interventions").select(cols).eq(col, val).eq("est_test", false)
+      .order("date_prevue", { ascending: false, nullsFirst: false }).limit(40);
+    hist = ((data ?? []) as Row[])
+      .filter((r) => DONE.has(String(r.statut)) || r.compte_rendu)
+      .sort((a, b) => String(dateOf(b) ?? "").localeCompare(String(dateOf(a) ?? "")))
+      .slice(0, limit);
+  }
+  out.push(...hist.map(interventionSource));
+
+  // Rapports et médias terrain (dont ceux de l'intervention en cours : la vidéo qu'on vient de filmer)
+  const ids = [...new Set([s.interventionId, ...hist.map((h) => String(h.id))].filter(Boolean) as string[])];
+  if (ids.length) {
+    const [{ data: reps }, { data: meds }] = await Promise.all([
+      sb().from("rapports").select("id, intervention_id, panne_constatee, code_panne, resultat, texte, created_at").in("intervention_id", ids).eq("est_test", false).order("created_at", { ascending: false }).limit(10),
+      sb().from("medias").select("id, intervention_id, type, storage_bucket, storage_path, contexte, created_at").in("intervention_id", ids).eq("est_test", false).order("created_at", { ascending: false }).limit(10),
+    ]);
+    for (const r of (reps ?? []) as Row[]) {
+      out.unshift({
+        id: `report:${r.id}`, type: "report", title: `Field report · ${String(r.created_at).slice(0, 10)}`, date: r.created_at as string,
+        site: s.site ?? null, snippet: [r.panne_constatee && `Found: ${A(r.panne_constatee)}`, r.code_panne && `Fault: ${r.code_panne}`, r.texte && A(r.texte)].filter(Boolean).join(" · "),
+        interventionId: String(r.intervention_id),
+      });
+    }
+    const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    for (const m of (meds ?? []) as Row[]) {
+      const ctx = (m.contexte ?? {}) as Row;
+      const text = A(ctx.transcription ?? ctx.texte ?? ctx.description ?? ctx.note ?? null);
+      out.unshift({
+        id: `field_media:${m.id}`, type: "field_media", title: `Field ${m.type ?? "media"} · ${String(m.created_at).slice(0, 10)}`, date: m.created_at as string,
+        site: s.site ?? null, snippet: text ?? `${m.type ?? "Media"} filmed on site${m.duree_sec ? ` (${m.duree_sec} s)` : ""}.`,
+        interventionId: String(m.intervention_id),
+        ...(base && m.storage_path ? { mediaUrl: `${base}/storage/v1/object/public/${m.storage_bucket ?? "medias"}/${m.storage_path}` } : {}),
+      });
+    }
+  }
+  return out;
+}
