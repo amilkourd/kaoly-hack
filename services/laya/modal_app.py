@@ -208,7 +208,7 @@ def lyon(run: str = "classic"):
 # `LAYA_TRAIN_ONLY=1 uvx modal run ...` : n'enregistre pas le point web, pour lancer plusieurs
 # entraînements en parallèle (deux `modal run` ne peuvent pas réserver la même URL éphémère).
 if os.environ.get("LAYA_TRAIN_ONLY") != "1":
-    @app.cls(gpu="T4", volumes={"/cache": vol}, scaledown_window=120, min_containers=0, timeout=600)
+    @app.cls(gpu="T4", volumes={"/cache": vol}, scaledown_window=120, min_containers=0, max_containers=2, timeout=600)
     class Predictor:
         @modal.enter()
         def load(self):

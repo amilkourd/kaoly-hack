@@ -5,33 +5,41 @@ et [`bench/results.json`](bench/results.json) (modèles × mesures, pour le Labo
 
 ## 1. Diagnostic symptôme → code de panne (14 classes), jeu de test fixe de 1 163 interventions IDF
 
-| Modèle | Précision | F1 macro | ECE (10 tranches) | Latence médiane |
-|---|---|---|---|---|
-| (a) Classe majoritaire (AUTRE) | 15,7 % | 0,019 | 0,843 | — |
-| (b) Réseau TF.js 157→32→16→14, **rejoué** depuis `packages/ml/model/model.json` | **83,4 %** | **0,850** | 0,087 | 0,01 ms (Node, CPU) |
-| (c) Laya multilingue zéro-shot (14 codes en options) | 13,2 % | 0,066 | 0,054 | 35,6 ms (L4) |
-| (d) Laya multilingue fine-tuné sur Modal (3 457 fit + 621 cal) | 82,7 % | 0,844 | **0,029** | 34,8 ms (L4) |
+Une commande : `bash services/laya/bench/run.sh` (601 s, ≈ 0,31 $ de L4) ; (e) avec `WITH_29K=1` (job de 875 s, ≈ 0,19 $).
+Chiffres ci-dessous = dernier passage, copiés de `bench/results.json`.
 
-- **Laya fait un peu moins bien que le petit réseau** (−0,7 point de précision), est mieux calibré (ECE 0,029 contre 0,087),
-  3 000 fois plus lent par prédiction, et coûte ≈ 0,10 $ d'entraînement (job Modal L4 de 432 s, tarif L4 ≈ 0,80 $/h, approximatif).
-- **Plafond des données** : la classe `AUTRE` (183 lignes, 15,7 % du test) a un rappel de 2,7 % (Laya) et 3,8 % (TF.js) : ses symptômes
-  ressemblent à ceux des autres codes. Les 13 autres codes sont reconnus à plus de 95 %. Les deux modèles sont donc au plafond (≈ 84 %).
-- **Zéro-shot inutilisable** (13,2 %, sous la classe majoritaire) : le gain vient entièrement des réparations confirmées.
-- **Courbe d'apprentissage** (même test) : 300 exemples → 36,4 % ; 1 000 → 77,7 % ; 2 000 → 82,0 % ; 3 457 → 82,7 %.
-- **Test temporel** (fit 2024-2025 seulement, 1 831 lignes ; test = 538 lignes 2026 du jeu fixe) : 81,6 %, contre 83,5 % pour Laya
-  entraîné sur tout et 84,0 % pour TF.js (entraîné sur tout, donc pas un vrai test temporel pour lui ; non réentraîné ici, faute de tfjs installé). Pour mémoire, ml-data mesure le TF.js entraîné sur 2024-2025 à 80,1 %, sur les 1 163 lignes du test (docs/EVALS.md, chiffre non rejoué ici).
-- **Robustesse** (21 cas écrits à la main, `bench/robustness_cases.jsonl`) : fautes de frappe, Laya 6/7 contre TF.js 2/7 ;
-  abréviations de technicien, Laya 5/7 contre TF.js 6/7 ; hors périmètre, Laya route les 6 en `review` mais prédit quand même un code
-  (ELEC-01 pour « le wifi ne marche plus ») ; TF.js répond AUTRE à 0,32 pour les 6.
-- **Décision sélective** : sur le jeu `cal`, aucun seuil de confiance ne garantit 90 % de précision (borne basse de Wilson) :
-  **part `auto` = 0 %**, tout part en `review`. Le seuil d'abstention de laya (erreur cible 10 %) est à 0,904 → 92,4 % d'abstention.
-  Ensemble conforme (alpha 0,10) : couverture 88,8 %, 1,37 code en moyenne (souvent {code, AUTRE}).
-  Cause : 80 % des confiances tombent entre 0,8 et 0,9 ; l'erreur (AUTRE) est répartie sur toutes les confiances.
+| Modèle | Précision | F1 macro | ECE | Hors AUTRE (980 lignes) | Latence médiane |
+|---|---|---|---|---|---|
+| (a) Classe majoritaire (AUTRE) | 15,7 % | 0,019 | 0,843 | — | — |
+| (b) Réseau TF.js 157→32→16→14, **rejoué** depuis `model.json` | 83,4 % | 0,850 | 0,087 | 98,3 % | 0,01 ms (Node, CPU) |
+| (c) Laya multilingue zéro-shot | 13,2 % | 0,066 | 0,054 | — | 35,5 ms (L4) |
+| (d) Laya fine-tuné, 3 457 fit + 621 cal (les 4 078 exemples) | 83,6 % | 0,846 | 0,023 | 98,9 % | 35,6 ms (L4) |
+| (e) Laya fine-tuné, 27 058 fit + 899 cal (toutes les interventions IDF étiquetées hors test, 1 époque) | **84,3 %** | 0,850 | **0,010** | **100,0 %** | idem (d) |
+
+- **(d) contre TF.js : à égalité** (+0,2 point sur ce passage, −0,7 au passage précédent : le fine-tune GPU n'est pas
+  bit à bit reproductible, deux passages de la même configuration ont donné 82,7 % et 83,6 %). Laya est mieux calibré et environ 3 000× plus lent.
+- **(e) atteint le plafond des données** : 980/980 sur les 13 vrais codes, 0/183 sur `AUTRE` → 84,3 % = 1 − 15,7 %.
+  Le jeu complet a été construit avec `buildDataset` de ml-data (`build_full.ts`) ; le script échoue si une ligne du test fixe
+  apparaît dans l'entraînement (vérifié : 0 fuite, test identique ligne à ligne). **Pas d'équivalent TF.js entraîné sur les mêmes
+  lignes** : demandé à ml-data dans `docs/REQUESTS.md`.
+- **`AUTRE` est la seule source d'erreur** : rappel 3,8 % (TF.js), 1,6 % (d), 0 % (e). Ses symptômes ressemblent à ceux des autres codes.
+- **`route` à ≥ 90 % de précision** (seuil placé sur une moitié du test, mesuré sur l'autre, borne basse de Wilson) :
+  - sur les 1 163 lignes : **0 %** pour TF.js, (d) et (e) ; la règle du point d'inférence (seuil placé sur les lignes de calibration) donne aussi 0 % ;
+  - **si `AUTRE` était traité à part** (980 lignes) : TF.js 99,9 % `auto` à 98,3 % de précision, (d) 99,7 % à 99,1 %, (e) 100 % à 100 %.
+    C'est un calcul « oracle » (on enlève les lignes dont on sait qu'elles sont `AUTRE`) : il montre que les 13 codes sont appris,
+    pas qu'on peut automatiser 99 % du flux réel, où l'on ne sait pas d'avance qu'une demande finira en `AUTRE`.
+- **Courbe d'apprentissage** (4 époques, même test) : 300 → 27,9 % ; 1 000 → 77,6 % ; 2 000 → 82,1 % ; 3 457 → 83,6 % ; 27 058 (1 époque) → 84,3 %.
+- **Test temporel** (fit 2024-2025, 1 831 lignes ; test = 538 lignes 2026) : 81,8 %, contre 84,0 % pour (d). TF.js n'est pas réentraîné ici ;
+  ml-data mesure son modèle 2024-2025 à 80,1 % sur les 1 163 lignes (docs/EVALS.md, non rejoué ici).
+- **Robustesse (21 cas écrits à la main)** : fautes de frappe Laya (d) 4/7, TF.js 2/7 ; abréviations Laya 4/7, TF.js 6/7 ;
+  hors périmètre, Laya route les 6 en `review` mais prédit un code. Sur 7 cas, le résultat de Laya varie d'un entraînement
+  à l'autre (6/7 et 5/7 au passage précédent) : à lire comme une tendance, pas une mesure.
+- **Coût** : (d) 395 s d'entraînement (job de 427 s, ≈ 0,10 $) ; (e) 837 s (job de 875 s, ≈ 0,19 $), tarif L4 approximatif 0,80 $/h.
 
 ## 2. Lyon (pas de code de panne : statistiques descriptives seulement)
 
-`uvx modal run modal_app.py::lyon` sur les 10 634 bons lyonnais avec « Panne signalée » (texte libre, `;`, BOM) :
-`auto` 0 %, `review` 100 %, abstention 94,2 %. Aucune étiquette inventée. `unbound` n'existe pas pour ce modèle (voir README).
+10 634 bons lyonnais avec « Panne signalée » (texte libre, `;`, BOM), modèle (d) : `auto` 0 %, `review` 100 %, abstention 83,9 %.
+Aucune étiquette inventée. `unbound` n'existe pas pour ce modèle (voir README).
 
 ## 3. Décisions du bureau (interventions IDF, dépannages, découpage fixe par hash)
 
@@ -50,5 +58,5 @@ et [`bench/results.json`](bench/results.json) (modèles × mesures, pour le Labo
 ## Ce qui n'a pas marché / pas fait
 
 - `VegaAgent` (route, abstain, unbound natifs) : lancé sur Modal, arrêté après 20 min sans résultat (implémentation de référence lente).
-- Entraînement sur les ≈ 29 000 interventions IDF étiquetées : non fait.
-- Le modèle `full` (même configuration que (d), relancé par `bench/run.sh` pour mesurer la durée d'entraînement seule) tournait encore à la rédaction.
+- Équivalent TF.js entraîné sur les ≈ 28 000 interventions : demandé à ml-data.
+- Le point d'inférence sert encore le premier modèle (d) (`runs/classic`, 82,7 %), pas (e).

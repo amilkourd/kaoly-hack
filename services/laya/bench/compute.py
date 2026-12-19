@@ -213,7 +213,7 @@ if f29:
         **metrics(P, routing=routing_of(f29)), "excluding_autre": excluding_autre(P), "route_crossfit": route_crossfit(P, ALL),
         "train": train_info(f29, "modal_full29k.log")}
     if cl:
-        models["e_laya_full29k"]["latency_ms"] = cl["latency_ms"]
+        models["e_laya_full29k"]["latency_ms"] = dict(cl["latency_ms"], note="measured on model (d): same architecture and size")
 
 curve = []
 for name, n in (("lc300", 300), ("lc1000", 1000), ("lc2000", 2000), ("full", None), ("full29k", None)):
