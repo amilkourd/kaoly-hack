@@ -125,6 +125,32 @@ Résultats réels, relevés le 19/12 vers 15h40 (horloge de la machine) sur la p
 - **Seuil retenu : 0,47**, au milieu de l'écart.
 - Quand la question vise un équipement ou un client, le périmètre garantit déjà la pertinence : seuil 0,30.
 
+### Passage final, index complet
+
+Relevé sur https://kaoly-hack.vercel.app après la fin de l'indexation. `v_brain_coverage` donne **54 085 sur 54 085 textes indexés** :
+
+| Source | Indexés |
+|---|---|
+| Interventions Lyon | 12 989 sur 12 989 |
+| Interventions Paris | 41 094 sur 41 094 |
+| Appels | 2 sur 2 |
+
+La base fait 739 Mo, avec l'index compact `brain_chunks_embedding_h512`.
+
+| # | Cas | Obtenu | Temps | OK |
+|---|---|---|---|---|
+| 1 | Groupe froid EQ-219244 / PLAN-2026-0021, bureau_paris | `known: true`, visite du 26/11/2026, régulateur / carte de commande défectueux, REGUL-FRI-100 remplacé, température OK après 40 min | 5,0 s | ☑ |
+| 1 bis | Même question, rôle kelvin | 2 phrases, sans [n] ni identifiant de dossier. Mais la référence de pièce REGUL-FRI-100 est restée dans la réponse. | 5,8 s | ☑ (réserve sur la référence de pièce) |
+| 2 | Marge de Lyon, CEO | **16 chiffres sur 16 alignés sur CLAIMS** (§1, §3, §4, §5), 3 sources `figure` | — | ☑ |
+| 3 | Bitcoin, CEO | « Je ne sais pas. » | 2,7 s | ☑ |
+| 3 bis | Recette des crêpes, bureau_paris | « Je ne sais pas. » | 2,0 s | ☑ |
+| 4 | Marge de Lyon, bureau_paris | refus | 1,0 s | ☑ |
+| 4 bis | Margin in Lyon, kelvin lyon | refus, en anglais | 0,8 s | ☑ |
+| 5 | Machines à glaçons, bureau_lyon | 8 sources, toutes à Lyon (similarité 0,69 à 0,70). Électrovannes et pompes de vidange absentes du stock, nettoyage du condenseur. | 4,7 s | ☑ |
+
+- Seuil remesuré sur l'index complet : questions avec réponse ≥ **0,575**, hors sujet ≤ **0,395**. Le seuil de 0,47 sépare toujours les deux groupes.
+- Ce qui reste perfectible : la réponse du bureau peut encore citer un code panne entre parenthèses (« ELEC-01 »).
+
 ### Limite connue
 
-- `match_brain_chunks` appelé avec la clé anon a dépassé le délai de la base pendant l'indexation. `/api/ask` passe par service_role côté serveur et n'est pas touché. Demande au backend dans REQUESTS.
+- Pendant l'indexation, `match_brain_chunks` appelé avec la clé anon a dépassé le délai de la base. L'orchestrateur a ensuite remplacé l'index par l'index compact : 10 à 14 ms par recherche d'après sa mesure. Je ne l'ai pas re-testé avec la clé anon.
