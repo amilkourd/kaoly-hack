@@ -38,7 +38,10 @@ export function MapClient() {
           jobs={m.jobs.map((j) => ({ ...j, slot: slotText(j.slot) }))}
           technicians={m.technicians}
           agencies={m.agencies}
-          routes={m.routes}
+          routes={m.routes.map((r) => {
+            const j = m.jobs.find((x) => x.id === r.jobId);
+            return { ...r, href: j ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([j.client, j.city].filter(Boolean).join(", "))}` : null };
+          })}
           sites={[...sites]}
           selectedId={selected}
           onSelect={setSelected}

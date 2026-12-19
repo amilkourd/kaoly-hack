@@ -94,6 +94,7 @@ function Pane({ site, jobs, agencies, route, selectedId, onSelect, token, shiftF
           // eslint-disable-next-line @next/next/no-img-element
           <img key={t.url} src={t.url} alt={i === 0 ? `Map of ${name}` : ""} className="absolute max-w-none" style={{ left: t.left, top: t.top, width: t.width, height: t.height, filter: "saturate(0.5) contrast(0.95)" }} />
         ))}
+        <div aria-hidden className="pointer-events-none absolute inset-0 mix-blend-multiply" style={{ background: "linear-gradient(135deg, rgba(205,228,243,.55), rgba(252,226,214,.55))" }} />
         {onSelect && <button type="button" aria-label="Close the card" tabIndex={-1} onClick={() => onSelect(null)} className="absolute inset-0 cursor-default" />}
         {route && (
           <svg viewBox={`0 0 ${W} ${H}`} className="pointer-events-none absolute inset-0 size-full" aria-hidden>
@@ -102,7 +103,7 @@ function Pane({ site, jobs, agencies, route, selectedId, onSelect, token, shiftF
           </svg>
         )}
         {agencies.map((a) => {
-          const label = `${name} agency${a.techniciansWorking ? ` · ${a.techniciansWorking} technicians` : ""}`;
+          const label = `${name} agency`;
           return (
             <span key={`${a.lat}:${a.lng}`} role="img" aria-label={label} title={label} className={cx(RING, "absolute flex size-[46px] -translate-x-1/2 -translate-y-1/2 items-center justify-center bg-(--k-rail) text-white")} style={{ left: p.x(a.lng), top: p.y(a.lat) }}>
               <IconHome size={20} />
@@ -112,7 +113,7 @@ function Pane({ site, jobs, agencies, route, selectedId, onSelect, token, shiftF
         {jobs.map((j) => {
           const sel = j.id === selectedId;
           const label = `${j.client} · ${j.issue.label}`;
-          const mark = <FaultIcon kind={j.issue.icon} size={sel ? 50 : 42} className={cx(RING, sel && "border-(--k-rail)!")} />;
+          const mark = <FaultIcon kind={j.issue.icon} size={44} tone={sel ? "night" : "white"} className="shadow-[0_6px_16px_rgba(17,20,23,0.18)]!" />;
           const style = { left: p.x(j.lng), top: p.y(j.lat) };
           const cls = cx("absolute -translate-x-1/2 -translate-y-1/2 rounded-full outline-none transition-transform focus-visible:ring-2 focus-visible:ring-(--k-text)/60 focus-visible:ring-offset-2", sel ? "z-20" : "z-10 hover:scale-110");
           return onSelect ? (
@@ -125,7 +126,7 @@ function Pane({ site, jobs, agencies, route, selectedId, onSelect, token, shiftF
     );
   }
   return (
-    <div ref={ref} className="relative min-w-0 flex-1 overflow-hidden bg-(--k-surface2)">
+    <div ref={ref} className="relative min-w-0 flex-1 overflow-hidden bg-[linear-gradient(135deg,#e3edf3,#f6e7e0)]">
       {inner}
       <span className="pointer-events-none absolute top-5 right-5 rounded-full bg-white/90 px-4 py-2 font-display text-[15px] leading-none font-semibold text-(--k-text) shadow-(--k-shadow)">{name}</span>
       {token && <span className="pointer-events-none absolute right-4 bottom-2 text-[9px] leading-none text-(--k-text)/40">© Mapbox © OpenStreetMap</span>}
@@ -173,8 +174,8 @@ export function MapScreen({ jobs, technicians, agencies, routes, sites, selected
                 <RouteCard
                   title={job.client}
                   subtitle={job.city ?? undefined}
-                  distance={route?.distanceKm != null ? { value: route.distanceKm.toFixed(1), unit: "km" } : null}
-                  eta={route?.etaMin != null ? { value: String(route.etaMin), unit: "min" } : null}
+                  distance={route?.distanceKm != null && route.etaMin != null ? { value: route.distanceKm.toFixed(1), unit: "km" } : null}
+                  eta={route?.distanceKm != null && route.etaMin != null ? { value: String(route.etaMin), unit: "min" } : null}
                   routeHref={route?.href ?? undefined}
                   onRoute={!route?.href && onRoute ? () => onRoute(job.id) : undefined}
                 />
@@ -183,10 +184,6 @@ export function MapScreen({ jobs, technicians, agencies, routes, sites, selected
           </div>
         )}
 
-        <div className="pointer-events-none absolute bottom-5 left-5 flex items-center gap-5 rounded-full bg-white/92 py-2.5 pr-5 pl-3 text-[14px] leading-none text-(--k-muted) shadow-(--k-shadow)">
-          <span className="flex items-center gap-2"><FaultIcon kind="cooling" size={26} />Job</span>
-          <span className="flex items-center gap-2"><span className="flex size-[26px] items-center justify-center rounded-full bg-(--k-rail) text-white"><IconHome size={13} /></span>Agency</span>
-        </div>
       </div>
     </div>
   );
