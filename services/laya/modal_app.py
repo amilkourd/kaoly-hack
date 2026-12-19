@@ -18,14 +18,28 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 image = (
     modal.Image.debian_slim(python_version="3.11")
     .pip_install("laya==0.6.0", "fastapi[standard]")
-    .env({"HF_HOME": "/cache/hf", "TOKENIZERS_PARALLELISM": "false"})
+    .env({"HF_HOME": "/cache/hf", "TOKENIZERS_PARALLELISM": "false",
+          "LAYA_TRAIN_ONLY": os.environ.get("LAYA_TRAIN_ONLY", "0")})
     .add_local_file(os.path.join(HERE, "laya_core.py"), "/root/laya_core.py")
     .add_local_dir(os.path.join(HERE, "out", "data"), "/data")
+    .add_local_file(os.path.join(HERE, "bench", "robustness_cases.jsonl"), "/data/robustness_cases.jsonl")
 )
 vol = modal.Volume.from_name("kaoly-laya-cache", create_if_missing=True)
 app = modal.App(APP, image=image)
 CLASSIC_DIR = "/cache/runs/classic"
 VEGA_DIR = "/cache/runs/vega"
+
+
+def _save(name, obj):
+    """Écrit le résultat dans le volume (/cache/bench/<name>.json) : les logs Modal coupent à 64 Ko.
+    Récupération : uvx modal volume get kaoly-laya-cache bench/<name>.json out/bench/"""
+    os.makedirs("/cache/bench", exist_ok=True)
+    with open("/cache/bench/%s.json" % name, "w") as f:
+        json.dump(obj, f, ensure_ascii=False, default=str)
+    vol.commit()
+    small = {k: v for k, v in obj.items() if k not in ("test_probs", "test_ids", "cases", "examples")} \
+        if isinstance(obj, dict) else obj
+    print("RESULTS_JSON " + json.dumps(small, ensure_ascii=False, default=str)[:60000])
 
 
 @app.function(gpu="L4", volumes={"/cache": vol}, timeout=3600)
@@ -35,6 +49,7 @@ def train_classic(epochs: int = 4, grad_accum: int = 1):
     base = resolve_checkpoint_dir("convaiinnovations/laya-multilingual")
     res = laya_core.run_classic("/data", base, CLASSIC_DIR, epochs=epochs, micro_batch=16, grad_accum=grad_accum)
     vol.commit()
+    print("RESULTS_JSON " + json.dumps(res, default=str))
     return res
 
 
@@ -91,57 +106,129 @@ def train_office(task: str = "prio", epochs: int = 3):
     res = laya_core.run_classic("/data/" + task, base, "/cache/runs/office_" + task, epochs=epochs,
                                 micro_batch=16, grad_accum=1, qid=qid)
     vol.commit()
+    print("RESULTS_JSON " + json.dumps(res, default=str))
     return res
 
 
-def _load_classic():
+@app.function(gpu="L4", volumes={"/cache": vol}, timeout=3600)
+def train_variant(name: str, n_fit: int = 0, temporal: bool = False, epochs: int = 4, seed: int = 0):
+    """Benchmark : courbe d'apprentissage (n_fit) et test temporel (fit 2024-2025 seulement)."""
+    import laya_core
+    from laya.train import resolve_checkpoint_dir
+    base = resolve_checkpoint_dir("convaiinnovations/laya-multilingual")
+    res = laya_core.run_classic("/data", base, "/cache/runs/" + name, epochs=epochs, micro_batch=16,
+                                grad_accum=1, n_fit=n_fit or None, temporal=temporal, seed=seed)
+    res["variant"] = {"name": name, "n_fit": n_fit, "temporal": temporal}
+    _save("variant_" + name, res)
+    return res
+
+
+@app.function(gpu="L4", volumes={"/cache": vol}, timeout=1800)
+def evaluate(run: str = "classic"):
+    """Réévalue un checkpoint du volume (classic, office_prio, office_piece) sans réentraîner."""
+    import laya_core
+    data, qid = {"classic": ("/data", "code_panne"), "office_prio": ("/data/prio", "priorite"),
+                 "office_piece": ("/data/piece", "piece")}[run]
+    res = laya_core.eval_classic(data, "/cache/runs/" + run, qid=qid)
+    vol.commit()
+    print("RESULTS_JSON " + json.dumps(res, default=str))
+    return res
+
+
+@app.function(gpu="L4", volumes={"/cache": vol}, timeout=1800)
+def bench_probs(run: str = "classic", n_latency: int = 200):
+    """Probabilités sur le jeu de test fixe + latence d'une prédiction seule (batch 1, GPU L4).
+    run = "zeroshot" : convaiinnovations/laya-multilingual tel que publié, sans entraînement."""
+    import time
+    import numpy as np
+    import laya, laya_core
+    qs = json.load(open("/data/questions.json"))
+    test = laya_core.read_jsonl("/data/test.jsonl")
+    src = "convaiinnovations/laya-multilingual" if run == "zeroshot" else "/cache/runs/" + run
+    agent = laya.load(src)
+    labels, P = laya_core.classic_probs(agent, test, qs)
+    lat = []
+    for r in test[:n_latency]:
+        t0 = time.perf_counter()
+        agent.predict(r["state"], qs)
+        lat.append((time.perf_counter() - t0) * 1000)
+    res = {"run": run, "source": src, "laya_version": laya.__version__, "labels": labels,
+           "test_ids": [r["id"] for r in test], "test_probs": np.round(P, 5).tolist(),
+           "latency_ms": {"n": len(lat), "median": round(float(np.median(lat)), 2),
+                          "p95": round(float(np.percentile(lat, 95)), 2), "device": "Modal L4, batch 1"}}
+    _save("probs_" + run, res)
+    return res
+
+
+@app.function(gpu="L4", volumes={"/cache": vol}, timeout=1800)
+def bench_cases(run: str = "full"):
+    """Robustesse : cas écrits à la main (bench/robustness_cases.jsonl) passés au modèle `run`."""
+    import laya, laya_core
+    qs = json.load(open("/data/questions.json"))
+    routing = json.load(open("/cache/runs/%s/routing.json" % run))
+    agent = laya.load("/cache/runs/" + run)
+    cases = laya_core.read_jsonl("/data/robustness_cases.jsonl")
+    rows = [{"state": {"symptome": c["symptom"], "equipement": c["equipmentType"].replace("_", " ")}} for c in cases]
+    labels, P = laya_core.classic_probs(agent, rows, qs)
+    out = [dict(c, **laya_core.classic_decide(p, labels, routing)) for c, p in zip(cases, P)]
+    _save("cases_" + run, {"run": run, "cases": out})
+    return out
+
+
+def _load_classic(run_dir=CLASSIC_DIR):
     import laya
-    agent = laya.load(CLASSIC_DIR)
-    routing = json.load(open(os.path.join(CLASSIC_DIR, "routing.json")))
+    agent = laya.load(run_dir)
+    routing = json.load(open(os.path.join(run_dir, "routing.json")))
     qs = json.load(open("/data/questions.json"))
     return agent, routing, qs
 
 
 @app.function(gpu="L4", volumes={"/cache": vol}, timeout=3600)
-def lyon():
+def lyon(run: str = "classic"):
     import collections
     import laya_core
-    agent, routing, qs = _load_classic()
+    agent, routing, qs = _load_classic("/cache/runs/" + run)
     rows = laya_core.read_jsonl("/data/lyon.jsonl")
     labels, P = laya_core.classic_probs(agent, rows, qs, batch=128)
     dec = [laya_core.classic_decide(p, labels, routing) for p in P]
     n = len(dec)
     route = collections.Counter(d["route"] for d in dec)
-    return {"n": n,
+    res = {"n": n,
             "route_auto": round(route["auto"] / n, 4), "route_review": round(route["review"] / n, 4),
             "abstain_rate": round(sum(d["abstain"] for d in dec) / n, 4),
             "empty_or_multi_set": round(sum(len(d["prediction_set"]) != 1 for d in dec) / n, 4),
             "predicted_label_distribution_auto": dict(collections.Counter(
                 d["label"] for d in dec if d["route"] == "auto").most_common()),
             "examples": [dict(id=r["id"], symptome=r["state"]["symptome"], **d) for r, d in list(zip(rows, dec))[:5]]}
+    _save("lyon", res)
+    return res
 
 
-@app.cls(gpu="T4", volumes={"/cache": vol}, scaledown_window=120, min_containers=0, timeout=600)
-class Predictor:
-    @modal.enter()
-    def load(self):
-        self.agent, self.routing, self.qs = _load_classic()
+# `LAYA_TRAIN_ONLY=1 uvx modal run ...` : n'enregistre pas le point web, pour lancer plusieurs
+# entraînements en parallèle (deux `modal run` ne peuvent pas réserver la même URL éphémère).
+if os.environ.get("LAYA_TRAIN_ONLY") != "1":
+    @app.cls(gpu="T4", volumes={"/cache": vol}, scaledown_window=120, min_containers=0, timeout=600)
+    class Predictor:
+        @modal.enter()
+        def load(self):
+            self.agent, self.routing, self.qs = _load_classic()
 
-    @modal.fastapi_endpoint(method="POST", docs=True)
-    def predict(self, body: dict):
-        import laya_core
-        sym = (body.get("symptom") or "").strip()
-        if not sym:
-            return {"error": "symptom requis"}
-        state = {"symptome": sym,
-                 "equipement": (body.get("equipmentType") or "inconnu").replace("_", " ")}
-        if body.get("equipmentAgeYears") is not None:
-            state["age_equipement_ans"] = body["equipmentAgeYears"]
-        if body.get("priorHistory") is not None:
-            state["interventions_anterieures"] = body["priorHistory"]
-        if body.get("season"):
-            state["saison"] = body["season"]
-        labels, P = laya_core.classic_probs(self.agent, [{"state": state}], self.qs)
-        out = laya_core.classic_decide(P[0], labels, self.routing)
-        out["model"] = "laya-multilingual fine-tuné (Modal)"
-        return out
+        @modal.fastapi_endpoint(method="POST", docs=True)
+        def predict(self, body: dict):
+            import laya_core
+            sym = (body.get("symptom") or "").strip()
+            if not sym:
+                return {"error": "symptom requis"}
+            state = {"symptome": sym,
+                     "equipement": (body.get("equipmentType") or "inconnu").replace("_", " ")}
+            if body.get("equipmentAgeYears") is not None:
+                state["age_equipement_ans"] = body["equipmentAgeYears"]
+            if body.get("priorHistory") is not None:
+                state["interventions_anterieures"] = body["priorHistory"]
+            if body.get("season"):
+                state["saison"] = body["season"]
+            labels, P = laya_core.classic_probs(self.agent, [{"state": state}], self.qs)
+            out = laya_core.classic_decide(P[0], labels, self.routing)
+            out["model"] = "laya-multilingual fine-tuné (Modal)"
+            return out
+
