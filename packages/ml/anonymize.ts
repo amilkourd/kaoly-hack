@@ -42,12 +42,19 @@ export function anonymize(input: string): AnonymizeResult {
   s = s.replace(/\b(?:75|69|92|93|94|91|77|78|95)\d{3}\s+[A-ZÀ-Ý][A-Za-zà-ÿ'\-]+/g, (m) => tok("ADRESSE", m));
   // Civilité + nom (1 à 2 mots capitalisés)
   s = s.replace(new RegExp(`\\b${CIVILITES}\\s+[A-ZÀ-Ý][A-Za-zà-ÿ'\\-]+(?:\\s+[A-ZÀ-Ý][A-Za-zà-ÿ'\\-]+)?`, "g"), (m) => tok("NOM", m));
-  // Prénom courant + Nom capitalisé, ou prénom courant seul en majuscule initiale
-  s = s.replace(/\b([A-ZÀ-Ý][a-zà-ÿ]+(?:-[A-ZÀ-Ý][a-zà-ÿ]+)?)(\s+[A-ZÀ-Ý][A-ZÀ-Ýa-zà-ÿ'\-]+)?/g, (m, first: string) => {
-    const f = first.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split("-")[0];
+  // Prénom courant (mot capitalisé présent dans la liste), puis absorption du nom de famille qui suit
+  s = s.replace(/[A-ZÀ-Ý][a-zà-ÿ]+(?:-[A-ZÀ-Ý][a-zà-ÿ]+)?/g, (m) => {
+    const f = m.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split("-")[0];
     return PRENOMS_COURANTS.includes(f) ? tok("NOM", m) : m;
   });
-  // NOM en capitales après "chez" / "de la part de" / "c'est"
-  s = s.replace(/\b(chez|part de|c'est|je suis|appelle)\s+([A-ZÀ-Ý]{2,}(?:\s+[A-ZÀ-Ý]{2,})?)\b/g, (_m, p: string, n: string) => `${p} ${tok("NOM", n)}`);
+  s = s.replace(/(\[NOM_\d+\])\s+([A-ZÀ-Ý][A-ZÀ-Ýa-zà-ÿ'\-]+)/g, (_m, t: string, surname: string) => {
+    tokens[t] = `${tokens[t]} ${surname}`;
+    return t;
+  });
+  // NOM en capitales après un déclencheur (« chez », « c'est », « je suis »…)
+  s = s.replace(
+    /\b([Cc]hez|[Pp]art de|[Cc]'est|[Jj]e suis|[Aa]ppelle|[Rr]appeler|[Vv]oir|[Dd]emander)\s+([A-ZÀ-Ý]{2,}(?:\s+[A-ZÀ-Ý]{2,})?)\b/g,
+    (_m, p: string, n: string) => `${p} ${tok("NOM", n)}`,
+  );
   return { text: s, tokens };
 }

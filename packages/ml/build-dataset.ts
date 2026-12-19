@@ -10,7 +10,7 @@ import type { Dataset, DatasetItem } from "./types";
 import { anonymize } from "./anonymize";
 import { fnv1a, seasonOf } from "./features";
 
-function parseCsv(text: string, delim = ","): Record<string, string>[] {
+export function parseCsv(text: string, delim = ","): Record<string, string>[] {
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
   const rows: string[][] = [];
   let row: string[] = [], field = "", q = false;
