@@ -142,19 +142,14 @@
 
 ## web-builder
 
-_15h20 · branche `agent/web-builder` · preview https://kaoly-hack-q59aepfg8-snak1.vercel.app_
+_16h05 · branche `agent/web-builder` · preview https://kaoly-hack-c4qg5b9hp-snak1.vercel.app_
 
-- **Fait (vu marcher sur la preview)** :
-  - `/` : page d'entrée sans connexion, choix du rôle (Paris office / Lyon office / CEO) en 1 clic → `/bureau?role=…`. Ne liste que les écrans qui existent (pas de lien mort) : /labo, /ceo, /call seront ajoutés à leur arrivée.
-  - `/bureau` : file « Incoming requests » (demandes Kelvin/WhatsApp ouvertes) + table des 39 interventions planifiées du 2 déc. 2026 (`demo_today()`), Paris + Lyon, en direct (Realtime `interventions` : INSERT, UPDATE et DELETE appliqués sans recharger). Une intervention créée par `create_intervention` est apparue en ~1 s avec le badge « live ».
-  - « Possible cause » : prédiction stockée si Kelvin l'a enregistrée, sinon appel réel à `POST /api/predict` sur le symptôme, libellé « Computed now … Not stored ». Mention Lyon (pas de code de panne).
-  - Validation en 1 clic (bouton ou touche V) → RPC `log_validation` : ligne vue dans `validations` (decision, duree_sec, role, site, avant). Refus → `rejete`. Lecture seule sur l'autre ville selon le rôle.
-  - « Suggest a technician » → `propose_slot` ; « Assign … » → `assign_tech` : l'intervention passe au planning du jour.
-  - Fiche : signalement client / cause possible / constat sur site (rapports), timeline réelle, transcription d'appel (`appels.transcript`) + actions des agents (`agent_actions`), médias si présents.
-  - OpsMap (fond Mapbox) : interventions du jour + technicien de la fiche, tracé base → client, distance à vol d'oiseau (libellée comme telle).
-  - Planning (PlanningGrid) des techniciens au travail ce jour-là, glisser-déposer → `assign_tech`.
-  - Lignes de test supprimées après vérification.
-- **Pas encore** : modifier une intervention (bouton « dicter » non affiché tant qu'il n'a pas d'effet) ; avis du modèle de validation (mode ombre) : aucune donnée ; /labo ; /ceo.
-- **Bloqué** : rien. Libellés internes des composants encore en français (voir REQUESTS).
+- **Fait (vu marcher sur preview)** :
+  - `/` : choix du rôle en 1 clic, liens vers Console Bureau, AI lab, Call Kelvin (seulement les écrans qui existent).
+  - `/bureau` : file temps réel Paris + Lyon (INSERT/UPDATE/DELETE sans recharger), filtre `est_test = false` partout (`?tests=1` pour les voir, sans contrôle visible), cause possible (stockée ou `/api/predict` en direct), code de panne d'abord + libellé « inferred from customer reports ». ✓ = `accept_proposition` quand Kelvin a proposé un créneau (alternatives = acceptation modifiée), sinon `log_validation` ; « Suggest a technician » (`propose_slot`) → `assign_tech`. Glisser-déposer du planning testé : `assign_tech`, la fiche suit en direct. Erreurs RPC affichées en anglais par code (P0002 / P0001 / 22023).
+  - `/labo` : vrai ré-entraînement dans le navigateur (TensorFlow.js, backend CPU), NeuralNetCanvas sur les vrais `TrainingEvent`, run enregistré (`saveModelRun`) → courbe « accuracy by version » v1 80,1 % · v2 83,4 % · v3 83,4 % (16h54, depuis le navigateur ; entraînement déterministe, même précision). Compteurs collectés aujourd'hui / total réels (0 / 0). Mode ombre : « Not measurable yet » (seuil : 30 décisions avec avis du modèle par tâche). Carte sait / ne sait pas (chiffres lus dans le dataset). Tableau « Model benchmark » lu depuis `services/laya/bench/results.json` au build.
+  - Lignes de test supprimées après chaque essai.
+- **Pas encore** : `/ceo` ; modifier une intervention (dicter) ; avis du modèle de validation (aucune donnée).
+- **Bloqué** : rien. Libellés internes des composants encore en français (REQUESTS).
 
 ## mobile-builder
