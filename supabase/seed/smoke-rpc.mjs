@@ -15,7 +15,7 @@ console.log('  →', byTel.map((c) => `${c.id} ${c.raison_sociale}`));
 const client = found[0];
 const eq = must(await anon.from('equipements').select('id,type').eq('client_id', client.id).ilike('type', '%froide%').limit(1), 'lecture équipements');
 const it = must(await anon.rpc('create_intervention', {
-  p_client_id: client.id, p_symptome: 'SMOKE TEST — la chambre froide ne descend plus en dessous de 8 °C',
+  p_client_id: client.id, p_symptome: 'SMOKE TEST — Mme Dupont, 06 12 34 56 78 : la chambre froide ne descend plus en dessous de 8 °C',
   p_equipement_id: eq[0]?.id ?? null, p_priorite: 'P1', p_panne_predite: 'FROID-01', p_confiance: 0.7, p_cree_par: 'smoke_test',
 }), 'create_intervention');
 console.log('  →', it.id, it.site, it.statut, it.equipement_id);
@@ -24,10 +24,42 @@ console.table(slots);
 must(await anon.rpc('assign_tech', { p_intervention_id: it.id, p_technicien_id: slots[0].technicien_id, p_date: slots[0].date, p_creneau: slots[0].creneau, p_par: 'smoke_test' }), 'assign_tech');
 const v = must(await anon.rpc('log_validation', { p_objet_type: 'intervention', p_objet_id: it.id, p_decision: 'valide', p_duree_sec: 3.5, p_role: 'smoke_test' }), 'log_validation');
 console.log('  →', v.decision, v.site);
+
+// terrain : upload vidéo (clé anon) → add_media → write_report → dataset anonymisé
+const videoPath = `interventions/${it.id}/${Date.now()}.mp4`;
+const up = await anon.storage.from('medias').upload(videoPath, new Blob([new Uint8Array(2048)], { type: 'video/mp4' }), { contentType: 'video/mp4', upsert: false });
+must(up, 'upload vidéo anon (bucket medias)');
+const badPath = await anon.storage.from('medias').upload(`ailleurs/${Date.now()}.mp4`, new Blob([new Uint8Array(16)]), { contentType: 'video/mp4' });
+console.log(badPath.error ? 'ok upload hors interventions/<id>/ refusé' : 'ÉCHEC : upload hors chemin accepté !');
+const badMime = await anon.storage.from('medias').upload(`interventions/${it.id}/x.html`, new Blob(['<html>']), { contentType: 'text/html' });
+console.log(badMime.error ? 'ok upload text/html refusé' : 'ÉCHEC : upload text/html accepté !');
+const publicUrl = anon.storage.from('medias').getPublicUrl(videoPath).data.publicUrl;
+const media = must(await anon.rpc('add_media', { p_intervention_id: it.id, p_type: 'video', p_storage_path: videoPath, p_duree_sec: 12,
+  p_contexte: { heure: new Date().toISOString(), source: 'smoke_test' }, p_created_by: 'smoke_test' }), 'add_media');
+console.log('  →', media.id, media.storage_path, (await fetch(publicUrl)).status === 200 ? 'URL publique OK' : 'URL publique KO');
+const fakeMedia = await anon.rpc('add_media', { p_intervention_id: it.id, p_type: 'video', p_storage_path: 'interventions/inexistant.mp4' });
+console.log(fakeMedia.error ? 'ok add_media sur fichier absent refusé' : 'ÉCHEC : add_media sans fichier accepté !');
+const rep = must(await anon.rpc('write_report', { p_intervention_id: it.id, p_panne_constatee: 'Ventilateur évaporateur HS, appeler Jean Martin au 06 98 76 54 32',
+  p_code_panne: 'FROID-01', p_resultat: 'resolu', p_texte: 'Ventilateur évaporateur remplacé (VENT-POL-101). Essais OK.',
+  p_pieces: [{ ref: 'VENT-POL-101', quantite: 1 }], p_dicte: true, p_duree_min: 55 }), 'write_report');
+console.log('  →', rep.id, rep.code_panne, rep.resultat);
+const after = must(await anon.from('interventions').select('statut,code_panne,rapport,compte_rendu').eq('id', it.id).single(), 'intervention clôturée');
+console.log('  →', after);
+const ds = must(await anon.from('dataset_items').select('entree,label,texte_anonymise,features').eq('source_id', it.id), 'dataset_items');
+console.log('  →', ds);
+const leak = ds.some((d) => /Dupont|06 12 34|Martin|06 98/.test(JSON.stringify(d)));
+console.log(leak ? 'ÉCHEC : donnée personnelle dans dataset_items !' : 'ok dataset_items anonymisé');
+const badRes = await anon.rpc('write_report', { p_intervention_id: it.id, p_panne_constatee: 'x', p_resultat: 'nimporte' });
+console.log(badRes.error ? 'ok resultat invalide refusé' : 'ÉCHEC : resultat invalide accepté');
+
 const ins = await anon.from('interventions').insert({ id: 'HACK', site: 'paris', source_site: 'x', statut: 'x' });
 console.log(ins.error ? 'ok écriture directe anon refusée (RLS)' : 'ÉCHEC : écriture directe anon acceptée !');
 
 // nettoyage
+await admin.storage.from('medias').remove([videoPath]);
+await admin.from('dataset_items').delete().eq('source_id', it.id);
+await admin.from('medias').delete().eq('intervention_id', it.id);
+await admin.from('rapports').delete().eq('intervention_id', it.id);
 await admin.from('validations').delete().eq('objet_id', it.id);
 await admin.from('interventions').delete().eq('id', it.id);
 await admin.from('agent_actions').delete().or('agent.eq.smoke_test,objet_id.eq.' + it.id);

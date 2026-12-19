@@ -3,7 +3,7 @@
 // Autonome (pas d'import @kaoly/shared) pour que l'image Docker de LiveKit Cloud se construise depuis ce dossier seul.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-export const AGENT_ID = 'agent_vocal';
+export const AGENT_ID = 'Kelvin';
 
 const env = (k: string) => process.env[k];
 const SUPABASE_URL = () => env('SUPABASE_URL') ?? env('NEXT_PUBLIC_SUPABASE_URL');
