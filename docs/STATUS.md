@@ -2,18 +2,19 @@
 
 ## Vue d'ensemble (orchestrateur)
 
-- Heure : 15h02
+- Heure : 14h55 à l'horloge du Mac (les heures notées plus bas par les agents ont environ une heure d'avance : à recaler, ne pas s'y fier)
 - Phase : P2 (production des écrans) en parallèle d'une refonte du design
 - Portes : P0 ☑ · BACKEND ☑ (14h20) · DESIGN ✗ refusé par Amil (« AI slop ») → refonte par `ui-redesign` (Fable 5.2, effort xhigh), fidèle aux 7 références · validation Amil ☐ · PARCOURS ☐ · Gel ☐
 - En ligne : https://kaoly-hack.vercel.app (public) · repo https://github.com/amilkourd/kaoly-hack · Supabase `kaoly-hack` (ref `pqyybhhtsnodylnabfqv`, Paris)
 - Décisions d'Amil : produit **Frost**, assistant **Kelvin** (`design/BRANDING.md`) · thème clair, fond glacier (`design/assets/frost-glacier-sans-logo-4K.png`), Bricolage Grotesque, logo SVG · **interface en anglais** (données du cas laissées en français) · app terrain testée sur le simulateur iPhone · benchmark du modèle Laya entraîné
-- Fusionné et en production (14h58) : `agent/ml-data` (×3), `agent/backend` (×2 : schéma, RPC, vues cockpit, `v_flux_argent`, tables v2, CLAIMS à 12 chiffres), `agent/ui-designer` (packages/ui v0 + maquettes /design, base de travail en cours de refonte) ; 30 tests verts
-- Agents en cours : `ui-redesign` (Fable xhigh), `web-builder` (accueil + /bureau, puis /labo, /ceo), `mobile-builder` (Expo, simulateur iPhone 18 Pro), `voice-agent` (LiveKit projet `kaoly`), `ml-laya` (Laya sur Modal + benchmark), `backend` (write_report / add_media de bout en bout, upload medias, anonymisation)
+- Fusionné et en production (14h58) : `agent/ml-data` (×3), `agent/backend` (×2 : schéma, RPC, vues cockpit, `v_flux_argent`, tables v2, CLAIMS à 12 chiffres), `agent/ui-designer` (packages/ui v0 + maquettes /design, base de travail en cours de refonte) ; 30 tests verts · **14h52** : `agent/backend` (proposition de créneau `propose_and_store` / `accept_proposition`, erreurs RPC en anglais, vue `v_admin_hours`, bloc sécurité pour le README) et `agent/ml-laya` (Laya fine-tuné sur Modal + benchmark `services/laya/bench/results.json`). Contrôles de l'orchestrateur après fusion : build vert, 35 tests, test de fumée RPC 26 étapes, routes `/`, `/bureau`, `/call`, `/design`, `/api/predict/runs` à 200, `v_admin_hours` relue avec la clé anon.
+- Agents en cours : `ui-redesign` (Fable xhigh, étape 1 : thème clair, fond glacier, composants à côté des références) · `web-builder` (corrections Console, puis /labo avec la table « Model benchmark », puis /ceo avec `v_admin_hours`) · `mobile-builder` (Expo, simulateur iPhone 18 Pro) · `voice-agent` (proposition de créneau, numéro Vonage US en SIP, évals) · `ml-laya` (rejouer `bench/run.sh` d'un bloc, précision hors `AUTRE`, entraînement ≈ 29 000) · `backend` (`supabase/seed/parcours.mjs` : contrôle du parcours en base, devis seulement s'ils existent dans `data/`) · `ml-data` en veille (modèle de validation en mode ombre : attend de vraies lignes `validations`)
 - Arrêté : `ui-designer` (remplacé par `ui-redesign`)
 - Déploiement : Vercel n'est pas branché sur GitHub → production déployée par l'orchestrateur en CLI, previews par les agents en CLI
 - Blocages : aucun
 - À faire avant soumission : retirer ou étiqueter clairement /design (données factices) · README final avec schéma d'orchestration · `scripts/check_submission.py`
-- Prochaine action : fusionner au fil de l'eau `ui-redesign` → prévenir `web-builder` ; montrer à Amil l'étape 1 du redesign (composants à côté de leurs références)
+- Prochaine action : fusionner `ui-redesign` étape 1 dès son rapport → la montrer à Amil → prévenir `web-builder` et `mobile-builder` ; puis porte PARCOURS (appel navigateur → Console → vidéo terrain + vraie panne → dataset → ré-entraînement Labo → Cockpit)
+- Benchmark Laya (chiffres de `ml-laya`, non rejoués par l'orchestrateur) : sur les mêmes 1 163 interventions de test, classe majoritaire 15,7 % · réseau TF.js 83,4 % · Laya sans entraînement 13,2 % · Laya fine-tuné 82,7 % ; part `auto` de Laya 0 %. Laya n'est pas meilleur que le petit réseau : ne pas le présenter comme tel.
 
 ## Réel / Pas encore
 
@@ -70,7 +71,25 @@
 - **15h35** : proposition de créneau stockée. Colonne `interventions.proposition` (jsonb, type `Proposition` dans `@kaoly/shared`). Kelvin : `create_intervention` → `propose_and_store` (n'affecte personne, l'intervention reste `a_planifier`). Console Bureau : lit `proposition` puis `accept_proposition` (affecte et enregistre la validation `valide`, ou `modifie` si technicien / date / créneau changés). Testé de bout en bout dans `smoke-rpc.mjs`.
 - **15h35** : messages d'erreur des RPC en anglais, codes inchangés (`P0002` introuvable, `P0001` créneau pris / aucun créneau, `22023` valeur invalide ; constante `RPC_ERRORS`).
 - Purge du 15h30 : `INT-LYO-261219-0005` déjà supprimée par le voice-agent ; 5 actions orphelines de Kelvin purgées. **Gardé volontairement** : `INT-PAR-261219-0010` (`test_mobile_builder`, planifiée, créée à 14h45, sans doute la donnée d'essai de la page caméra) et ses 2 actions — marquées test, invisibles dans le cockpit.
-- Pas encore : devis, RLS fine par rôle.
+- **15h45** : vue `v_admin_hours` (heures d'admin libérées : section `realised_since_go_live` réellement mesurée depuis la mise en ligne, et section `potential_from_2024_2026_call_logs` calculée sur l'historique, strictement séparées). Mise en ligne = `app_config.go_live` (2026-12-19).
+- RLS fine par rôle : **non faite, choix assumé** — sans connexion (règle du jury : pas de mur), il n'y a pas d'identité à laquelle rattacher un rôle ; des politiques par rôle ne protégeraient rien tant que la clé anon lit tout. Texte pour le README ci-dessous.
+- Pas encore : devis.
+
+### Security & data protection (for the README — accurate as of 19/12 15:45)
+
+**Protected today**
+- **No direct writes with the public key.** Row Level Security is enabled on every table; the anonymous role can only `SELECT`. Any direct `insert` / `update` / `delete` from the browser is rejected (checked on every run of `supabase/seed/smoke-rpc.mjs`).
+- **All writes go through a small set of server-side functions** (`create_intervention`, `propose_and_store`, `accept_proposition`, `assign_tech`, `log_validation`, `write_report`, `add_media`). They validate their inputs (unknown client or intervention, slot already taken, invalid values) and **every call is logged** in `agent_actions` (who, what, input, output, time).
+- **Every office decision is recorded** in `validations` (decision, time spent, before / after): the audit trail and the training data are the same thing.
+- **Uploads are bounded**: videos / photos / audio only, 50 MB max, and only under `interventions/<existing intervention id>/`; no overwrite.
+- **The training dataset is anonymised at write time**: names, phone numbers, e-mails and addresses are replaced by tokens (`[NOM_1]`, `[TEL_1]`…) before a symptom or report text enters `dataset_items`. Raw text stays only in the operational tables.
+- **Admin functions are not public**: purging test data (`purge_tests`), marking test rows and refreshing the cockpit can only be run with the server-side service key.
+- **Test rows are flagged** (`est_test`) and excluded from every cockpit figure.
+
+**Not protected yet (demo trade-offs)**
+- **The anonymous key is public by design** (no login wall for the jury). Anyone who has it can **read every table** — including the synthetic Brévane customer contacts — and **call the write functions** above. Calls are logged, but not authenticated.
+- **No per-role access control yet.** The CEO / Paris office / Lyon office / technician roles are chosen in one click in the app and are not enforced by the database. Production would add real sign-in (Supabase Auth) and per-role, per-site policies (office: write own city, read the other; technician: own interventions only).
+- **Media are publicly readable** by URL (public bucket).
 - Bloqué : rien.
 
 ## ml-data
@@ -96,6 +115,16 @@
   - Conversion des lignes testée (Vitest).
 - **Pas encore** :
   - modèle de validation en mode ombre.
+
+## ml-laya
+
+- **Fait (≈ 15h20) — Laya fine-tuné sur Modal** (app `kaoly-laya`, GPU L4, volume `kaoly-laya-cache`) : `convaiinnovations/laya-multilingual` (mmBERT 322 M, `laya==0.6.0`) fine-tuné sur le dataset réel de ml-data. Jeu de test fixe des 1 163 : **Laya 82,7 %** (F1 macro 0,844, ECE 0,029) contre **TF.js 83,4 %** rejoué depuis `model.json` (F1 0,850, ECE 0,087). Laya perd de 0,7 point, est mieux calibré, et 3 000× plus lent (35 ms L4 contre 0,01 ms). Zéro-shot : 13,2 %. Job d'entraînement : 432 s L4 ≈ 0,10 $.
+- **Benchmark** : `bash services/laya/bench/run.sh` → `services/laya/bench/results.json` (modèles × mesures, pour le Labo) + `bench/RESULTS.md`. Couvre précision, F1, rappel par code, matrice de confusion, fiabilité en 10 tranches, couverture → précision, latence, courbe d'apprentissage (300 : 36,4 % ; 1 000 : 77,7 % ; 2 000 : 82,0 % ; 3 457 : 82,7 %), test temporel (fit 2024-2025 → 81,6 % sur les lignes 2026), robustesse (21 cas : fautes de frappe Laya 6/7 contre TF.js 2/7, abréviations 5/7 contre 6/7).
+- **`route` honnête : part `auto` = 0 %.** Aucun seuil ne garantit 90 % de précision, parce que la classe `AUTRE` (15,7 % du test, rappel ≈ 3 %) se mélange à toutes les confiances. Tout part en `review`. `route` / `abstain` / `prediction_set` sont calculés par notre code (le modèle encodeur ne les fournit pas ; ils viennent de `VegaAgent`, qui a été lancé puis arrêté sans résultat car trop lent).
+- **Décisions du bureau** : priorité P1/P2/P3 **65,3 %** contre 52,5 % en classe majoritaire ; « pièce à commander » 74,6 % = classe majoritaire (pas prévisible depuis le symptôme).
+- **Lyon** : 10 634 bons, 100 % `review` (abstention 94,2 %), aucune étiquette inventée.
+- **Point d'inférence (vu marcher)** : `POST https://snakoffice--kaoly-laya-predictor-predict.us-east.modal.run` `{symptom, equipmentType?, equipmentAgeYears?, priorHistory?, season?}` → `{label, confidence, top, route, abstain, prediction_set}`. T4, scale to zero : 19 s à froid, 0,4 s à chaud. Pas branché sur `/api/predict` (ml-data / orchestrateur).
+- **Pas fait** : entraînement sur les ≈ 29 000 interventions IDF, VegaAgent, TF.js réentraîné en temporel.
 
 ## voice-agent
 

@@ -1,0 +1,21 @@
+{"case": "typo-01", "kind": "typo", "from_id": "INT-IDF-2024-00253", "symptom": "le four ne chaufe plu", "equipmentType": "four_mixte", "expected": "CHAUD-01"}
+{"case": "abbr-01", "kind": "abreviation", "from_id": "INT-IDF-2024-00253", "symptom": "four HS pas de chauffe", "equipmentType": "four_mixte", "expected": "CHAUD-01"}
+{"case": "typo-02", "kind": "typo", "from_id": "INT-IDF-2024-00053", "symptom": "la plonje fuie", "equipmentType": "lave_vaisselle_a_capot", "expected": "EAU-01"}
+{"case": "abbr-02", "kind": "abreviation", "from_id": "INT-IDF-2024-00053", "symptom": "LV capot fuite eau au sol", "equipmentType": "lave_vaisselle_a_capot", "expected": "EAU-01"}
+{"case": "typo-03", "kind": "typo", "from_id": "INT-IDF-2024-00001", "symptom": "la hote s'alume plus, ça disjoncte", "equipmentType": "hotte_d_extraction", "expected": "ELEC-01"}
+{"case": "abbr-03", "kind": "abreviation", "from_id": "INT-IDF-2024-00001", "symptom": "hotte disj. au demarrage", "equipmentType": "hotte_d_extraction", "expected": "ELEC-01"}
+{"case": "typo-04", "kind": "typo", "from_id": "INT-IDF-2024-00184", "symptom": "plu de froi dans le frigot", "equipmentType": "armoire_refrigeree", "expected": "FROID-01"}
+{"case": "abbr-04", "kind": "abreviation", "from_id": "INT-IDF-2024-00184", "symptom": "arm. pos. ne fait plus de froid, T° 12", "equipmentType": "armoire_refrigeree", "expected": "FROID-01"}
+{"case": "typo-05", "kind": "typo", "from_id": "INT-IDF-2024-00207", "symptom": "levaporateur est en bloque de glasse", "equipmentType": "armoire_refrigeree", "expected": "FROID-03"}
+{"case": "abbr-05", "kind": "abreviation", "from_id": "INT-IDF-2024-00207", "symptom": "evap pris en glace", "equipmentType": "armoire_refrigeree", "expected": "FROID-03"}
+{"case": "typo-06", "kind": "typo", "from_id": "INT-IDF-2024-00020", "symptom": "plus de glacon!!! evenemnt ce soir", "equipmentType": "machine_a_glacons", "expected": "GLACE-01"}
+{"case": "abbr-06", "kind": "abreviation", "from_id": "INT-IDF-2024-00020", "symptom": "MAG ne produit plus", "equipmentType": "machine_a_glacons", "expected": "GLACE-01"}
+{"case": "typo-07", "kind": "typo", "from_id": "INT-IDF-2024-00241", "symptom": "la chambre froide negative la porte tien plus", "equipmentType": "chambre_froide_negative", "expected": "MECA-01"}
+{"case": "abbr-07", "kind": "abreviation", "from_id": "INT-IDF-2024-00241", "symptom": "CF neg porte HS joint arraché", "equipmentType": "chambre_froide_negative", "expected": "MECA-01"}
+{"case": "oos-01", "kind": "hors_perimetre", "symptom": "le wifi du restaurant ne marche plus", "equipmentType": "inconnu", "expected": null}
+{"case": "oos-02", "kind": "hors_perimetre", "symptom": "je voudrais une copie de ma facture de novembre", "equipmentType": "inconnu", "expected": null}
+{"case": "oos-03", "kind": "hors_perimetre", "symptom": "la caisse enregistreuse n'imprime plus les tickets", "equipmentType": "inconnu", "expected": null}
+{"case": "oos-04", "kind": "hors_perimetre", "symptom": "bonjour, merci de me rappeler pour un devis de climatisation du bureau", "equipmentType": "inconnu", "expected": null}
+{"case": "oos-05", "kind": "hors_perimetre", "symptom": "une vitre de la devanture est cassée", "equipmentType": "inconnu", "expected": null}
+{"case": "oos-06", "kind": "hors_perimetre", "symptom": "asdf qsdf", "equipmentType": "inconnu", "expected": null}
+{"case": "oos-07", "kind": "hors_perimetre", "symptom": "the dishwasher is leaking water on the floor", "equipmentType": "inconnu", "expected": "EAU-01", "note": "anglais : dans le périmètre métier mais hors langue d'entraînement"}
