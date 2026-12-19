@@ -89,13 +89,13 @@ flowchart LR
 ```mermaid
 flowchart LR
   HIST["Historique réel IDF<br/>interventions_idf.csv<br/>symptôme → code panne<br/>+ parc_equipements.csv"]
-  LY["Lyon<br/>interventions_lyon.csv<br/>sans code panne :<br/>prédiction seulement"]
+  LY["Lyon : 7 965 dépannages<br/>sans code panne :<br/>prédiction seulement,<br/>précision non mesurable"]
   NEW["Nouvelles vraies pannes<br/>app terrain (prévu)"]
   VB["Validations du bureau<br/>(prévu)"]
   AN["anonymize()"]
   DS[("Dataset<br/>4 078 train / 1 163 test fixe<br/>demo: false")]
   TR["train() TF.js<br/>déterministe, 20 époques<br/>1 TrainingEvent par époque"]
-  DIAG["Modèle diagnostic<br/>83,4 % vs 15,7 %<br/>(classe majoritaire)"]
+  DIAG["Modèle diagnostic<br/>v1 80,1 % → v2 83,4 %<br/>classe majoritaire : 15,7 %"]
   VAL["Modèle validation<br/>mode ombre (prévu)"]
   STO[("Storage models/<br/>+ model_runs (prévu)")]
   AUTO["Part automatisable<br/>mesurée (prévu)"]
@@ -139,7 +139,7 @@ flowchart LR
 - **Données lues** : du texte libre (symptômes, transcriptions).
 - **Actions** : renvoie le texte anonymisé et la table des jetons, qui n'est jamais stockée avec le dataset.
 - **Garde-fous** : il tourne sur chaque entrée de `/api/predict` et sur chaque item du dataset.
-- **Score** : voir `docs/EVALS.md` (20 textes pièges).
+- **Score** : 0 fuite sur 20 textes pièges (`packages/ml/anonymize.test.ts`), et aucun faux positif sur les 5 241 symptômes du dataset.
 
 ### Agent vocal : prévu (voice-agent)
 

@@ -9,8 +9,65 @@ Score : __/20 · Appels simultanés : __/10 · Latence médiane : __ s
 
 ## ML (ml-data)
 
-- Anonymisation : __ fuites / 20 textes
-- Modèle diagnostic : précision v1 __ % → v2 __ % (jeu de test fixe de __ exemples)
-- Déterminisme : même entrée → même sortie ☐
-- Modèle de validation (mode ombre) : accord avec le bureau __ % sur __ décisions
-- Dataset : réel ☐ / jeu de démo ☐
+Toutes les valeurs ci-dessous sont mesurées et reproductibles :
+
+- `npx vitest run packages/ml`
+- `npx -y tsx packages/ml/scripts/eval.ts`
+
+Dernière exécution : 19/12 vers 14h35.
+
+**Dataset : réel ☑ / jeu de démo ☐**
+
+- Source : `interventions_idf.csv`. Pour chaque intervention, le symptôme déclaré par le client (`symptome_client`) et la panne constatée par le technicien (`code_panne`).
+- Jointure avec `parc_equipements.csv`.
+- 14 classes.
+- Échantillon fixe, tiré par hash de l'identifiant : 4 078 exemples d'entraînement et un jeu de test de 1 163.
+
+### Anonymisation : 0 fuite sur 20 textes pièges
+
+- Test : `packages/ml/anonymize.test.ts`.
+- Les 20 textes couvrent :
+  - des téléphones en 06, +33, 0033, avec points, tirets ou sans séparateur ;
+  - des emails, y compris écrits `(at)` / `(dot)` ;
+  - des adresses avec bis, boulevard, quai, allée ou place, suivies d'un code postal ;
+  - des civilités (M., Mme, Mlle, Dr, Me) ;
+  - des prénoms composés et des noms tout en capitales.
+- Le test vérifie aussi que le vocabulaire métier reste intact : chambre froide, R404A, CF neg, saladette…
+- v1 : **2 fuites sur 20**.
+  - « C'est DURAND » : le déclencheur n'était pas reconnu avec une majuscule.
+  - « Rappeler Sophie » : le prénom était masqué par le mot capitalisé qui le précède.
+- v2 corrigée : **0 fuite sur 20**, plus un test de déterminisme : 22 tests sur 22 passent.
+- Aucun faux positif sur les 5 241 symptômes du dataset : aucun texte n'est modifié.
+
+### Modèle diagnostic : précision sur le jeu de test fixe de 1 163 interventions réelles d'IDF
+
+| Version | Entraîné sur | Précision test |
+|---|---|---|
+| Référence : classe majoritaire | — | 15,7 % |
+| v1 | 2 148 interventions de 2024-2025 | **80,1 %** |
+| v2 : ré-entraînement avec les interventions 2026 | 4 078 interventions de 2024-2026 | **83,4 %** |
+
+- Le réseau est un TensorFlow.js 278 → 32 → 16 → 14, entraîné 20 époques avec Adam (pas d'apprentissage 0,005).
+- Le plafond est d'environ 86 % : dans les données, environ 14 % des interventions avec un symptôme identique sont codées AUTRE par le technicien.
+- Sans le type d'équipement, la précision reste à 83,8 % : c'est le texte du symptôme qui porte presque tout le signal.
+
+### Déterminisme : ☑
+
+- Deux entraînements complets donnent des poids identiques à l'octet près.
+- La même entrée donne la même sortie : « la vitrine givre de partout » + vitrine réfrigérée → FROID-03 à 0,9202, deux fois.
+- La passe avant de `/api/predict` (JS pur) reproduit exactement la précision de TF.js : 83,4 % = 83,4 %.
+
+### Lyon : modèle IDF appliqué en prédiction seulement
+
+- Lyon n'a pas de code panne.
+- Ses observations libres ne permettent pas d'en déduire un : en IDF, le même compte-rendu ne correspond au même code que dans 48 % des cas.
+- Aucune étiquette n'est inventée pour Lyon.
+- Sur 7 965 dépannages Lyon avec une « Panne signalée » :
+  - 98,1 % des mots sont connus du modèle, comme en IDF (98,1 %) ;
+  - la confiance médiane est 0,931, contre 0,937 en IDF ;
+  - 86,7 % des prédictions ont une confiance d'au moins 0,8.
+- La précision sur Lyon **n'est pas mesurable** tant que l'app terrain n'a pas enregistré de vraies pannes à Lyon.
+
+### Pas encore mesuré
+
+- Modèle de validation (mode ombre) : accord avec le bureau __ % sur __ décisions.
