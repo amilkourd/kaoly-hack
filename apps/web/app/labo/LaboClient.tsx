@@ -16,7 +16,18 @@ import type { Dataset, TrainingEvent } from "@kaoly/ml";
 import { fetchLaboDataset, fetchRuns, saveModelRun, type SavedRun } from "@kaoly/ml/client";
 import { db } from "../bureau/_lib/supabase";
 
-export type Benchmark = { rows: Record<string, string | number | boolean | null>[]; note: string | null };
+export type BenchmarkRow = {
+  key: string;
+  model: string;
+  testCases: number | null;
+  accuracy: number | null;
+  macroF1: number | null;
+  calibrationError: number | null;
+  latencyMs: number | null;
+  device: string | null;
+  autoShare: number | null;
+};
+export type Benchmark = { rows: BenchmarkRow[]; generatedAt: string | null; testSetSize: number | null; lyonAutoShare: number | null; lyonCases: number | null };
 
 type Run = {
   id: string;
@@ -278,19 +289,25 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
   );
 }
 
-function BenchmarkTable({ benchmark }: { benchmark: Benchmark }) {
-  const keys = [...new Set(benchmark.rows.flatMap((r) => Object.keys(r)))];
-  const columns: DenseColumn<Record<string, string | number | boolean | null>>[] = keys.map((k) => ({
-    key: k,
-    header: k,
-    value: (r) => (typeof r[k] === "number" ? (r[k] as number) : String(r[k] ?? "")),
-    align: benchmark.rows.every((r) => r[k] == null || typeof r[k] === "number") ? "right" : "left",
-  }));
+function BenchmarkTable({ benchmark: b }: { benchmark: Benchmark }) {
+  const opt = (v: number | null, f: (x: number) => string) => (v == null ? "—" : f(v));
+  const columns: DenseColumn<BenchmarkRow>[] = [
+    { key: "model", header: "Model", value: (r) => r.model },
+    { key: "n", header: "Test cases", value: (r) => r.testCases ?? -1, render: (r) => opt(r.testCases, (x) => x.toLocaleString("en-GB")), align: "right" },
+    { key: "acc", header: "Accuracy", value: (r) => r.accuracy ?? -1, render: (r) => opt(r.accuracy, (x) => pct(x)), align: "right" },
+    { key: "f1", header: "Macro F1", value: (r) => r.macroF1 ?? -1, render: (r) => opt(r.macroF1, (x) => x.toFixed(3)), align: "right" },
+    { key: "ece", header: "Calibration error (lower is better)", value: (r) => r.calibrationError ?? 99, render: (r) => opt(r.calibrationError, (x) => x.toFixed(3)), align: "right" },
+    { key: "lat", header: "Median latency", value: (r) => r.latencyMs ?? 1e9, render: (r) => opt(r.latencyMs, (x) => `${x < 1 ? x.toFixed(2) : x.toFixed(0)} ms${r.device ? ` · ${r.device}` : ""}`), align: "right" },
+    { key: "auto", header: "Share it would validate alone", value: (r) => r.autoShare ?? -1, render: (r) => opt(r.autoShare, (x) => pct(x, 0)), align: "right" },
+  ];
   return (
     <section aria-label="Model benchmark" className="flex flex-col gap-2">
       <h2>Model benchmark</h2>
-      {benchmark.note && <p>{benchmark.note}</p>}
-      <DenseTable columns={columns} rows={benchmark.rows} rowKey={(r) => keys.map((k) => String(r[k])).join("|")} filterPlaceholder="Filter…" />
+      <p>
+        {`Produced offline by services/laya/bench/run.sh${b.generatedAt ? ` on ${when(b.generatedAt)}` : ""}, on the same fixed test set${b.testSetSize ? ` of ${b.testSetSize.toLocaleString("en-GB")} interventions` : ""} for every model. Not recomputed on this page.`}
+        {b.lyonAutoShare != null && ` Lyon: ${pct(b.lyonAutoShare, 0)} of ${b.lyonCases?.toLocaleString("en-GB") ?? "?"} requests would be routed to automatic validation; all go to office review.`}
+      </p>
+      <DenseTable columns={columns} rows={b.rows} rowKey={(r) => r.key} filterPlaceholder="Filter models…" />
     </section>
   );
 }
