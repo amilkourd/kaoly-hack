@@ -175,17 +175,15 @@
 
 ## web-builder
 
-_branche `agent/web-builder` · preview https://kaoly-hack-23y6ozyzv-snak1.vercel.app_
+_branche `agent/web-builder` · preview https://kaoly-hack-7s06uot6v-snak1.vercel.app_
 
-- **Fait (vu marcher sur preview, 19/12 ~15:30)** :
-  - Les quatre pages (`/`, `/bureau`, `/ceo`, `/labo`) dans une seule coque partagée (`apps/web/app/bureau/_components/FrostShell.tsx` = `AppShell` sans fond, rail Console / Cockpit / Brain / Call) + `Page` / `PageHeader` / `SectionHeader` / `GlassPanel` / `PageGrid` / `Stack` / `RowList` / `Notice` / `BigNumber`. Thème blanc de `main` fusionné.
-  - `/bureau` calqué sur `/design/bureau` : 3 tuiles (To validate / To schedule / Issues), file `RowList` + `InterventionRow` (heure, client, un état ; cause supposée et % en info-bulle), fiche avec `DiagnosisStages` (Customer report / Possible cause / Confirmed on site), « On the way » (avancement + trajet), planning glisser-déposer. Chaque bureau ne voit que son site (CEO : les deux). « Today » limité à 8 lignes + « Show all ». Conversation repliée ; vidéo terrain affichée si elle existe. Plus de codes ni de dates brutes (« Wed 2 Dec · 08:00-10:00 »).
-  - `/ceo` : deux chiffres par site (marge 48 / 29 %, délai de facturation 3 / 15 j), le Sankey, les heures d'admin (0 h réalisées ; 377 / 305 / 447 h/an potentielles). Coût horaire, interventions/jour, brouillons, tables, journal : repliés derrière « Details » ; méthode derrière « How this is computed ».
-  - `/labo` (Brain) : `NeuralNetCanvas` retiré. Bouton Retrain, état réel (époque n / total lue dans `trainFull`), un chiffre (« 83.4 % · 1,163 unseen jobs · version 4 »), courbe par version. Jeu de données, mode ombre, ce que le modèle sait, versions, benchmark : repliés derrière « More about the model ».
-  - Barre du Cerveau branchée sur `/api/ask` en haut des trois écrans : « Pourquoi la marge de Lyon est plus basse ? » (rôle ceo) → réponse en français + 3 sources « Cockpit figure » (titres humains, détail brut en info-bulle). Depuis une fiche : « Dernière intervention sur ce groupe froid ? » → état honnête « Je ne sais pas ».
-  - Corrections du retour de production (19/12 ~15:35) : frise calculée sur l'état en base (On site / Report grisés tant qu'ils n'ont pas eu lieu ; « Validated by the office » absent pour un dossier importé) ; note de dispatch en mots, références en info-bulle ; pas de barre de décision sur un dossier déjà planifié ; « Nothing waiting. » quand les trois compteurs sont à 0 ; un seul cadre autour du Sankey et de la courbe ; barre du Cerveau avec un vrai champ, pastilles neutres, bouton noir.
-  - Re-testé sur cette preview avec des lignes `test_web` (INT-PAR-261219-0051/0052, FB-PAR-261219-0019), puis supprimées par ID : proposition de Kelvin → « Other time 13:30-15:30 » → validation `modifie` (apres = créneau, E050) et intervention planifiée ; brouillon de facture → « Edit amount » 175 → « Correct and issue » → `modifie` {montant_ht: 175}, facture `emise` à 175 €.
-- **Pas encore** : couverture de l'index (`v_brain_coverage` → 404, rien n'est affiché) ; adoption de `AskBar` quand ui-redesign le publie.
+- **Fait (vu marcher sur preview, 19/12 ~15:45)** :
+  - Style R8 de `main` fusionné ; `/bureau` calqué sur `/design/bureau` : champ « Ask the Brain » (`AskField`) en haut de la colonne, pile de cartes (`RowList` / `InterventionRow`), fiche à droite. Une question (champ ou pastilles de la fiche) affiche la réponse et ses sources **à la place de la fiche** (`AskAnswer`), bouton rond de retour à la fiche. Sources cliquables vers les fiches (`?intervention=`), titres en mots (« Repair · Condensing unit · Boulangerie… »), références retirées.
+  - Cartes : titre = panne en mots (constatée, sinon « Possible cause · … »), sinon machine en anglais (« Condensing unit », marque en info-bulle) ; `progress` = étapes réellement atteintes / total ; `RouteCard` seulement pour une intervention « en cours » avec position du technicien (aucune le 2 déc. : rien n'est affiché).
+  - Frise : étapes lues en base (On site / Report grisés tant qu'ils n'ont pas eu lieu). Note de dispatch en mots, références en info-bulle. Pas de barre de décision sur un dossier déjà planifié.
+  - `/ceo` et `/labo` : `AskBar` (pilule + pastilles + réponse) ; panneaux d'une même rangée à la même hauteur, rien ne déborde à 1280 px. `/labo` : « 28,317 of 54,083 texts indexed » depuis `v_brain_coverage` (somme `indexes` / somme `a_indexer`) ; Retrain noir.
+  - Re-testé à 15:31 : `modifie` sur proposition (autre créneau) et sur brouillon de facture (montant 175 €, facture émise) ; lignes de test supprimées par ID.
+- **Pas encore** : avatar par technicien (`technician={{ id, name }}` et `Avatar` pas encore publiés par ui-redesign) ; texte des réponses du Brain encore avec références et dates brutes (REQUESTS 15:45 → ml-data).
 - **Bloqué** : rien.
 
 ## mobile-builder
