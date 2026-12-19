@@ -176,6 +176,30 @@ def bench_cases(run: str = "full"):
     return out
 
 
+@app.function(cpu=2.0, memory=4096, volumes={"/cache": vol}, timeout=600)
+def cpu_probe():
+    """Mesure : le point d'inférence tient-il sur CPU seul (2 cœurs) ? Chargement, prédiction à chaud, mémoire."""
+    import resource, time
+    import laya_core
+    t0 = time.perf_counter()
+    agent, routing, qs = _load_classic()
+    load_s = time.perf_counter() - t0
+    state = {"symptome": "la chambre froide ne descend plus en dessous de 9 degrés",
+             "equipement": "chambre froide positive", "saison": "ete"}
+    lat, out = [], None
+    for _ in range(6):
+        t = time.perf_counter()
+        labels, P = laya_core.classic_probs(agent, [{"state": state}], qs)
+        out = laya_core.classic_decide(P[0], labels, routing)
+        lat.append(time.perf_counter() - t)
+    res = {"load_seconds": round(load_s, 2), "first_predict_s": round(lat[0], 3),
+           "warm_predict_s": sorted(round(x, 3) for x in lat[1:]),
+           "peak_rss_mib": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024),
+           "torch_threads": __import__("torch").get_num_threads(), "output": out}
+    print("RESULTS_JSON " + json.dumps(res, ensure_ascii=False))
+    return res
+
+
 def _load_classic(run_dir=CLASSIC_DIR):
     import laya
     agent = laya.load(run_dir)
@@ -208,7 +232,10 @@ def lyon(run: str = "classic"):
 # `LAYA_TRAIN_ONLY=1 uvx modal run ...` : n'enregistre pas le point web, pour lancer plusieurs
 # entraînements en parallèle (deux `modal run` ne peuvent pas réserver la même URL éphémère).
 if os.environ.get("LAYA_TRAIN_ONLY") != "1":
-    @app.cls(gpu="T4", volumes={"/cache": vol}, scaledown_window=120, min_containers=0, max_containers=2, timeout=600)
+    # CPU seul (mesuré par cpu_probe : 0,6 s par prédiction à chaud, même sortie qu'en T4, pic mémoire 5,2 Gio).
+    # Aucun conteneur gardé chaud ; un seul au plus ; arrêt 60 s après la dernière requête.
+    @app.cls(cpu=2.0, memory=5632, volumes={"/cache": vol}, scaledown_window=60, min_containers=0, max_containers=1,
+             timeout=600)
     class Predictor:
         @modal.enter()
         def load(self):

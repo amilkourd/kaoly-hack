@@ -50,7 +50,7 @@ export type ConsoleCard = {
   status: InterventionStatus;
   statusLabel: string;
   /** Steps reached / total, from the stored state (see steps in the record). */
-  progress: number;
+  progress: number | null;
   /** Technician assigned and both positions known. */
   route: CardRoute | null;
   /** true while the record says the technician is on site (statut en_cours). */
@@ -62,6 +62,8 @@ export type ConsoleCard = {
 export type ConsoleRecord = {
   id: string;
   client: string;
+  clientId: string | null;
+  equipmentId: string | null;
   site: Site;
   address: string | null;
   city: string | null;
@@ -183,7 +185,8 @@ function cardOf(i: QueueItem, pred: Prediction | null, group: ConsoleCard["group
     receivedAt: group === "request" ? hhmm(i.date_demande ?? i.created_at) ?? null : null,
     status: uiStatus(i),
     statusLabel: statusLabel(i),
-    progress: steps.filter((s) => s.state === "done").length / steps.length,
+    // Real progress of the job itself: only once the technician is on site or done. Nothing to show before.
+    progress: i.statut === "en_cours" || i.statut === "terminee" ? (steps.filter((s) => s.state === "done").length + (i.statut === "en_cours" ? 0.5 : 0)) / steps.length : null,
     route: routeOf(i),
     onSite: i.statut === "en_cours",
     live,
@@ -323,6 +326,8 @@ export function useRecord(i: QueueItem | null, prediction: Prediction | null, ro
     return {
       id: i.id,
       client: clientLabel(i),
+      clientId: i.client_id ?? null,
+      equipmentId: i.equipement_id ?? null,
       site: site(i.site),
       address: i.clients?.adresse ?? null,
       city: i.clients?.ville ?? null,

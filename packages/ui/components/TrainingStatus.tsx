@@ -1,32 +1,44 @@
+import type { ReactNode } from "react";
+import { StepProgress } from "./InterventionRow";
 import { cx } from "./cx";
 
 export type TrainingStatusProps = {
   label: string;
-  /** 0..1, lié à la vraie progression (époque courante / total). null = pas d'entraînement en cours. */
+  /** 0..1, lié à une vraie valeur (époque courante / total, ou précision). null = pas de barre. */
   progress?: number | null;
   /** Chiffre final ou courant (ex. précision), déjà mis en forme. */
   value?: string | number | null;
   unit?: string;
+  /** Une ligne grise sous le chiffre (« correct diagnoses »). */
+  caption?: string;
+  /** Icône à gauche du libellé, dans un rond à bordure fine. */
+  icon?: ReactNode;
+  /** Pied de carte : le bouton « Retrain », fourni par l'appelant. */
+  action?: ReactNode;
   className?: string;
 };
 
-/** État d'un entraînement, sans décor : un libellé, un chiffre, une barre liée à `progress`. */
-export function TrainingStatus({ label, progress, value, unit, className }: TrainingStatusProps) {
+/**
+ * La carte « Model » du concept Brain, sans décor : un libellé, un très gros chiffre, une ligne grise,
+ * la barre hachurée verte liée à `progress`, et l'action en bas.
+ */
+export function TrainingStatus({ label, progress, value, unit, caption, icon, action, className }: TrainingStatusProps) {
   const p = typeof progress === "number" ? Math.max(0, Math.min(1, progress)) : null;
   return (
-    <div className={cx("flex min-w-0 flex-col gap-4 rounded-[32px] bg-(--k-glass) p-6 text-(--k-text) shadow-(--k-shadow)", className)}>
-      <div className="text-[17px] leading-tight text-(--k-muted)">{label}</div>
+    <div className={cx("flex h-full min-w-0 flex-col rounded-[32px] bg-(--k-glass) p-8 text-(--k-text) shadow-(--k-shadow)", className)}>
+      <div className="flex items-center gap-4 text-[19px] leading-none text-(--k-muted)">
+        {icon && <span className="flex size-[52px] shrink-0 items-center justify-center rounded-full border border-(--k-border) text-(--k-text)">{icon}</span>}
+        {label}
+      </div>
       {value != null && (
-        <div className="flex items-baseline gap-1.5">
-          <span className="text-[46px] leading-[0.9] font-medium tracking-[-0.03em] tabular-nums">{value}</span>
-          {unit && <span className="text-[17px] font-medium">{unit}</span>}
+        <div className="mt-10 flex items-baseline gap-2 font-display font-bold tracking-[-0.03em]">
+          <span className="text-[clamp(48px,4.8vw,68px)] leading-[0.9] tabular-nums">{value}</span>
+          {unit && <span className="text-[clamp(48px,4.8vw,68px)] leading-[0.9]">{unit}</span>}
         </div>
       )}
-      {p !== null && (
-        <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p * 100)} className="h-[6px] overflow-hidden rounded-full bg-(--k-surface2)">
-          <div className="h-full rounded-full bg-(--k-text) transition-[width] duration-200" style={{ width: `${(p * 100).toFixed(1)}%` }} />
-        </div>
-      )}
+      {caption && <div className="mt-4 text-[21px] leading-tight text-(--k-faint)">{caption}</div>}
+      {p !== null && <StepProgress value={p} label={label} className="mt-7 h-[20px]!" />}
+      {action && <div className="mt-auto pt-9">{action}</div>}
     </div>
   );
 }
