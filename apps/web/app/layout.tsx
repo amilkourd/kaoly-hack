@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   description: "Frost brings refrigeration service teams in Paris and Lyon together. Every repair informs the next.",
 };
 
-export const viewport: Viewport = { themeColor: "#accacf" };
+export const viewport: Viewport = { themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

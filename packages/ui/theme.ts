@@ -1,25 +1,26 @@
 /**
- * Thème Frost — clair. Couleurs échantillonnées dans design/assets/frost-glacier-sans-logo-4K.png
- * (node design/assets/build-backdrop.mjs affiche les relevés) et dans les références design/references/.
+ * Thème Frost — blanc, tout simple (décision d'Amil, 19 déc. : plus de fond glacier, plus de verre teinté).
+ * Surfaces blanches ou gris très clair, bordures fines, texte presque noir, UN accent (turquoise), rouge = alerte.
+ * Les instruments sombres (rail, carte du trajet, pastille de relevé) portent le style.
  * Les composants n'utilisent que les variables CSS `--k-*` (posées sur <html> par apps/web/app/layout.tsx via `themeVars`).
  * Les NOMS sont stables depuis le brouillon ; seules les valeurs ont changé, et des noms ont été ajoutés.
  */
 export const tokens = {
-  // Ciel du glacier (#accacf) = fond ; encre sombre sur panneaux clairs.
-  sky: "#accacf",
-  bg: "#accacf",
-  text: "#111a1e",
-  muted: "#54666b",
-  faint: "#85989d",
-  // Panneaux de verre CLAIRS posés sur l'image (R2 transposée) et cartes papier (moitié claire de R4).
-  glass: "rgba(255,255,255,0.52)",
-  glassStrong: "rgba(255,255,255,0.72)",
-  glassEdge: "rgba(255,255,255,0.55)",
-  surface: "#eef4f4",
-  surface2: "#dfe9ea",
-  surface3: "#d0dddf",
-  border: "rgba(17,26,30,0.08)",
-  borderStrong: "rgba(17,26,30,0.16)",
+  // Fond blanc uni. `sky` reste un alias de `bg` (nom gardé pour compatibilité).
+  sky: "#ffffff",
+  bg: "#ffffff",
+  text: "#111417",
+  muted: "#62696c",
+  faint: "#9aa1a4",
+  // « glass » = carte blanche à bordure fine (nom gardé) ; « surface » = gris très clair.
+  glass: "#ffffff",
+  glassStrong: "#f4f5f5",
+  glassEdge: "rgba(17,20,23,0.08)",
+  surface: "#f6f7f7",
+  surface2: "#eef0f0",
+  surface3: "#e4e7e7",
+  border: "rgba(17,20,23,0.09)",
+  borderStrong: "rgba(17,20,23,0.18)",
   // Instruments sombres (R1, R3, pastille R4), posés sur le clair.
   rail: "#000000",
   night: "#111417",
@@ -34,27 +35,27 @@ export const tokens = {
   accentInk: "#0e7c87",
   accentSoft: "rgba(53,188,198,0.16)",
   accentGlow: "rgba(76,196,206,0.5)",
-  ice: "#97dadc",
-  // Rehauts : ivoire chaud des crêtes (#f2ecda).
-  ivory: "#f2ecda",
-  ivoryInk: "#8c7446",
-  // Villes : deux tons tirés de l'image (ciel profond, crête chaude) — libellé d'abord, couleur ensuite.
-  paris: "#4c6c75",
-  parisSoft: "rgba(76,108,117,0.12)",
-  lyon: "#8c7446",
-  lyonSoft: "rgba(140,116,70,0.14)",
+  ice: "#d7f1f3",
+  // Neutres (anciens rehauts ivoire).
+  ivory: "#f1f1ef",
+  ivoryInk: "#62696c",
+  // Villes : le nom suffit, pas de couleur.
+  paris: "#62696c",
+  parisSoft: "rgba(17,20,23,0.06)",
+  lyon: "#62696c",
+  lyonSoft: "rgba(17,20,23,0.06)",
   // Statuts : gris + turquoise pour ce qui vit + rouge pour l'alerte (R3).
-  info: "#7b8d92",
-  warning: "#8c7446",
-  planned: "#4c6c75",
+  info: "#8a9194",
+  warning: "#62696c",
+  planned: "#62696c",
   progress: "#35bcc6",
-  success: "#111a1e",
+  success: "#111417",
   danger: "#dd2d37",
-  infoSoft: "rgba(123,141,146,0.14)",
-  warningSoft: "rgba(140,116,70,0.14)",
-  plannedSoft: "rgba(76,108,117,0.12)",
+  infoSoft: "rgba(17,20,23,0.06)",
+  warningSoft: "rgba(17,20,23,0.06)",
+  plannedSoft: "rgba(17,20,23,0.06)",
   progressSoft: "rgba(53,188,198,0.16)",
-  successSoft: "rgba(17,26,30,0.08)",
+  successSoft: "rgba(17,20,23,0.06)",
   dangerSoft: "rgba(221,45,55,0.12)",
   // Argent (R5) : dégradé chaud rouge corail → orange → jaune pâle → blanc. Réservé aux flux d'argent.
   money1: "#ff4d3d",
@@ -65,9 +66,9 @@ export const tokens = {
   weightPos: "#35bcc6",
   weightNeg: "#ff8a3d",
   neuronGlow: "#97dadc",
-  // Ombres légères, comme sous la carte photo de R4 et la carte empilée de R6.
-  shadow: "0 1px 1px rgba(17,26,30,0.03), 0 10px 28px -14px rgba(17,26,30,0.22)",
-  shadowLift: "0 2px 4px rgba(17,26,30,0.06), 0 22px 44px -20px rgba(17,26,30,0.5)",
+  // Ombres très légères ; la bordure fine fait le travail.
+  shadow: "0 1px 2px rgba(17,20,23,0.04)",
+  shadowLift: "0 1px 2px rgba(17,20,23,0.06), 0 14px 28px -20px rgba(17,20,23,0.32)",
   // Rayons, mesurés sur les références : verre R2 ≈ 20, instruments R1/R3 ≈ 32, carte média R4 ≈ 36.
   radiusCard: "20px",
   radiusInner: "14px",

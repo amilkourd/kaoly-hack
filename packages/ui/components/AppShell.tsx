@@ -1,7 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
 import { FrostLogo } from "./FrostLogo";
-import { GlacierBackdrop } from "./GlacierBackdrop";
 import { cx } from "./cx";
 
 export type ShellItem = { id: string; label: string; icon: ReactNode; href?: string };
@@ -50,15 +49,15 @@ export function AppShell({ items, activeId, onSelect, backdrop, footerItems, acc
         {footerItems?.map((it) => <RailItem key={it.id} it={it} active={it.id === activeId} onSelect={onSelect} />)}
         {account && <div className="flex size-[42px] items-center justify-center">{account}</div>}
       </nav>
-      <div className="relative min-w-0 flex-1 overflow-hidden rounded-[20px] bg-(--k-sky) text-(--k-text)">
-        {backdrop === undefined ? <GlacierBackdrop /> : backdrop}
+      <div className="relative min-w-0 flex-1 overflow-hidden rounded-[20px] bg-(--k-bg) text-(--k-text)">
+        {backdrop}
         <div className="relative h-full overflow-y-auto">{children}</div>
       </div>
     </div>
   );
 }
 
-/** Ancien nom du fond (trame de points) : rend désormais le glacier de marque. */
-export function DitherBackdrop({ className }: { className?: string }) {
-  return <GlacierBackdrop className={className} />;
+/** Ancien fond décoratif : ne rend plus rien (fond blanc uni). Export gardé pour compatibilité. */
+export function DitherBackdrop(_props: { className?: string }) {
+  return null;
 }

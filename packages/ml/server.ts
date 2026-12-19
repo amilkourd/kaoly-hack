@@ -12,3 +12,7 @@ export async function predict(input: PredictInput): Promise<Prediction & { sourc
   const s = await loadServingModel();
   return { ...predictWith(s.model, input), modelRunId: s.runId, source: s.source };
 }
+
+// Cerveau Brévane (§3 bis)
+export { ask, contextFor } from "./brain";
+export type { AskRequest, AskResponse, BrainSource, ContextForResponse, BrainRole } from "./brain/types";

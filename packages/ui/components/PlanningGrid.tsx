@@ -37,7 +37,7 @@ export function PlanningGrid({ technicians, slots, blocks, onMove, className }: 
   const [over, setOver] = useState<string | null>(null);
   const cols = `160px repeat(${slots.length}, minmax(56px, 1fr))`;
   return (
-    <div className={cx("overflow-auto rounded-[20px] bg-(--k-glass) shadow-(--k-shadow) backdrop-blur-2xl", className)}>
+    <div className={cx("overflow-auto rounded-[20px] border border-(--k-border) bg-(--k-glass) shadow-(--k-shadow)", className)}>
       <div className="grid min-w-max text-xs" style={{ gridTemplateColumns: cols }}>
         <div className="sticky left-0 z-10 border-b border-(--k-border) bg-(--k-surface) px-4 py-2.5 text-(--k-muted)">Technician</div>
         {slots.map((s) => (
