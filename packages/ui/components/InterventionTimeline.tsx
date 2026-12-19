@@ -49,7 +49,7 @@ export function InterventionTimeline({ steps, eta, aside, className }: Intervent
           {aside}
         </div>
       )}
-      <ol className={cx("relative flex flex-col py-[34px] pr-6 pl-[38px]", aside && "max-w-[62%]")}>
+      <ol className={cx("relative flex flex-col py-[34px] pr-6 pl-[38px]", !!aside && "max-w-[62%]")}>
         {steps.map((s, i) => {
           const last = i === steps.length - 1;
           const lit = s.state === "done";

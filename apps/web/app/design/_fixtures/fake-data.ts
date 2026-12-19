@@ -1,5 +1,5 @@
 /**
- * DONNÉES FACTICES — maquettes /design uniquement.
+ * DONNÉES FACTICES (sample data) — maquettes /design uniquement.
  * Aucun de ces noms, montants ou pourcentages ne vient des données Brévane.
  * Ils servent à juger la mise en page ; les apps réelles lisent Supabase.
  */
@@ -28,21 +28,17 @@ export const FAKE_INTERVENTIONS: FakeIntervention[] = [
 export const FAKE_TRANSCRIPT: TranscriptItem[] = [
   { kind: "message", channel: "appel", from: "client", text: "Bonjour, ma chambre froide ne descend plus en dessous de 8 °C depuis ce matin.", at: "14:00" },
   { kind: "message", channel: "appel", from: "agent", text: "Je vous retrouve… Vous êtes bien la boulangerie du 11e ? Est-ce que vous voyez du givre sur l'évaporateur ?", at: "14:00" },
-  { kind: "action", label: "Client retrouvé", detail: "fiche Paris (factice)", at: "14:00" },
+  { kind: "action", label: "Customer found", detail: "Paris record (sample)", at: "14:00" },
   { kind: "message", channel: "appel", from: "client", text: "Non, pas de givre, mais le moteur tourne sans arrêt.", at: "14:01" },
-  { kind: "action", label: "Diagnostic prédit", detail: "fuite de fluide · 82 %", at: "14:01" },
-  { kind: "action", label: "Intervention créée", detail: "à valider par le bureau", at: "14:02" },
+  { kind: "action", label: "Possible cause", detail: "Fuite de fluide · 82 %", at: "14:01" },
+  { kind: "action", label: "Request created", detail: "to be validated by the office", at: "14:02" },
   { kind: "message", channel: "whatsapp", from: "agent", text: "Votre demande est enregistrée. Un technicien vous recontacte pour le créneau.", at: "14:02" },
 ];
 
 export const FAKE_CONTEXT: ContextChip[] = [
-  { kind: "intervention", label: "Interv.", value: "#F-0001" },
-  { kind: "machine", label: "Machine", value: "Chambre froide 6 m³" },
-  { kind: "historique", label: "Historique", value: "2 pannes / 12 mois" },
-  { kind: "appel", label: "Appel", value: "14:00, 2 min" },
-  { kind: "heure", label: "Heure", value: "16:42" },
-  { kind: "lieu", label: "Lieu", value: "Paris 11e" },
-  { kind: "meteo", label: "Ext.", value: "6 °C" },
+  { kind: "machine", label: "Equipment", value: "Chambre froide 6 m³" },
+  { kind: "historique", label: "History", value: "2 faults / 12 months" },
+  { kind: "lieu", label: "Place", value: "Paris 11e" },
 ];
 
 export const FAKE_TECHS: PlanningTechnician[] = [
@@ -60,18 +56,18 @@ export const FAKE_BLOCKS: PlanningBlock[] = [
   { id: "b2", technicianId: "p3", start: 5, span: 2, label: "Restaurant A", status: "planifie" },
   { id: "b3", technicianId: "l1", start: 4, span: 3, label: "Supérette B", status: "en_cours" },
   { id: "b4", technicianId: "l2", start: 1, span: 2, label: "Hôtel D", status: "probleme" },
-  { id: "b5", technicianId: "p4", start: 7, span: 2, label: "Boulangerie (à valider)", status: "a_valider" },
+  { id: "b5", technicianId: "p4", start: 7, span: 2, label: "Boulangerie (to validate)", status: "a_valider" },
 ];
 
 export const FAKE_POINTS: OpsMapPoint[] = [
-  { id: "f1", kind: "intervention", site: "paris", lat: 48.859, lng: 2.38, label: "Boulangerie Exemple — à valider", status: "a_valider" },
-  { id: "f3", kind: "intervention", site: "paris", lat: 48.841, lng: 2.29, label: "Restaurant Fictif A — planifié", status: "planifie" },
-  { id: "f5", kind: "intervention", site: "paris", lat: 48.887, lng: 2.384, label: "Cantine Fictive C — terminé", status: "termine" },
+  { id: "f1", kind: "intervention", site: "paris", lat: 48.859, lng: 2.3795, label: "Boulangerie Exemple — to validate", status: "a_valider" },
+  { id: "f3", kind: "intervention", site: "paris", lat: 48.841, lng: 2.29, label: "Restaurant Fictif A — scheduled", status: "planifie" },
+  { id: "f5", kind: "intervention", site: "paris", lat: 48.887, lng: 2.384, label: "Cantine Fictive C — done", status: "termine" },
   { id: "tp1", kind: "technicien", site: "paris", lat: 48.872, lng: 2.35, label: "Tech. P-01" },
-  { id: "tp3", kind: "technicien", site: "paris", lat: 48.83, lng: 2.33, label: "Tech. P-03" },
-  { id: "f2", kind: "intervention", site: "lyon", lat: 45.76, lng: 4.86, label: "Traiteur Démo — nouveau", status: "nouveau" },
-  { id: "f4", kind: "intervention", site: "lyon", lat: 45.771, lng: 4.88, label: "Supérette Test B — en cours", status: "en_cours" },
-  { id: "f6", kind: "intervention", site: "lyon", lat: 45.75, lng: 4.828, label: "Hôtel Démo D — problème", status: "probleme" },
+  { id: "tp3", kind: "technicien", site: "paris", lat: 48.832, lng: 2.318, label: "Tech. P-04" },
+  { id: "f2", kind: "intervention", site: "lyon", lat: 45.76, lng: 4.86, label: "Traiteur Démo — new", status: "nouveau" },
+  { id: "f4", kind: "intervention", site: "lyon", lat: 45.771, lng: 4.88, label: "Supérette Test B — in progress", status: "en_cours" },
+  { id: "f6", kind: "intervention", site: "lyon", lat: 45.75, lng: 4.828, label: "Hôtel Démo D — issue", status: "probleme" },
   { id: "tl1", kind: "technicien", site: "lyon", lat: 45.77, lng: 4.875, label: "Tech. L-01" },
 ];
 
@@ -135,16 +131,17 @@ export const FAKE_TODAY_JOBS = [
 ];
 
 export const FAKE_TIMELINE = [
-  { label: "Appel reçu", detail: "« ne descend plus sous 8 °C »", state: "done" as const, at: "14:00" },
-  { label: "Panne prédite", detail: "Fuite de fluide · 82 %", state: "done" as const, at: "14:01" },
-  { label: "Validée par le bureau", detail: "1 clic", state: "done" as const, at: "14:03" },
-  { label: "Technicien en route", detail: "Tech. P-03 · pièce chargée", state: "current" as const, at: "14:20" },
-  { label: "Rapport + facture", state: "todo" as const },
+  { label: "Call received", detail: "« ne descend plus sous 8 °C »", state: "done" as const, at: "14:00" },
+  { label: "Possible cause", detail: "Fuite de fluide · 82 %", state: "done" as const, at: "14:01" },
+  { label: "Validated by the office", detail: "1 click", state: "done" as const, at: "14:03" },
+  { label: "Technician on the way", detail: "Tech. P-03 · part loaded", state: "current" as const, at: "14:20" },
+  { label: "Report and invoice", state: "todo" as const },
 ];
 
+/** Tracé : vrai itinéraire routier dans Paris (API Mapbox Directions, relevé une fois) entre deux points arbitraires — aucun lien avec les données du cas. */
 export const FAKE_ROUTE = {
   site: "paris" as const,
-  path: [[2.33, 48.83], [2.335, 48.836], [2.345, 48.84], [2.352, 48.846], [2.36, 48.85], [2.37, 48.853], [2.38, 48.859]] as [number, number][],
+  path: [[2.35182,48.84614],[2.35176,48.84628],[2.35172,48.8464],[2.35176,48.84669],[2.35188,48.84678],[2.35278,48.84731],[2.35323,48.84746],[2.35337,48.84755],[2.35393,48.84791],[2.35532,48.84882],[2.35553,48.84895],[2.3557,48.84906],[2.35587,48.84917],[2.35609,48.84933],[2.35632,48.84938],[2.35676,48.84941],[2.35692,48.84946],[2.357,48.84949],[2.35893,48.85007],[2.359,48.85009],[2.35906,48.85011],[2.35964,48.85029],[2.3601,48.85042],[2.3612,48.85075],[2.36128,48.85077],[2.36143,48.85083],[2.36201,48.851],[2.36225,48.85107],[2.36252,48.85116],[2.36261,48.85118],[2.36278,48.85124],[2.36309,48.85133],[2.36356,48.85147],[2.36376,48.85153],[2.36545,48.85204],[2.36554,48.85207],[2.36595,48.85219],[2.36622,48.85227],[2.36649,48.85235],[2.36684,48.85246],[2.36706,48.85252],[2.36782,48.85276],[2.36805,48.85283],[2.36836,48.85286],[2.36846,48.85299],[2.36854,48.85311],[2.3686,48.85325],[2.36868,48.8534],[2.36875,48.85346],[2.36885,48.85351],[2.36898,48.85355],[2.36913,48.85356],[2.36931,48.85354],[2.36944,48.85352],[2.36956,48.85347],[2.36968,48.85336],[2.37006,48.8533],[2.37015,48.8533],[2.37029,48.85328],[2.37046,48.85343],[2.37127,48.85424],[2.37133,48.85429],[2.37144,48.85434],[2.37183,48.85446],[2.37267,48.85476],[2.37308,48.85491],[2.37366,48.85517],[2.37406,48.85536],[2.37442,48.85552],[2.3746,48.85558],[2.37509,48.85576],[2.37528,48.85584],[2.37559,48.85596],[2.37678,48.85638],[2.37719,48.85653],[2.37777,48.85674],[2.37795,48.8568],[2.37857,48.85703],[2.37934,48.85732],[2.37968,48.85742],[2.37994,48.85761],[2.38005,48.85765],[2.38016,48.85766],[2.38026,48.85763],[2.38031,48.85763],[2.38042,48.85766],[2.38046,48.85768],[2.38051,48.85773],[2.38053,48.85778],[2.38052,48.85784],[2.38049,48.85788],[2.38044,48.85792],[2.38038,48.85795],[2.3803,48.85796],[2.3803,48.85806],[2.3801,48.85832],[2.38003,48.85841],[2.37988,48.85861],[2.37959,48.85903]] as [number, number][],
   eta: { value: "20", unit: "minutes", label: "Tech. P-03" },
 };
 
@@ -169,3 +166,16 @@ export const FAKE_MONEY = {
     { source: "Admin", target: "Pertes évitables", value: 18 },
   ],
 };
+
+/** Fiche de la demande sélectionnée (maquette) : les trois étapes à ne pas confondre. */
+export const FAKE_STAGES = {
+  report: "Ma chambre froide ne descend plus en dessous de 8 °C depuis ce matin.",
+  possibleCause: { label: "Fuite de fluide frigorigène", confidence: 0.82, note: "Suggested by the diagnostic model when the request was created." },
+  confirmed: null,
+};
+
+export const FAKE_ROLES = [
+  { id: "paris", label: "Paris office" },
+  { id: "lyon", label: "Lyon office" },
+  { id: "ceo", label: "CEO" },
+];
