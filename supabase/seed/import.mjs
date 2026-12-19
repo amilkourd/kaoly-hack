@@ -218,9 +218,24 @@ async function importAircall(db) {
       nz(r.motif), nz(r.note)]));
 }
 
+async function importDevis(db) {
+  const rows = read('commerce/devis.csv');
+  const { rows: cl } = await db.query('select id from public.clients');
+  const known = new Set(cl.map((c) => c.id));
+  const cols = ['id', 'site', 'source_site', 'client_id', 'client_ref', 'date_demande', 'date_envoi', 'date_reponse', 'origine', 'objet',
+    'montant_ht', 'statut', 'redige_par', 'intervention_liee'];
+  const out = rows.map((r) => {
+    const site = agenceToSite(r.agence);
+    return [r.devis_id, site, site, known.has(nz(r.client_ref)) ? nz(r.client_ref) : null, nz(r.client_ref), parseFrDate(r.date_demande),
+      parseFrDate(r.date_envoi), parseFrDate(r.date_reponse), nz(r.origine), nz(r.objet), parseFrenchNumber(r.montant_ht), nz(r.statut),
+      nz(r.redige_par), nz(r.intervention_liee)];
+  });
+  return upsert(db, 'devis', cols, out);
+}
+
 const STEPS = { employes: importEmployes, clients: importClients, equipements: importEquipements,
   planning: importPlanning, interventions: importInterventions, factures: importFactures,
-  contrats: importContrats, pieces: importPieces, pieces_utilisees: importPiecesUtilisees, appels_aircall: importAircall };
+  contrats: importContrats, pieces: importPieces, pieces_utilisees: importPiecesUtilisees, appels_aircall: importAircall, devis: importDevis };
 
 const want = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(STEPS);
 const db = await connect();

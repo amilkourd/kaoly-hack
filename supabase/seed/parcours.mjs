@@ -21,6 +21,7 @@ const err = (r) => (r.error ? `${r.error.code ?? ''} ${r.error.message}` : '');
 
 let id = null;
 let videoPath = null;
+let devisSnapshot = null;
 const kpi = async () => (await anon.from('v_admin_hours').select('indicateur, nombre, heures').eq('section', 'realised_since_go_live')).data ?? [];
 const pick = (rows, k) => rows.find((r) => r.indicateur === k) ?? {};
 
@@ -106,6 +107,16 @@ try {
     `appels Kelvin ${k0}→${k1} (${pick(after, 'kelvin_intake_calls').heures} h), validations ${v0}→${v1}, rapports ${r0}→${r1}, net ${pick(after, 'net_hours_freed').heures} h`);
   const kc = (await anon.from('v_kpi_ceo').select('interventions_creees_par_agents, validations_bureau').single()).data;
   step(11, 'v_kpi_ceo', !!kc && kc.interventions_creees_par_agents >= 1, `interventions créées par agents ${kc?.interventions_creees_par_agents}, validations ${kc?.validations_bureau}`);
+  // 12. devis : le bureau valide un devis rédigé (« a_envoyer ») → envoyé ; ligne restaurée ensuite
+  const dv = (await anon.from('devis').select('*').eq('statut', 'a_envoyer').order('id').limit(1)).data?.[0];
+  if (dv) {
+    devisSnapshot = dv;
+    r = await anon.rpc('log_validation', { p_objet_type: 'devis', p_objet_id: dv.id, p_decision: 'valide', p_duree_sec: 6, p_role: TAG,
+      p_avant: { montant_ht: dv.montant_ht, statut: dv.statut } });
+    const dv2 = (await anon.from('devis').select('statut, date_envoi, valide_par').eq('id', dv.id).single()).data;
+    step(12, 'devis validé (log_validation)', !r.error && dv2?.statut === 'en_attente' && !!dv2?.date_envoi,
+      r.error ? err(r) : `${dv.id} ${dv.objet} ${dv.montant_ht} € : ${dv.statut} → ${dv2?.statut}, envoyé le ${dv2?.date_envoi}`);
+  } else step(12, 'devis validé (log_validation)', false, 'aucun devis a_envoyer');
 } catch (e) {
   if (e.message !== 'stop') step('!', 'exception', false, e.message);
 } finally {
@@ -121,10 +132,17 @@ try {
     await admin.from('agent_actions').delete().eq('objet_id', id);
     await admin.from('interventions').delete().eq('id', id);
   }
+  if (devisSnapshot) {
+    const { id: did, statut, date_envoi, montant_ht, valide_at, valide_par } = devisSnapshot;
+    await admin.from('devis').update({ statut, date_envoi, montant_ht, valide_at, valide_par }).eq('id', did);
+    await admin.from('validations').delete().eq('objet_id', did).eq('role', TAG);
+    await admin.from('agent_actions').delete().eq('objet_id', did).eq('agent', TAG);
+  }
   await admin.from('agent_actions').delete().eq('agent', TAG);
   const left = id ? (await admin.from('interventions').select('id').eq('id', id)).data?.length : 0;
   const keep = (await admin.from('interventions').select('id').eq('id', 'INT-PAR-261219-0010')).data?.length;
-  console.log(`nettoyage : ${id ?? '—'} ${left ? 'NON supprimée !' : 'supprimée'} ; INT-PAR-261219-0010 ${keep ? 'intacte' : 'absente'}`);
+  const dvBack = devisSnapshot ? (await admin.from('devis').select('statut').eq('id', devisSnapshot.id).single()).data?.statut : null;
+  console.log(`nettoyage : ${id ?? '—'} ${left ? 'NON supprimée !' : 'supprimée'} ; INT-PAR-261219-0010 ${keep ? 'intacte' : 'absente'}${devisSnapshot ? ` ; devis ${devisSnapshot.id} restauré (${dvBack})` : ''}`);
   console.log(failures ? `${failures} étape(s) en échec` : 'parcours complet OK');
   process.exit(failures ? 1 : 0);
 }

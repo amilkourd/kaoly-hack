@@ -78,6 +78,16 @@ describe.skipIf(!HAS_DB)('réconciliation import ↔ data/ (par site)', () => {
     }
   });
 
+  it('devis : nombre et total HT par site', async () => {
+    const dv = csv('commerce/devis.csv');
+    const base = await bySite(`select site, count(*) n, sum(montant_ht) ht from devis where not est_test group by site`);
+    for (const [site, agence] of [['paris', /gennevilliers/i], ['lyon', /v[ée]nissieux/i]] as const) {
+      const rows = dv.filter((r) => agence.test(r.agence));
+      expect(Number(base[site].n)).toBe(rows.length);
+      expect(cents(Number(base[site].ht))).toBe(cents(rows.reduce((a, r) => a + num(r.montant_ht), 0)));
+    }
+  });
+
   it('planning, salariés, pièces utilisées, appels', async () => {
     const [r] = await q(`select (select count(*) from planning) planning, (select count(*) from employes) employes,
       (select count(*) from pieces_utilisees where source = 'import') pu, (select sum(quantite) from pieces_utilisees where source = 'import') pu_qte,
