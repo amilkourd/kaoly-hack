@@ -50,7 +50,7 @@ export type ConsoleCard = {
   status: InterventionStatus;
   statusLabel: string;
   /** Steps reached / total, from the stored state (see steps in the record). */
-  progress: number;
+  progress: number | null;
   /** Technician assigned and both positions known. */
   route: CardRoute | null;
   /** true while the record says the technician is on site (statut en_cours). */
@@ -183,7 +183,8 @@ function cardOf(i: QueueItem, pred: Prediction | null, group: ConsoleCard["group
     receivedAt: group === "request" ? hhmm(i.date_demande ?? i.created_at) ?? null : null,
     status: uiStatus(i),
     statusLabel: statusLabel(i),
-    progress: steps.filter((s) => s.state === "done").length / steps.length,
+    // Real progress of the job itself: only once the technician is on site or done. Nothing to show before.
+    progress: i.statut === "en_cours" || i.statut === "terminee" ? (steps.filter((s) => s.state === "done").length + (i.statut === "en_cours" ? 0.5 : 0)) / steps.length : null,
     route: routeOf(i),
     onSite: i.statut === "en_cours",
     live,

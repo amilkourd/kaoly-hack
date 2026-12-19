@@ -161,7 +161,7 @@ export function BureauConsole() {
         <div className="flex min-w-0 items-center gap-4">
           <h1 className="sr-only">Office console</h1>
           <span className="truncate text-[15px] text-(--k-muted)" role="status">
-            {[day ? niceDay(day, { long: true }) : "Loading…", rt.state === "live" ? `Live${last ? ` · ${last}` : ""}` : rt.state === "connecting" ? "Connecting…" : "Live connection lost · decisions are disabled"].join(" · ")}
+            {rt.state === "lost" ? "Connection lost" : null}
           </span>
           <span className="flex-1" />
           <RoleSwitcher roles={DEMO_ROLES} value={role} onChange={pickRole} />
@@ -270,7 +270,7 @@ function Queue(p: RowCtx & { loading: boolean; loadError: string | null; incomin
       ) : (
         <>
           {p.incoming.length === 0 ? (
-            <Notice className="px-2">No request waiting. New requests from Kelvin appear here live.</Notice>
+            null
           ) : (
             p.incoming.map((i) => <Card key={i.id} i={i} p={p} time={hhmm(i.date_demande ?? i.created_at)} />)
           )}
