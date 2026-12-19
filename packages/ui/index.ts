@@ -1,5 +1,16 @@
 export * from "./types";
-export { tokens, themeVars } from "./theme.draft";
+export { tokens, themeVars, type Tokens } from "./theme";
+export * from "./icons";
+// Marque et coque
+export * from "./components/FrostLogo";
+export * from "./components/GlacierBackdrop";
+export * from "./components/AppShell";
+// Primitives de mise en page : Panel, GlassPanel, Page, PageHeader, SectionHeader, PageGrid, Stack, Caption, Notice,
+// BigNumber, LinkButton, SegmentedControl, Tabs
+export * from "./components/layout";
+export * from "./components/StatBar";
+export * from "./components/DiagnosisStages";
+// Composants métier
 export * from "./components/StatusPill";
 export * from "./components/SiteBadge";
 export * from "./components/KpiTile";
@@ -21,6 +32,5 @@ export * from "./components/RoleSwitcher";
 export * from "./components/StatCounters";
 export * from "./components/InterventionTimeline";
 export * from "./components/UploadRow";
-export * from "./components/AppShell";
 export * from "./components/MoneyFlow";
 export * from "./status";

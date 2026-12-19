@@ -1,58 +1,83 @@
-# Design notes — Brévane 2.0 (ui-designer)
+# Design notes — Frost (ui-redesign)
 
-Les 7 références d'Amil (`design/references/`, reçues à 14h12) **priment** sur `docs/REFERENCES.md`.
-Thème : `packages/shared/theme.ts` absent → **`packages/ui/theme.draft.ts`** (brouillon aligné sur ces 7 images).
+Refonte du 19 déc. après le refus des premiers concepts (« AI slop »). Règle unique : **à côté de sa référence, chaque composant doit sembler venir du même designer.** On part d'une ZONE précise d'une référence (recadrée dans `design/references/crops/`), on en reprend structure, proportions, rayons, échelle de texte, espacements et traitement de surface ; on ne change que le contenu et la palette. Sans référence : le plus sobre possible. Dans le doute : on enlève.
 
-| # | Fichier | Ce qu'on prend |
-|---|---|---|
-| R1 | `bureau_widget-trajet-timeline-teal.jpg` | Timeline verticale à nœuds lumineux (fait / en cours / à venir), carte quasi noire, **un seul tracé teal lumineux**, ETA en gros chiffre + unité en petit |
-| R2 | `general_rail-noir-cartes-verre-fond-trame.jpg` | Coque : **rail noir d'icônes seules**, grand panneau très arrondi, **cartes en verre dépoli** posées sur une image tramée (pixels), bloc de code sombre |
-| R3 | `general_widget-gros-chiffres-trace-jaune.jpg` | **Libellé gris petit + très gros chiffre + unité minuscule**, tracé jaune en dégradé, **pastille ronde rouge** pour l'alerte |
-| R4 | `terrain_cartes-media-pastilles.jpg` | Grande carte média très arrondie, **pastille d'info en surimpression (« −8 °C »)**, puces pilule à icône, contrôle segmenté, carrousel de vignettes |
-| R5 | `ceo_sankey-flux-sombre.jpg` | **Flux Sankey** sur noir, rubans translucides en **dégradé chaud rouge → orange → jaune → blanc**, typo minuscule |
-| R6 | `terrain_carte-souvenir-refuser-voix-valider.jpg` | 3 **compteurs mono** en haut, carte empilée sur image tramée (titre + extrait), **barre de 3 actions pilule ✕ / onde vocale / ✓**, navigation pilule en bas |
-| R7 | `general_upload-panneau-sombre-fond-peint.jpg` | Panneau sombre sur fond d'image, **zone de dépôt en pointillés**, ligne de fichier + barre de progression, bouton pleine largeur, palette de recherche à interrupteurs |
+Marque : `design/BRANDING.md` fait foi (produit **Frost**, assistant **Kelvin**, interface en **anglais**, données du cas en français). Thème : `packages/ui/theme.ts` (source unique, exposée en variables CSS `--k-*` par le layout racine).
 
-## Direction visuelle en 5 règles
+## Thème clair sur glacier — et l'arbitrage sombre / clair
 
-1. **Noir profond, surfaces grises très arrondies.** Fond `#070708`, cartes `surface` (gris 8–12 %), rayons généreux : 28 px pour les cartes, pilules pour tout ce qui est cliquable. Pas de bordure dure : un filet blanc à 8 % suffit. (R1, R2, R3, R6)
-2. **Le chiffre est le héros.** Libellé gris 12 px au-dessus, valeur énorme (40–56 px, chasse fixe tabulaire), unité minuscule à côté (`120 m`, `26 h`, `82 %`). Les compteurs sont en mono. (R3, R6)
-3. **Un seul accent lumineux : le teal.** Il marque ce qui vit (IA, en direct, trajet, étape en cours) et il **luit** (halo). Tout le reste est en niveaux de gris. Exceptions codifiées : rouge = alerte (pastille ronde), **dégradé chaud rouge → jaune → blanc = l'argent** (flux du cockpit). (R1, R3, R5)
-4. **L'image tramée et le verre pour le terrain et l'accueil.** Les médias (vidéo, photo d'équipement) sont traités en trame de points / pixels et portent des **pastilles en verre dépoli** en surimpression (« −8 °C », « 2 pannes / 12 mois »). Le verre ne sert que posé sur une image. (R2, R4, R6, R7)
-5. **Un geste principal, trois au maximum.** Chaque écran a une barre d'action pilule : ✕ refuser / 🎙 dire / ✓ valider. Pas de menu caché, raccourcis clavier au bureau (R / M / V). (R6, R4)
+Les références sont majoritairement sombres, le thème demandé est clair. Arbitrage en deux lignes :
+**la coque suit R2 transposée sur le glacier** (rail noir, panneaux de verre CLAIRS, encre sombre), **les cartes de contenu suivent la moitié claire de R4** ;
+**les « instruments » restent sombres** comme dans leurs références : carte + trajet (R1/R3), pastille de relevé « −8 °C » (R4), bulles de Kelvin.
 
-Cohérence des sens : Paris = gris-bleu froid, Lyon = ambre (le jaune de R3, désaturé) ; statuts en niveaux de gris + une pastille de couleur, jamais de fond plein coloré.
+Palette **prélevée dans `design/assets/frost-glacier-sans-logo-4K.png`** (script `design/assets/build-backdrop.mjs`) : ciel `#accacf` (fond), glace vive `#97dadc`, crevasse `#4cb7c2` → accent `#35bcc6` (**le seul accent vivant** : en direct, trajet, étape en cours), ivoire `#f2ecda` (reflets). Encre `#111a1e`. Rouge `#dd2d37` (prélevé sur R3) réservé à l'alerte. Dégradé chaud de R5 réservé à l'argent. Paris = gris-bleu, Lyon = ocre, en texte seulement.
 
-## Concepts, composant par composant
+Fond : l'image 4K sans logo, servie en AVIF/WebP à 960 / 1600 / 2560 / 3840 px (`apps/web/public/brand/`), ancrée en bas à gauche (`GlacierBackdrop`, et `body` dans `globals.css`). L'original reste dans `design/assets/`.
 
-| Composant | À quoi il ressemble | Réf. | États |
+Typo : titres **Bricolage Grotesque** (fichier local, licence OFL à côté), texte Geist, chiffres tabulaires, Doto (matrice de points) uniquement pour la pastille de relevé R4.
+
+Ombres : deux seulement, légères et froides, mesurées sur R2/R4 — `--k-shadow` (cartes) et `--k-shadow-lift` (instruments sombres). Rayons par famille, pas un rayon unique : 20 px verre (R2), 32 px instruments (R1/R3), 36–40 px média (R4), pilules pour ce qui se clique (R4/R6).
+
+## Densité (retour d'Amil, appliqué partout)
+
+Le moins de texte possible. Pas de légende sous chaque chiffre, pas de sous-titre explicatif, pas de mention en 11 px. **Aucun code technique au premier plan** : des mots humains en anglais + une icône ; le code (`code`, `title`) n'apparaît qu'en info-bulle ou dans le détail. Si un écran paraît plein, on retire des éléments, on ne réduit pas le texte. Les mentions d'honnêteté obligatoires restent, une fois par écran, discrètes (bandeau des maquettes, « The model would approve · 82 % »).
+
+Toujours distingués à l'écran (`DiagnosisStages`) : **Customer report** (les mots du client) / **Possible cause · …** (suggestion du modèle, avec sa confiance) / **Confirmed on site · …** (constat du technicien).
+
+## Icônes : Hugeicons « stroke rounded », trait 1,5 px
+
+Trois candidates rendues à côté du rail de R2 (Hugeicons, Lucide, Tabler ; Phosphor en contrôle) : le rail de R2 **est** quasiment du Hugeicons (mêmes glyphes Analytics, DashboardCircle, Key, BookOpen, Wallet), extrémités rondes et trait fin identiques ; Lucide et Tabler sont plus anguleuses et plus grasses à 22 px.
+Une seule bibliothèque (`@hugeicons/react` + `@hugeicons/core-free-icons`, MIT), **une seule épaisseur** (`ICON_STROKE = 1.5`), toutes ré-exportées par `packages/ui/icons.tsx` (`IconConsole`, `IconCall`, …) : aucune page n'importe la bibliothèque directement.
+
+## Logo
+
+Symbole redessiné en SVG d'après l'image de marque (deux flèches décalées qui convergent + deux rayons libres, extrémités rondes, rayons inégaux), mot « frost » converti en tracés (Inter SemiBold, OFL — approximation du lettrage de l'image). `design/assets/logo/` : symbole seul et symbole + mot, en blanc et en encre ; composant `FrostLogo` ; favicon `apps/web/app/icon.svg`.
+
+## Composant → zone de référence → ce qui est repris
+
+Étape 1 (comparés à l'œil à leur recadrage sur `/design/composants`, colonne « Reference » | « Frost ») :
+
+| Composant | Zone (recadrage) | Repris tel quel | Changé |
 |---|---|---|---|
-| **AppShell** (nouveau) | Rail noir 64 px d'icônes seules à gauche, contenu dans un grand panneau arrondi 28 px | R2 | rôle actif (icône sur pastille grise), survol = libellé en infobulle |
-| **RoleSwitcher** | Contrôle segmenté pilule (comme R4) : Bureau Paris · Bureau Lyon · CEO · Technicien ; 1 clic, pas de mot de passe | R4, R6 | actif = pilule noire pleine |
-| **KpiTile** | Carte noire arrondie : libellé gris, **gros chiffre + petite unité**, variation en petit, **pastille ronde rouge** si alerte | R3, R6 | normal / hausse / baisse / alerte |
-| **StatCounters** (nouveau) | 3 compteurs mono alignés, libellé dessous (« 14 appels · 6 vidéos · 31 validations ») | R6 | — |
-| **InterventionTimeline** (nouveau) | Fil d'une intervention : appel → diagnostic → validé → technicien en route → rapport. Ligne pointillée verticale, nœuds ronds, le nœud en cours **luit en teal** ; ETA en gros en bas | R1 | fait (blanc plein) / en cours (halo teal) / à venir (gris) |
-| **InterventionRow** | Ligne dense sur fond noir : badge ville, client, panne prédite, **confiance en mono**, pastille statut ; ligne « en direct » = point teal qui pulse | R1, R3 | normal / sélectionné (filet teal à gauche) / en direct |
-| **StatusPill / SiteBadge** | Pilule grise, point de couleur seul coloré | R4 | 6 statuts / Paris, Lyon |
-| **ValidationBar** | **Trois pilules** : ✕ (refuser) · onde vocale (modifier en dictant) · ✓ (valider, pilule claire, la plus large) ; à droite « le modèle aurait fait : valider 82 % » en mode ombre | R6 | désactivé / avis du modèle / pas d'avis |
-| **OpsMap** | Carte **éteinte** (Mapbox dark ou trame sans token), points gris, **un seul tracé teal lumineux** = le trajet du technicien sélectionné, **ETA en gros** dans le coin | R1, R3 | sans token (trame, mention explicite) / avec token / point sélectionné |
-| **PlanningGrid** | Techniciens × créneaux sur noir, blocs pilules gris avec point de statut ; bloc saisi = halo teal | R1, R4 | repos / glisser / survol de dépôt |
-| **DenseTable** | Table noire sans grille, en-têtes gris minuscules, chiffres mono à droite, ligne active gris clair | R3, R7 | tri / filtre / navigation clavier |
-| **TranscriptView** | Bulles grises arrondies (client) / plus claires (agent) ; **actions de l'agent intercalées en lignes teal fines** « ⚡ Diagnostic prédit · 82 % » | R1, R6 | appel / WhatsApp / action |
-| **MediaCard** | **Grande carte média 28 px**, image ou vidéo tramée, **pastille verre « −8 °C · relevé »** en haut, puces pilule en bas | R4, R6 | sans vidéo / vidéo / envoi en cours |
-| **ContextChips** | Puces pilule verre avec icône (intervention, machine, historique, appel, heure, lieu, T°) | R4 | sur image (verre) / sur fond (gris) |
-| **CameraCaptureButton** | Déclencheur rond blanc, devient carré rouge en enregistrement, chrono mono au-dessus | R4, R6 | prêt / enregistre / désactivé |
-| **VoiceNoteButton** | Pilule « maintenir pour dicter » avec **onde vocale** ; enregistre = teal | R6 | repos / maintenu / désactivé |
-| **UploadRow** (nouveau) | Ligne de fichier (vidéo) avec barre de progression fine + %, sous une zone pointillée | R7 | en attente / progression / envoyé |
-| **NeuralNetCanvas** | Noir, neurones = points lumineux teal, **connexions = rubans translucides** (épaisseur = \|poids\|), poids positifs teal, négatifs **dégradé chaud** comme R5 ; impulsions par époque | R5, R1 | au repos / entraîne / fini |
-| **AccuracyChart** | Courbe unique **en dégradé** (comme le tracé jaune R3, ici teal), aire sous la courbe très légère, gros chiffre en haut à droite | R3 | vide / en cours / seuil |
-| **DatasetCounter** | StatCounters mono (R6) + étiquette « jeu de démo » quand c'est le cas | R6 | — |
-| **AutomationGauge** | Barres fines grises, remplissage teal quand au-dessus du seuil, seuil = trait rouge | R3 | sous / au-dessus du seuil |
-| **MoneyFlow** (nouveau, cockpit) | **Sankey** : à gauche Paris / Lyon, au milieu les postes, à droite marge / pertes ; rubans translucides en dégradé chaud ; alimenté par les vraies données du cas | R5 | survol d'un ruban = montant |
+| **AppShell** | R2 rail + panneau (`r2-coque`, `r2-rail-haut/bas`) | rail noir 62 px, icônes seules 22 px au pas de 53 px, disque actif 42 px, panneau intérieur rayon 20, marge noire de 6 px | fond = glacier ; logo Frost en tête |
+| **Panel / GlassPanel** | R2 carte verre (`r2-carte-verre`) | verre dépoli rayon 20, padding 22–24, titre 17 px + tuile d'icône sombre 30 px (`SectionHeader`) | verre clair, encre sombre |
+| **KpiTile** | R3 (`r3-gros-chiffre`, `r3-widget`) | libellé 17 px, chiffre 46 px graisse 500, unité 17 px, disque d'alerte 44 px noir à anneau rouge 3 px | surface verre claire (ton `night` disponible) |
+| **InterventionTimeline** | R1 (`r1-timeline`, `r1-carte-trajet`) | carte nuit rayon 32, nœuds 30 px (point 13), tirets 7/5 px, libellé 17 / sous-libellé 13, carte qui déborde à droite, ETA 20 / 13 en bas à droite | accent turquoise glacier au lieu du teal |
+| **OpsMap** | R1 trajet, R3 (`r3-arrivee`) | carte éteinte, un seul tracé lumineux, curseur flèche blanc, nœud d'arrivée cerclé, gros chiffre d'arrivée en bas à gauche | vraies tuiles Mapbox (projection exacte), libellés de carte atténués |
+| **ValidationBar** | R6 (`r6-barre-validation`) | trois pilules 50 px : ✕ · onde (62 px) · ✓, écarts de 10 px, icônes seules | pilules claires ; une ligne d'avis du modèle seulement s'il existe |
+| **MediaCard + ReadingBadge** | R4 (`r4-carte-media`, `r4-pastille`) | photo rayon ~36 dans une carte claire à liseré de 5 px, pastille sombre 46 px rayon 13 en matrice de points, titre sous la photo | pas de carrousel |
+| **StatBar / ContextChips** | R4 (`r4-barre-stats`) | une seule pilule 50 px, icône + valeur, séparations par l'espace | — |
+| **SegmentedControl / Tabs / RoleSwitcher** | R4 (`r4-segmente`) | piste claire, retrait de 3 px, segment actif = pilule noire | — |
+
+Étape 2 (pas encore refaits fidèlement ; seulement passés en clair et en anglais) : TranscriptView (R6/R7), UploadRow (R7), StatCounters (R6), NeuralNetCanvas et MoneyFlow (R5), AccuracyChart, AutomationGauge, DenseTable, PlanningGrid, CameraCaptureButton, VoiceNoteButton ; écrans `/design/ceo`, `/design/labo`, `/design/call`. L'app terrain passe en sombre et appartient à `terrain-redesign`.
+
+## Primitives de mise en page (`@kaoly/ui`) — les pages n'écrivent aucun style
+
+| Primitive | Props |
+|---|---|
+| `AppShell` | `items`, `activeId`, `onSelect`, `footerItems?`, `account?`, `homeHref?`, `backdrop?` (glacier par défaut), `children` |
+| `Page` | `width?: "full" \| "narrow"` |
+| `PageHeader` | `title`, `subtitle?`, `status?`, `actions?` |
+| `SectionHeader` | `title`, `icon?`, `hint?` (info-bulle), `aside?` |
+| `Panel` / `GlassPanel` | `tone?: "glass" \| "paper" \| "night"`, `radius?: "md" \| "lg" \| "xl"`, `padded?`, `as?`, `aria-label?` |
+| `PageGrid` | `columns?: "1" \| "2" \| "3" \| "4" \| "console" \| "sidebar"` |
+| `Stack` | `gap?: "sm" \| "md" \| "lg"` |
+| `LinkButton` | `href`, `variant?: "primary" \| "glass" \| "quiet"`, `size?: "md" \| "lg"`, `icon?`, `trailingIcon?`, `target?`, `rel?` |
+| `Tabs` | `items: {id, label, icon?, content}[]`, `value`, `onChange`, `aria-label` |
+| `SegmentedControl` | `items: {id, label, icon?, hint?}[]`, `value`, `onChange`, `aria-label`, `iconOnly?`, `size?: "sm" \| "md"` |
+| `BigNumber` | `label?`, `value`, `unit?`, `size?: "sm" \| "md" \| "lg"` |
+| `StatBar` | `items: {icon?, value, label?, title?}[]`, `tone?: "paper" \| "glass"` |
+| `DiagnosisStages` | `report?`, `possibleCause?: {label, confidence?, code?, note?}`, `confirmed?: {label, code?, note?}` |
+| `Caption`, `Notice` | texte secondaire ; `Notice tone?: "muted" \| "danger"` |
+| `FrostLogo`, `GlacierBackdrop` | `variant?: "full" \| "symbol"`, `size?`, `color?` · `basePath?` |
+
+Balisage nu : `globals.css` habille `h1`, `h2`, `h3`, `p`, `dt`, `dd`, `[role=alert]` pour qu'une page sans primitive reste propre ; les primitives restent la voie normale.
 
 ---
 
-# Étape B — idées UI/UX écran par écran
+# Idées UI/UX écran par écran (structure conservée)
+
+> Écrit avant la refonte : la **structure** des écrans et le branchement des données restent valables ; les mentions visuelles (« noir », « teal », « tramé », « mono ») sont remplacées par la direction ci-dessus (clair, glacier, turquoise, peu de texte). Les libellés sont désormais en anglais.
 
 Toutes les apps web partagent la **coque R2** (rail noir d'icônes + grand panneau arrondi) et le **RoleSwitcher visible dès l'arrivée** (R4 segmenté, aucun mot de passe). Journée de démo : **2 décembre 2026**.
 
@@ -118,7 +143,7 @@ R1 bureau (timeline + tracé), labo (lueur), call (actions teal), landing · R2 
 
 # Branchement : données réelles → composants (pour les builders)
 
-Les props des composants sont **gelées** à partir de 14h40 (ajouts optionnels seulement). Statut base → statut affiché : `toUiStatus(statut, { valideeAt, creePar })` exporté par `@kaoly/ui` (`a_planifier` → nouveau / à valider, `planifiee` → planifié, `en_cours`, `terminee` → terminé, `en_attente_piece` / `client_absent` / `annulee` → problème). Ville : `interventions.site` (`paris` / `lyon`).
+Les props des composants sont **gelées** (ajouts optionnels seulement). Ajouts de la refonte : `InterventionRow.confidence` accepte `null` (pas de prédiction → rien d'affiché), `InterventionRow.statusLabel` / `code`, `StatusPill.label`, `KpiTile.tone` / `hint` (`period`, `hint` et `alert` passent en info-bulle), `OpsMap.sites` / `variant` / `focus`, `InterventionTimeline.aside`, `ValidationBar.tone`, `MediaCard.overlay` / `alt` / `badge.caption`. Libellé anglais d'un statut de base : `toUiStatusLabel(statut)`. Les 14 codes de panne n'ont pas de libellé officiel : on affiche des mots humains, le code reste en info-bulle (`code`). Statut base → statut affiché : `toUiStatus(statut, { valideeAt, creePar })` exporté par `@kaoly/ui` (`a_planifier` → nouveau / à valider, `planifiee` → planifié, `en_cours`, `terminee` → terminé, `en_attente_piece` / `client_absent` / `annulee` → problème). Ville : `interventions.site` (`paris` / `lyon`).
 
 ## /bureau
 | Composant | Données |

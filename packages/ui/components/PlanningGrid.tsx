@@ -25,29 +25,29 @@ export type PlanningGridProps = {
 };
 
 const STATUS_BG: Record<InterventionStatus, string> = {
-  nouveau: "bg-(--k-info-soft) border-(--k-info) text-(--k-info)",
-  a_valider: "bg-(--k-warning-soft) border-(--k-warning) text-(--k-warning)",
-  planifie: "bg-(--k-planned-soft) border-(--k-planned) text-(--k-planned)",
-  en_cours: "bg-(--k-progress-soft) border-(--k-progress) text-(--k-progress)",
-  termine: "bg-(--k-success-soft) border-(--k-success) text-(--k-success)",
-  probleme: "bg-(--k-danger-soft) border-(--k-danger) text-(--k-danger)",
+  nouveau: "bg-(--k-text)/[0.07] text-(--k-text)",
+  a_valider: "bg-(--k-night) text-white",
+  planifie: "bg-(--k-text)/[0.12] text-(--k-text)",
+  en_cours: "bg-(--k-accent) text-(--k-night)",
+  termine: "bg-(--k-text)/[0.05] text-(--k-muted)",
+  probleme: "bg-(--k-danger) text-white",
 };
 
 export function PlanningGrid({ technicians, slots, blocks, onMove, className }: PlanningGridProps) {
   const [over, setOver] = useState<string | null>(null);
   const cols = `160px repeat(${slots.length}, minmax(56px, 1fr))`;
   return (
-    <div className={cx("overflow-auto rounded-(--k-radius-card) border border-(--k-border) bg-(--k-surface)", className)}>
+    <div className={cx("overflow-auto rounded-[20px] bg-(--k-glass) shadow-(--k-shadow) backdrop-blur-2xl", className)}>
       <div className="grid min-w-max text-xs" style={{ gridTemplateColumns: cols }}>
-        <div className="sticky left-0 z-10 border-b border-(--k-border) bg-(--k-surface) px-3 py-2 text-(--k-muted)">Technicien</div>
+        <div className="sticky left-0 z-10 border-b border-(--k-border) bg-(--k-surface) px-4 py-2.5 text-(--k-muted)">Technician</div>
         {slots.map((s) => (
-          <div key={s} className="border-b border-l border-(--k-border) px-2 py-2 font-mono text-(--k-faint)">{s}</div>
+          <div key={s} className="border-b border-l border-(--k-border) px-2 py-2.5 text-(--k-muted) tabular-nums">{s}</div>
         ))}
         {technicians.map((t) => (
           <div key={t.id} className="contents">
-            <div className="sticky left-0 z-10 flex items-center gap-2 border-b border-(--k-border) bg-(--k-surface) px-3 py-2">
-              <span className={cx("size-1.5 rounded-full", t.site === "paris" ? "bg-(--k-paris)" : "bg-(--k-lyon)")} />
+            <div className="sticky left-0 z-10 flex items-center gap-2 border-b border-(--k-border) bg-(--k-surface) px-4 py-2">
               <span className="truncate text-(--k-text)">{t.name}</span>
+              <span className={cx("ml-auto text-[12px]", t.site === "paris" ? "text-(--k-paris)" : "text-(--k-lyon)")}>{t.site === "paris" ? "Paris" : "Lyon"}</span>
             </div>
             <div className="relative border-b border-(--k-border)" style={{ gridColumn: `span ${slots.length}`, display: "grid", gridTemplateColumns: `repeat(${slots.length}, minmax(56px, 1fr))` }}>
               {slots.map((_, i) => {
@@ -67,7 +67,7 @@ export function PlanningGrid({ technicians, slots, blocks, onMove, className }: 
                   key={b.id}
                   draggable={!!onMove}
                   onDragStart={(e) => e.dataTransfer.setData("text/plain", b.id)}
-                  className={cx("absolute top-1.5 bottom-1.5 truncate rounded-md border-l-2 px-2 py-1 text-[11px] font-medium", STATUS_BG[b.status], onMove && "cursor-grab active:cursor-grabbing")}
+                  className={cx("absolute top-1.5 bottom-1.5 flex items-center truncate rounded-full px-3 text-[12px] font-medium", STATUS_BG[b.status], onMove && "cursor-grab active:cursor-grabbing")}
                   style={{ left: `calc(${(b.start / slots.length) * 100}% + 2px)`, width: `calc(${(b.span / slots.length) * 100}% - 4px)`, pointerEvents: over ? "none" : undefined }}
                   title={b.label}
                 >

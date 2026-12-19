@@ -41,6 +41,12 @@
 - **Fait (14h40) — étape B** : idées UI/UX par écran dans `design/DESIGN_NOTES.md` + croquis `/design/bureau`, `/design/ceo`, `/design/labo`, `/design/terrain`, `/design/call` (vus sur la preview https://kaoly-hack-jecf3l597-snak1.vercel.app/design).
 - **En attente** : le md d'Amil (règles de design, nom, logo, typo, **thème clair**) → bascule du thème. **Pas encore** : landing, pitch-meta-glasses.
 
+## ui-redesign
+
+- **Fait — étape 1** : thème clair sur le glacier 4K (`packages/ui/theme.ts`, palette prélevée dans l'image), Bricolage Grotesque locale, logo SVG (`design/assets/logo/`, `FrostLogo`, favicon), icônes Hugeicons trait 1,5 px, coque `AppShell` (R2), primitives de mise en page, 6 composants clés refaits et comparés à leur recadrage sur `/design/composants` (Reference | Frost), écran `/design/bureau`. Interface en anglais, codes techniques en info-bulle, `InterventionRow.confidence` nullable.
+- **Vu** : `npm run build` passe ; captures Playwright de `/design/composants`, `/design/bureau` et du vrai `/bureau` regardées.
+- **Pas encore (étape 2, après l'avis d'Amil)** : TranscriptView, UploadRow, StatCounters, NeuralNetCanvas, MoneyFlow, AccuracyChart, AutomationGauge, DenseTable, PlanningGrid, boutons caméra / voix refaits d'après R5–R7 ; écrans `/design/ceo`, `/design/labo`, `/design/call` ; largeurs mobiles non vérifiées.
+
 ## backend
 
 **Réponse ml-data (14h12) : OUI, il y a des couples « symptôme déclaré → vraie panne ».** Paris : 29 120 interventions avec `symptome_client` + `code_panne` (15 codes) + `compte_rendu`. Lyon : 10 634 `Panne signalée` → `Observations` en texte libre, sans code. Détail : `docs/DATA_INVENTORY.md`. En base : `interventions.symptome / code_panne / compte_rendu`.
@@ -130,13 +136,12 @@
 
 ## ml-laya
 
-- **Fait (≈ 15h20) — Laya fine-tuné sur Modal** (app `kaoly-laya`, GPU L4, volume `kaoly-laya-cache`) : `convaiinnovations/laya-multilingual` (mmBERT 322 M, `laya==0.6.0`) fine-tuné sur le dataset réel de ml-data. Jeu de test fixe des 1 163 : **Laya 82,7 %** (F1 macro 0,844, ECE 0,029) contre **TF.js 83,4 %** rejoué depuis `model.json` (F1 0,850, ECE 0,087). Laya perd de 0,7 point, est mieux calibré, et 3 000× plus lent (35 ms L4 contre 0,01 ms). Zéro-shot : 13,2 %. Job d'entraînement : 432 s L4 ≈ 0,10 $.
-- **Benchmark** : `bash services/laya/bench/run.sh` → `services/laya/bench/results.json` (modèles × mesures, pour le Labo) + `bench/RESULTS.md`. Couvre précision, F1, rappel par code, matrice de confusion, fiabilité en 10 tranches, couverture → précision, latence, courbe d'apprentissage (300 : 36,4 % ; 1 000 : 77,7 % ; 2 000 : 82,0 % ; 3 457 : 82,7 %), test temporel (fit 2024-2025 → 81,6 % sur les lignes 2026), robustesse (21 cas : fautes de frappe Laya 6/7 contre TF.js 2/7, abréviations 5/7 contre 6/7).
-- **`route` honnête : part `auto` = 0 %.** Aucun seuil ne garantit 90 % de précision, parce que la classe `AUTRE` (15,7 % du test, rappel ≈ 3 %) se mélange à toutes les confiances. Tout part en `review`. `route` / `abstain` / `prediction_set` sont calculés par notre code (le modèle encodeur ne les fournit pas ; ils viennent de `VegaAgent`, qui a été lancé puis arrêté sans résultat car trop lent).
-- **Décisions du bureau** : priorité P1/P2/P3 **65,3 %** contre 52,5 % en classe majoritaire ; « pièce à commander » 74,6 % = classe majoritaire (pas prévisible depuis le symptôme).
-- **Lyon** : 10 634 bons, 100 % `review` (abstention 94,2 %), aucune étiquette inventée.
-- **Point d'inférence (vu marcher)** : `POST https://snakoffice--kaoly-laya-predictor-predict.us-east.modal.run` `{symptom, equipmentType?, equipmentAgeYears?, priorHistory?, season?}` → `{label, confidence, top, route, abstain, prediction_set}`. T4, scale to zero : 19 s à froid, 0,4 s à chaud. Pas branché sur `/api/predict` (ml-data / orchestrateur).
-- **Pas fait** : entraînement sur les ≈ 29 000 interventions IDF, VegaAgent, TF.js réentraîné en temporel.
+- **Fait — une commande** : `bash services/laya/bench/run.sh` tourne de bout en bout (601 s, 9 jobs Modal L4 ≈ 0,31 $) et régénère `services/laya/bench/results.json` (libellés anglais, clés `models` / `learningCurve` / `temporal` / `robustness` / `lyon` inchangées) et `bench/RESULTS.md`. `WITH_29K=1` ajoute (e).
+- **Chiffres (test fixe, 1 163 lignes)** : TF.js rejoué 83,4 % ; Laya zéro-shot 13,2 % ; Laya fine-tuné (4 078 exemples) **83,6 %** (82,7 % au passage précédent : le fine-tune GPU varie d'environ 1 point) ; **Laya sur les 27 058 interventions IDF hors test : 84,3 %** (0 fuite vérifiée par identifiant, pas d'équivalent TF.js : demandé à ml-data). ECE : 0,087 (TF.js), 0,023 (d), 0,010 (e).
+- **Hors `AUTRE`** (980 lignes, 13 vrais codes) : TF.js 98,3 %, Laya (d) 98,9 %, (e) 100 %. `AUTRE` (15,7 %) est la seule source d'erreur. Part `route = auto` à ≥ 90 % de précision : **0 % sur le flux complet** pour tous les modèles ; 99,7 à 100 % si `AUTRE` est retiré d'avance (calcul « oracle », pas réalisable en production).
+- **Décisions du bureau** : priorité P1/P2/P3 65,3 % contre 52,5 % en classe majoritaire ; « pièce à commander » = classe majoritaire (pas prévisible).
+- **Point d'inférence** : `POST https://snakoffice--kaoly-laya-predictor-predict.us-east.modal.run` (sert (d), première version, 82,7 %). T4, 0 conteneur au repos, plafond de 2 conteneurs.
+- **Pas fait** : `VegaAgent` (route natif), TF.js réentraîné sur 28 000 lignes et en temporel (côté ml-data).
 
 ## voice-agent
 

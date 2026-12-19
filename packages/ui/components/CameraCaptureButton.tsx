@@ -22,7 +22,7 @@ export function CameraCaptureButton({ recording, onToggle, elapsedSec, isDisable
         type="button"
         onClick={onToggle}
         disabled={isDisabled}
-        aria-label={recording ? "Arrêter l'enregistrement" : "Filmer l'équipement"}
+        aria-label={recording ? "Stop recording" : "Film the equipment"}
         className="flex size-20 items-center justify-center rounded-full border-4 border-(--k-text) transition active:scale-95 disabled:opacity-40"
       >
         <span

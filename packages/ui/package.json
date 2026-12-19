@@ -1,13 +1,17 @@
 {
   "name": "@kaoly/ui",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "main": "./index.ts",
   "types": "./index.ts",
   "exports": {
     ".": "./index.ts",
     "./*": "./*"
+  },
+  "dependencies": {
+    "@hugeicons/core-free-icons": "^4.5.0",
+    "@hugeicons/react": "^1.1.11"
   },
   "peerDependencies": {
     "@heroui/react": "^3.2.9",
