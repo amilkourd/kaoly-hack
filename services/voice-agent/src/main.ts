@@ -40,7 +40,6 @@ export default defineAgent({
 
     const state: CallState = {
       agent: agentId,
-      slots: [],
       appelId,
       canal,
       clientId: null,

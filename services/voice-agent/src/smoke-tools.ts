@@ -22,10 +22,8 @@ const it = await be.createIntervention(AG, {
   pannePredite: d.code, confiance: d.confiance, appelId, canal: 'voix',
 });
 lap(`create_intervention → ${it.id} ${it.site} ${it.statut}`);
-const slots = await be.proposeSlot(AG, it.id);
-lap(`propose_slot → ${slots.map((s) => `${s.technicien_nom} ${s.date} ${s.creneau}`).join(' | ')}`);
-await be.recordProposal(AG, it.id, slots[0]!, true, appelId);
-lap('proposition_creneau enregistrée (agent_actions)');
+const p = await be.proposeAndStore(AG, it.id);
+lap(`propose_and_store → ${p.technicien_nom} ${p.date} ${p.creneau} (${p.alternatives?.length ?? 0} alternatives)`);
 await be.updateAppel(appelId, { transcript: 'Client : test\nAgent : test', ended_at: new Date().toISOString() });
 const db = be.adminDb()!;
 const ap = await db.from('appels').select('id,intervention_id,transcript').eq('id', appelId!).single();

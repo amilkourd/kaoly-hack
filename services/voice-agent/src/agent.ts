@@ -7,8 +7,6 @@ export type CallState = {
   /** 'Kelvin' pour un vrai appel, 'Kelvin test' pour les essais automatisés (room test-…). */
   agent: string;
   appelId: string | null;
-  /** Créneaux renvoyés par le dernier propose_slot. */
-  slots: be.SlotProposal[];
   canal: 'voix' | 'telephone';
   clientId: string | null;
   interventionId: string | null;
@@ -48,11 +46,10 @@ export const INSTRUCTIONS = dedent`
   6. Priorité : P1 si de la marchandise est en danger (froid qui ne tient plus, alarme de température), si l'établissement
      ne peut plus travailler, ou s'il y a une fuite importante ; sinon P2 ; P3 pour un entretien ou un bruit sans urgence.
   7. Appelle create_intervention, puis dis : « J'ai transmis votre demande à notre équipe de Lyon » (ou de Paris).
-  8. Appelle propose_slot et présente le premier créneau comme une PROPOSITION (jour, plage horaire, prénom du technicien) :
+  8. Appelle propose_slot : il enregistre une PROPOSITION de créneau pour l'équipe. Annonce-la comme telle (jour, plage horaire) :
      « Je peux vous proposer mercredi 2 décembre entre 8 heures et 10 heures ; notre équipe de Lyon vous le confirmera. »
-     Si le client refuse, propose le suivant.
-  9. Dès que le client a répondu, appelle record_slot_preference avec le créneau concerné et sa réponse.
-     Tu ne réserves jamais et tu ne confirmes jamais un rendez-vous ferme : c'est l'équipe (Paris ou Lyon) qui valide
+     Si le client ne peut pas, demande à partir de quel jour il est disponible et rappelle propose_slot avec date_debut.
+  9. Tu ne réserves jamais et tu ne confirmes jamais un rendez-vous ferme : c'est l'équipe (Paris ou Lyon) qui valide
      et confirme. Dis-le clairement.
   10. Récapitule en une phrase et termine poliment.
 
@@ -171,45 +168,23 @@ export function createAgent(state: CallState) {
       }),
       llm.tool({
         name: 'propose_slot',
-        description: 'Propose les meilleurs créneaux (technicien disponible le plus proche, bonne spécialité) pour une intervention créée.',
-        parameters: z.object({ intervention_id: z.string() }),
-        execute: async ({ intervention_id }) => {
-          try {
-            const slots = await be.proposeSlot(state.agent, intervention_id);
-            state.slots = slots;
-            return {
-              creneaux: slots.map((s) => ({
-                technicien_id: s.technicien_id, technicien: s.technicien_nom, date: s.date, creneau: s.creneau,
-              })),
-            };
-          } catch (e) {
-            return { erreur: errMsg(e) };
-          }
-        },
-      }),
-      llm.tool({
-        name: 'record_slot_preference',
         description:
-          'Enregistre pour le bureau le créneau proposé au client (issu de propose_slot) et sa réponse. Ne réserve rien : le bureau valide et confirme.',
+          'Calcule le meilleur créneau (technicien disponible le plus proche, bonne spécialité) et l’enregistre comme PROPOSITION sur l’intervention. Ne réserve rien : l’équipe confirme.',
         parameters: z.object({
           intervention_id: z.string(),
-          technicien_id: z.string(),
-          date: z.string().describe('AAAA-MM-JJ, tel que renvoyé par propose_slot'),
-          creneau: z.string().describe('ex. 08:00-10:00, tel que renvoyé par propose_slot'),
-          accepte: z.boolean().describe('true si le client accepte ce créneau'),
+          date_debut: z.string().optional().describe('AAAA-MM-JJ, seulement si le client demande un autre jour'),
         }),
-        execute: async (a) => {
-          const known = state.slots.find((s) => s.technicien_id === a.technicien_id && s.date === a.date && s.creneau === a.creneau);
-          if (!known) return { erreur: 'Créneau inconnu : utilise exactement un créneau renvoyé par propose_slot.' };
+        execute: async ({ intervention_id, date_debut }) => {
           try {
-            await be.recordProposal(state.agent, a.intervention_id, known, a.accepte, state.appelId);
-            if (a.accepte) {
-              state.onEvent({
-                type: 'proposition',
-                data: { intervention_id: a.intervention_id, technicien: known.technicien_nom, date: known.date, creneau: known.creneau },
-              });
-            }
-            return { ok: true, enregistre: true, statut: 'à confirmer par le bureau' };
+            const p = await be.proposeAndStore(state.agent, intervention_id, date_debut);
+            state.onEvent({
+              type: 'proposition',
+              data: { intervention_id, technicien: p.technicien_nom, date: p.date, creneau: p.creneau },
+            });
+            return {
+              proposition: { technicien: p.technicien_nom, date: p.date, creneau: p.creneau },
+              statut: 'proposition enregistrée, à confirmer par l’équipe',
+            };
           } catch (e) {
             return { erreur: errMsg(e) };
           }

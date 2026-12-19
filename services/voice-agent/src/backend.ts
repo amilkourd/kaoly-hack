@@ -14,7 +14,7 @@ export class BackendError extends Error {
   constructor(what: string, code: string | undefined) {
     super(
       code === 'P0002' ? `${what}: introuvable`
-      : code === 'P0001' ? `${what}: créneau déjà pris`
+      : code === 'P0001' ? `${what}: aucun créneau libre`
       : code === '22023' ? `${what}: valeur invalide`
       : `${what}: indisponible`,
     );
@@ -143,25 +143,22 @@ export async function proposeSlot(agent: string, interventionId: string) {
   return (data ?? []) as Array<{ technicien_id: string; technicien_nom: string; date: string; creneau: string; distance_km: number | null }>;
 }
 
-export type SlotProposal = {
+export type Proposition = {
   technicien_id: string; technicien_nom: string; date: string; creneau: string; distance_km: number | null;
+  alternatives?: Array<{ technicien_id: string; technicien_nom: string; date: string; creneau: string }>;
 };
 
 /**
- * Kelvin ne réserve pas : il enregistre le créneau PROPOSÉ (issu de propose_slot) et la réponse du client.
- * Écrit dans agent_actions (action 'proposition_creneau', objet = l'intervention) ; la Console Bureau lit la dernière
- * ligne de ce type pour l'intervention et valide / assigne elle-même (assign_tech). L'intervention reste 'a_planifier'.
+ * Kelvin ne réserve pas : propose_and_store calcule le meilleur créneau (propose_slot) et le STOCKE sur l'intervention
+ * comme proposition. Personne n'est affecté, l'intervention reste 'a_planifier' ; la Console Bureau accepte
+ * (accept_proposition). P0001 = aucun créneau libre.
  */
-export async function recordProposal(agent: string, interventionId: string, slot: SlotProposal, accepteParClient: boolean, appelId: string | null) {
-  const db = adminDb();
-  if (!db) throw new BackendError('proposition_creneau', undefined);
-  const { error } = await db.from('agent_actions').insert({
-    agent, action: 'proposition_creneau', objet_type: 'intervention', objet_id: interventionId,
-    input: { source: 'propose_slot', appel_id: appelId },
-    output: { ...slot, accepte_par_client: accepteParClient, a_confirmer_par: 'bureau' },
-    ok: true,
+export async function proposeAndStore(agent: string, interventionId: string, dateDebut?: string) {
+  const { data, error } = await anonDb().rpc('propose_and_store', {
+    p_intervention_id: interventionId, p_agent: agent, ...(dateDebut ? { p_date_debut: dateDebut } : {}),
   });
-  if (error) fail('proposition_creneau', error);
+  if (error) fail('propose_and_store', error);
+  return data as Proposition;
 }
 
 // ───────── table `appels` (transcription) ─────────
