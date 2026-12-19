@@ -105,7 +105,9 @@ export function TabBar({ tabs, action, bottom }: { tabs: Tab[]; action: { icon: 
       <View style={[st.lift, { borderRadius: S.bar / 2 }]}>
         <Press onPress={action.onPress} label={action.label} style={st.round} sink={0.86}>
           <Frost dark veil={C.bar} />
-          <ActionIcon size={26} strokeWidth={1.7} color={C.tabIdle} />
+          <View>
+            <ActionIcon size={26} strokeWidth={1.7} color={C.tabIdle} />
+          </View>
         </Press>
       </View>
     </View>

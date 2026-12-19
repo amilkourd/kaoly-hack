@@ -169,7 +169,8 @@ export function VideoArt({ uri, play }: { uri: string; play: boolean }) {
   }, [play, player]);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} allowsVideoFrameAnalysis={false} />
+      {/* largeur / hauteur explicites : sur le web, la balise vidéo garde sinon sa taille d'origine */}
+      <VideoView player={player} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} contentFit="cover" nativeControls={false} allowsVideoFrameAnalysis={false} />
     </View>
   );
 }
@@ -197,7 +198,8 @@ export function GlassButton({
   return (
     <Press onPress={onPress} disabled={disabled} label={label} style={[st.glass, wide ? { flex: 1 } : { width: width ?? S.buttonSmall }]}>
       <Frost veil={tone === 'accent' ? C.accent : C.glass} />
-      {children ?? (Icon ? <Icon size={26} strokeWidth={2} color={C.text} /> : null)}
+      {/* Dans une vue : sur le web, une icône nue passerait sous le verre. */}
+      <View>{children ?? (Icon ? <Icon size={26} strokeWidth={2} color={C.text} /> : null)}</View>
     </Press>
   );
 }
@@ -208,7 +210,11 @@ export function Pill({ icon: Icon, text, mono, dot }: { icon?: LucideIcon; text?
     <View style={[st.pill, !text && { width: 34, paddingHorizontal: 0, justifyContent: 'center' }]}>
       <Frost dark />
       {dot ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: dot }} /> : null}
-      {Icon ? <Icon size={15} strokeWidth={2} color={C.pillText} /> : null}
+      {Icon ? (
+        <View>
+          <Icon size={15} strokeWidth={2} color={C.pillText} />
+        </View>
+      ) : null}
       {text ? <Text style={[st.pillText, mono && { fontFamily: F.monoRegular }]}>{text}</Text> : null}
     </View>
   );
@@ -218,7 +224,9 @@ export function RoundGlass({ icon: Icon, label, onPress }: { icon: LucideIcon; l
   return (
     <Press onPress={onPress} hitSlop={14} label={label} style={st.roundGlass} sink={0.86}>
       <Frost dark />
-      <Icon size={16} strokeWidth={2} color={C.pillText} />
+      <View>
+        <Icon size={16} strokeWidth={2} color={C.pillText} />
+      </View>
     </Press>
   );
 }
