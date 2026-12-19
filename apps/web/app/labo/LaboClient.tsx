@@ -67,6 +67,21 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [shadow, setShadow] = useState<{ total: number; withOpinion: number; tasks: AutomationTask[] } | null>(null);
   const [shadowError, setShadowError] = useState<string | null>(null);
+  const [collected, setCollected] = useState<{ total: number; today: number } | null>(null);
+  const [collectedError, setCollectedError] = useState<string | null>(null);
+
+  /** Real collected examples, test rows excluded (the dataset endpoint does not filter est_test yet). */
+  const loadCollected = useCallback(async () => {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const [all, today] = await Promise.all([
+      db().from("dataset_items").select("id", { count: "exact", head: true }).eq("est_test", false),
+      db().from("dataset_items").select("id", { count: "exact", head: true }).eq("est_test", false).gte("created_at", start.toISOString()),
+    ]);
+    if (all.error || today.error) return setCollectedError(`Could not count collected examples (code ${(all.error ?? today.error)?.code ?? "?"}).`);
+    setCollected({ total: all.count ?? 0, today: today.count ?? 0 });
+    setCollectedError(null);
+  }, []);
 
   const loadDataset = useCallback(async () => {
     try {
@@ -112,14 +127,18 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
     void loadDataset();
     void loadRuns();
     void loadShadow();
-  }, [loadDataset, loadRuns, loadShadow]);
+    void loadCollected();
+  }, [loadDataset, loadRuns, loadShadow, loadCollected]);
 
   // Live: new collected examples, new runs, new office decisions.
   useEffect(() => {
     const ch = db()
       .channel("labo")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "dataset_items" }, (p) => {
-        if (!(p.new as { est_test?: boolean }).est_test) void loadDataset();
+        if (!(p.new as { est_test?: boolean }).est_test) {
+          void loadDataset();
+          void loadCollected();
+        }
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "model_runs" }, () => void loadRuns())
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "validations" }, () => void loadShadow())
@@ -127,7 +146,7 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
     return () => {
       void db().removeChannel(ch);
     };
-  }, [loadDataset, loadRuns, loadShadow]);
+  }, [loadDataset, loadRuns, loadShadow, loadCollected]);
 
   const counts = useMemo(() => {
     if (!dataset) return null;
@@ -146,7 +165,12 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
     let lastAcc: number | null = null;
     try {
       setPhase({ kind: "loading" });
-      const ds = await fetchLaboDataset();
+      const raw = await fetchLaboDataset();
+      // Build agents' test examples (est_test) must never train the model.
+      const tests = await db().from("dataset_items").select("id").eq("est_test", true);
+      if (tests.error) throw new Error(`could not read test markers (code ${tests.error.code ?? "?"})`);
+      const testIds = new Set((tests.data ?? []).map((r) => `DI-${r.id}`));
+      const ds = { ...raw, items: raw.items.filter((i) => !(i.collectedAt && testIds.has(i.id))) };
       setDataset(ds);
       const [{ trainFull }, tf] = await Promise.all([import("@kaoly/ml/train"), import("@tensorflow/tfjs")]);
       // CPU backend: this small network trains in well under a second per epoch, and the WebGL backend
@@ -243,12 +267,12 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
           </section>
 
           <section aria-label="Collected examples" className="flex flex-col gap-2">
-            {datasetError ? <p role="alert">{datasetError}</p> : !dataset ? <p>Loading…</p> : (
+            {datasetError || collectedError ? <p role="alert">{datasetError ?? collectedError}</p> : !dataset || !collected ? <p>Loading…</p> : (
               <DatasetCounter
                 title="Examples collected today"
-                total={dataset.collected?.today ?? 0}
+                total={collected.today}
                 items={[
-                  { label: "Collected in total", count: dataset.collected?.total ?? 0 },
+                  { label: "Collected in total", count: collected.total },
                   { label: "Historical (case files)", count: counts?.idf ?? 0 },
                 ]}
                 tag={dataset.demo ? "demo data" : undefined}
