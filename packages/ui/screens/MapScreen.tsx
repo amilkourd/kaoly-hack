@@ -81,10 +81,14 @@ function Pane({ site, jobs, agencies, route, selectedId, onSelect, token, shiftF
   const name = SITE_BOX[site].name;
   let inner = null;
   if (size) {
-    const { w: W, h: H } = size;
+    // Le fond déborde de 64 px de chaque côté (le calque est centré, le conteneur coupe) : il couvre toujours son cadre,
+    // même si la mesure a un temps de retard sur un redimensionnement.
+    const M = 64;
+    const W = size.w + 2 * M;
+    const H = size.h + 2 * M;
     const pts: [number, number][] = [...jobs.map((j) => [j.lng, j.lat] as [number, number]), ...agencies.map((t) => [t.lng, t.lat] as [number, number])];
     const box = boxOf(pts) ?? SITE_BOX[site];
-    const pad: GeoPad = { l: shiftForCard ? Math.min(W * 0.5, 490) : 70, r: 70, t: 80, b: 90 };
+    const pad: GeoPad = { l: (shiftForCard ? Math.min(size.w * 0.5, 490) : 70) + M, r: 70 + M, t: 80 + M, b: 90 + M };
     const v = fitBox(box, W, H, pad, 13);
     const p = project(v, W, H);
     const tiles = token ? staticMapTiles(token, "light-v11", v, W, H, 2) : [];
