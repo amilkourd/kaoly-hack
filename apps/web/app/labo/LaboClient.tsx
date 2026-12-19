@@ -301,11 +301,9 @@ export function LaboClient({ benchmark }: { benchmark: Benchmark | null }) {
 
           <Stack>
             <SectionHeader icon={<IconTrend size={17} />} title="Accuracy by version" />
-            <GlassPanel radius="xl">
-              {runsError ? <Notice tone="danger">{runsError}</Notice> : runs === null ? <Notice>Loading…</Notice> : runs.length === 0 ? <Notice>No saved run yet.</Notice> : (
-                <AccuracyChart points={versionPoints} xLabel="model version" height={200} />
-              )}
-            </GlassPanel>
+            {runsError ? <Notice tone="danger">{runsError}</Notice> : runs === null ? <Notice>Loading…</Notice> : runs.length === 0 ? <Notice>No saved run yet.</Notice> : (
+              <AccuracyChart points={versionPoints} xLabel="model version" height={200} />
+            )}
           </Stack>
         </PageGrid>
 

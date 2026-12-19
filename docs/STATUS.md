@@ -175,7 +175,7 @@
 
 ## web-builder
 
-_branche `agent/web-builder` · preview https://kaoly-hack-lhrvnm755-snak1.vercel.app_
+_branche `agent/web-builder` · preview https://kaoly-hack-23y6ozyzv-snak1.vercel.app_
 
 - **Fait (vu marcher sur preview, 19/12 ~15:30)** :
   - Les quatre pages (`/`, `/bureau`, `/ceo`, `/labo`) dans une seule coque partagée (`apps/web/app/bureau/_components/FrostShell.tsx` = `AppShell` sans fond, rail Console / Cockpit / Brain / Call) + `Page` / `PageHeader` / `SectionHeader` / `GlassPanel` / `PageGrid` / `Stack` / `RowList` / `Notice` / `BigNumber`. Thème blanc de `main` fusionné.
@@ -183,7 +183,8 @@ _branche `agent/web-builder` · preview https://kaoly-hack-lhrvnm755-snak1.verce
   - `/ceo` : deux chiffres par site (marge 48 / 29 %, délai de facturation 3 / 15 j), le Sankey, les heures d'admin (0 h réalisées ; 377 / 305 / 447 h/an potentielles). Coût horaire, interventions/jour, brouillons, tables, journal : repliés derrière « Details » ; méthode derrière « How this is computed ».
   - `/labo` (Brain) : `NeuralNetCanvas` retiré. Bouton Retrain, état réel (époque n / total lue dans `trainFull`), un chiffre (« 83.4 % · 1,163 unseen jobs · version 4 »), courbe par version. Jeu de données, mode ombre, ce que le modèle sait, versions, benchmark : repliés derrière « More about the model ».
   - Barre du Cerveau branchée sur `/api/ask` en haut des trois écrans : « Pourquoi la marge de Lyon est plus basse ? » (rôle ceo) → réponse en français + 3 sources « Cockpit figure » (titres humains, détail brut en info-bulle). Depuis une fiche : « Dernière intervention sur ce groupe froid ? » → état honnête « Je ne sais pas ».
-  - Déjà vérifié avant : modifie (autre créneau / autre technicien / montant corrigé), file des brouillons de facture (Issue après write_report), lignes de test nettoyées.
+  - Corrections du retour de production (19/12 ~15:35) : frise calculée sur l'état en base (On site / Report grisés tant qu'ils n'ont pas eu lieu ; « Validated by the office » absent pour un dossier importé) ; note de dispatch en mots, références en info-bulle ; pas de barre de décision sur un dossier déjà planifié ; « Nothing waiting. » quand les trois compteurs sont à 0 ; un seul cadre autour du Sankey et de la courbe ; barre du Cerveau avec un vrai champ, pastilles neutres, bouton noir.
+  - Re-testé sur cette preview avec des lignes `test_web` (INT-PAR-261219-0051/0052, FB-PAR-261219-0019), puis supprimées par ID : proposition de Kelvin → « Other time 13:30-15:30 » → validation `modifie` (apres = créneau, E050) et intervention planifiée ; brouillon de facture → « Edit amount » 175 → « Correct and issue » → `modifie` {montant_ht: 175}, facture `emise` à 175 €.
 - **Pas encore** : couverture de l'index (`v_brain_coverage` → 404, rien n'est affiché) ; adoption de `AskBar` quand ui-redesign le publie.
 - **Bloqué** : rien.
 
