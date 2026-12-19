@@ -15,8 +15,13 @@ import { T, toBrainSource, toSourceRow } from "./schema";
 import { anonymize } from "../anonymize";
 import type { AskRequest, AskResponse, BrainSource } from "./types";
 
-/** Similarité cosinus minimale pour qu'une source vectorielle compte (mesurée : voir docs/EVALS.md). */
-export const SIMILARITY_MIN = Number(process.env.BRAIN_SIMILARITY_MIN ?? 0.4);
+/**
+ * Similarité cosinus minimale pour qu'une source vectorielle compte. Mesurée (packages/ml/brain/eval-threshold.mjs,
+ * docs/EVALS.md) : questions avec réponse ≥ 0,548, questions hors sujet ≤ 0,397 → seuil au milieu, 0,47.
+ * Quand la recherche est déjà restreinte à un équipement / client, le périmètre garantit la pertinence : 0,30.
+ */
+export const SIMILARITY_MIN = Number(process.env.BRAIN_SIMILARITY_MIN ?? 0.47);
+export const SIMILARITY_MIN_SCOPED = 0.3;
 const MAX_SOURCES = 8;
 
 export function detectLang(q: string): "fr" | "en" {
@@ -56,6 +61,8 @@ export async function ask(req: AskRequest): Promise<AskResponse> {
   const sources = new Map<string, BrainSource>();
   const add = (s: BrainSource) => {
     if (site && s.site && s.site !== site) return; // cloisonnement par site
+    // L'intervention en cours n'est pas « la dernière intervention » : on garde seulement ses rapports et médias.
+    if (req.interventionId && s.type === "intervention" && s.interventionId === req.interventionId) return;
     const k = s.type === "intervention" && s.interventionId ? `intervention:${s.interventionId}` : s.id; // lecture directe + index = une seule source
     if (!sources.has(k)) sources.set(k, s);
   };
@@ -92,7 +99,7 @@ export async function ask(req: AskRequest): Promise<AskResponse> {
   let vecKept = 0;
   for (const m of (matches ?? []) as Record<string, unknown>[]) {
     const sim = Number(m.similarity ?? 0);
-    if (sim < SIMILARITY_MIN) continue;
+    if (sim < (req.equipementId || req.clientId ? SIMILARITY_MIN_SCOPED : SIMILARITY_MIN)) continue;
     add(toBrainSource(toSourceRow(m), sim));
     vecKept++;
   }

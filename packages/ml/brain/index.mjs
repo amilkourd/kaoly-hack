@@ -77,8 +77,16 @@ async function indexRows(rows) {
   for (let i = 0; i < batches.length; i += CONC) {
     await Promise.all(batches.slice(i, i + CONC).map(async (b) => {
       const vecs = await embed(b.map((s) => [s.titre, s.texte_anonymise].filter(Boolean).join("\n")));
-      const { error } = await sb.from("brain_chunks").upsert(b.map((s, k) => ({ ...s, embedding: JSON.stringify(vecs[k]) })), { onConflict: "source_type,source_id,chunk_index" });
-      if (error) throw error;
+      const rows = b.map((s, k) => ({ ...s, embedding: JSON.stringify(vecs[k]) }));
+      for (let j = 0; j < rows.length; j += 50) {
+        for (let attempt = 0; ; attempt++) {
+          const { error } = await sb.from("brain_chunks").upsert(rows.slice(j, j + 50), { onConflict: "source_type,source_id,chunk_index" });
+          if (!error) break;
+          if (attempt >= 5) throw error;
+          console.log(`  écriture : ${error.message.slice(0, 80)}, nouvel essai ${attempt + 1}`);
+          await new Promise((s) => setTimeout(s, 1500 * (attempt + 1)));
+        }
+      }
       n += b.length;
     }));
   }
@@ -106,16 +114,33 @@ for (const [col, ids] of [["equipement_id", eqs], ["client_id", cls]]) {
 const k1 = await indexRows(demoRows);
 console.log(`jour de démo (${demo.length} interventions, ${eqs.length} équipements, ${cls.length} clients) : +${k1} · ${await coverage()}`);
 
-// 2) Le reste, du plus récent au plus ancien
-for (let from = 0; n < LIMIT; from += PAGE) {
-  const { data, error } = await sb.from("v_brain_sources").select(COLS)
-    .order("date_source", { ascending: false, nullsFirst: false }).order("source_type").order("source_id").order("chunk_index")
-    .range(from, from + PAGE - 1);
-  if (error) throw error;
-  if (!data.length) break;
-  const k = await indexRows(data);
-  if (k) console.log(`+${k} (session ${n}) · ${from + data.length} sources parcourues · ${new Date().toLocaleTimeString("fr-FR")}`);
-  if ((from / PAGE) % 5 === 4) console.log(`  ${await coverage()}`);
-  if (data.length < PAGE) break;
+// 2) Le reste, du plus récent au plus ancien, par fenêtres d'un mois (un tri global sur la vue dépasse le délai SQL)
+async function q(fn) {
+  for (let attempt = 0; ; attempt++) {
+    const { data, error } = await fn();
+    if (!error) return data;
+    if (attempt >= 4) throw error;
+    console.log(`  SQL ${error.code ?? ""} ${error.message}, nouvel essai`);
+    await new Promise((s) => setTimeout(s, 2000 * (attempt + 1)));
+  }
+}
+const months = [];
+for (let d = new Date(Date.UTC(2027, 0, 1)); d > new Date(Date.UTC(2019, 0, 1)); d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1))) months.push(d);
+for (let m = 0; m + 1 < months.length && n < LIMIT; m++) {
+  const hi = months[m].toISOString(), lo = months[m + 1].toISOString();
+  let k = 0, seen = 0;
+  for (let from = 0; ; from += PAGE) {
+    const data = await q(() => sb.from("v_brain_sources").select(COLS).gte("date_source", lo).lt("date_source", hi)
+      .order("source_type").order("source_id").order("chunk_index").range(from, from + PAGE - 1));
+    seen += data.length;
+    k += await indexRows(data);
+    if (data.length < PAGE) break;
+  }
+  if (seen) console.log(`${lo.slice(0, 7)} : ${seen} sources, +${k} · ${await coverage()} · ${new Date().toLocaleTimeString("fr-FR")}`);
+}
+// Sources sans date
+{
+  const data = await q(() => sb.from("v_brain_sources").select(COLS).is("date_source", null).limit(5000));
+  if (data.length) console.log(`sans date : ${data.length}, +${await indexRows(data)}`);
 }
 console.log(`terminé : ${n} nouveaux · ${await coverage()}`);
