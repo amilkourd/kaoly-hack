@@ -9,7 +9,7 @@ export type TranscriptViewProps = { items: TranscriptItem[]; className?: string 
 /** Conversation + actions de Kelvin intercalées. Sobre : bulles sur verre clair, actions en ligne fine. (Refonte d'après R6/R7 : étape 2.) */
 export function TranscriptView({ items, className }: TranscriptViewProps) {
   return (
-    <div className={cx("flex flex-col gap-3 rounded-[20px] bg-(--k-glass) p-5 text-(--k-text) shadow-(--k-shadow) backdrop-blur-2xl", className)}>
+    <div className={cx("flex flex-col gap-3 rounded-[20px] border border-(--k-border) bg-(--k-glass) p-5 text-(--k-text) shadow-(--k-shadow)", className)}>
       {items.map((it, i) => {
         if (it.kind === "action") {
           return (

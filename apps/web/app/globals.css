@@ -15,10 +15,10 @@
 @layer base {
   html {
     color-scheme: light;
-    background: var(--k-sky);
+    background: var(--k-bg);
   }
 
-  /* Fond de marque : le glacier, ancré en bas à gauche, le ciel libre accueille le contenu. */
+  /* Fond blanc uni (décision d'Amil : plus d'image de fond). */
   body {
     min-height: 100dvh;
     margin: 0;
@@ -28,22 +28,7 @@
     line-height: 1.45;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    background-color: var(--k-sky);
-    background-image: url("/brand/glacier-1600.webp");
-    background-image: image-set(url("/brand/glacier-1600.avif") type("image/avif"), url("/brand/glacier-1600.webp") type("image/webp"));
-    background-position: left bottom;
-    background-size: cover;
-    background-repeat: no-repeat;
-    background-attachment: fixed;
-  }
-  @media (max-width: 960px) and (max-resolution: 1.49dppx) {
-    body { background-image: image-set(url("/brand/glacier-960.avif") type("image/avif"), url("/brand/glacier-960.webp") type("image/webp")); }
-  }
-  @media (min-width: 1601px), (min-width: 801px) and (min-resolution: 1.5dppx) {
-    body { background-image: image-set(url("/brand/glacier-2560.avif") type("image/avif"), url("/brand/glacier-2560.webp") type("image/webp")); }
-  }
-  @media (min-width: 2561px), (min-width: 1601px) and (min-resolution: 1.5dppx) {
-    body { background-image: image-set(url("/brand/glacier-3840.avif") type("image/avif"), url("/brand/glacier-3840.webp") type("image/webp")); }
+    background: var(--k-bg);
   }
 
   /* Balisage nu des pages (elles n'écrivent aucun style visuel) : titres, textes, listes de définitions. */

@@ -18,7 +18,7 @@ export type PanelProps = {
 };
 
 const TONE = {
-  glass: "bg-(--k-glass) text-(--k-text) shadow-(--k-shadow) backdrop-blur-2xl backdrop-saturate-125",
+  glass: "border border-(--k-border) bg-(--k-glass) text-(--k-text) shadow-(--k-shadow)",
   paper: "bg-(--k-surface) text-(--k-text) shadow-(--k-shadow)",
   night: "bg-(--k-night) text-(--k-night-text) shadow-(--k-shadow-lift)",
 };
@@ -97,6 +97,15 @@ export function Stack({ gap = "md", children, className }: { gap?: "sm" | "md" |
   return <div className={cx("flex min-w-0 flex-col", gap === "sm" ? "gap-2" : gap === "lg" ? "gap-6" : "gap-4", className)}>{children}</div>;
 }
 
+/** Liste de lignes (file d'interventions…) : une carte blanche, un filet entre les lignes. */
+export function RowList({ children, className, ...rest }: { children: ReactNode; className?: string; "aria-label"?: string }) {
+  return (
+    <div {...rest} className={cx("flex min-w-0 flex-col divide-y divide-(--k-border) overflow-hidden rounded-[20px] border border-(--k-border) bg-(--k-glass) shadow-(--k-shadow)", className)}>
+      {children}
+    </div>
+  );
+}
+
 /** Légende en capitales espacées (coins de R3). À utiliser avec parcimonie : un mot, pas une phrase. */
 export function Caption({ children, className }: { children: ReactNode; className?: string }) {
   return <span className={cx("text-[11px] leading-none font-medium tracking-[0.14em] uppercase", className)}>{children}</span>;
@@ -146,7 +155,7 @@ export type LinkButtonProps = {
 
 const LINK = {
   primary: "bg-(--k-night) text-white hover:bg-(--k-night3)",
-  glass: "bg-(--k-glass-strong) text-(--k-text) backdrop-blur-xl hover:bg-white/90",
+  glass: "border border-(--k-border) bg-(--k-glass) text-(--k-text) hover:bg-(--k-surface)",
   quiet: "text-(--k-text) hover:bg-(--k-border)",
 };
 
