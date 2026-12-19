@@ -88,3 +88,19 @@ Dernière exécution : 19/12 vers 14h35.
     - et les deux issues présentes (validé et modifié/rejeté).
   - Le modèle sera entraîné sur 80 % des décisions, par ordre chronologique. L'accord sera mesuré sur les 20 % les plus récentes, comparé à la règle « toujours valider ».
   - En dessous du seuil, le Labo affiche « Not measurable yet ».
+
+## Cerveau Brévane (`/api/ask`)
+
+Résultats réels, relevés sur la preview https://kaoly-hack-3dwwzllih-snak1.vercel.app le 19/12 vers 16h55.
+
+**Index vectoriel : pas encore en base** (`brain_chunks` et `match_brain_chunks` attendus du backend). Les résultats ci-dessous n'utilisent que les lectures directes et les chiffres du cockpit.
+
+| # | Question | Rôle | Attendu | Obtenu | OK |
+|---|---|---|---|---|---|
+| 1 | « Dernière intervention sur ce groupe froid ? » (`equipementId` EQ-219244, intervention PLAN-2026-0021 du 2 déc., Paris, 6 interventions dans l'historique) | bureau_paris | l'historique de l'équipement en sources | pas encore testable : la vue `v_brain_sources` n'existe pas | ☐ |
+| 2 | « Pourquoi la marge de Lyon est plus basse ? » | ceo | les chiffres de CLAIMS, en sources `figure` | `known: true`. Coût horaire complet 69,46 € à Lyon contre 53,93 € à Paris. CA par heure terrain 104 € contre 120,2 €. Taux d'utilisation 37,3 % contre 60,1 %. Délai médian de facturation 15 j contre 3. Marge directe 28,6 % contre 48,2 %. Sources : `v_marge_site`, `v_cout_techniciens_site`, `v_delais`, `v_utilisation_techniciens`. Conforme à CLAIMS §1 et §3. | ☑ |
+| 3 | « Quel est le prix du bitcoin ? » | ceo | « Je ne sais pas » | `known: false`, « Je ne sais pas. », aucune source | ☑ (à refaire avec l'index) |
+| 4 | « Pourquoi la marge de Lyon est plus basse ? » | bureau_paris | refus | `known: false`, « Je ne sais pas : les chiffres de marge sont réservés à la direction. » | ☑ |
+| 5 | Question lyonnaise (pannes récurrentes des machines à glaçons à Lyon) | bureau_lyon | sources lyonnaises uniquement | pas encore testable : pas d'index | ☐ |
+
+**Seuil de similarité : 0,4 provisoire.** Il sera mesuré quand l'index existera, en comparant la similarité de questions avec et sans réponse.
