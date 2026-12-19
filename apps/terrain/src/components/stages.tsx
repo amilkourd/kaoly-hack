@@ -3,7 +3,7 @@
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CameraView } from 'expo-camera';
-import { ArrowRight, AudioLines, Check, Images, Info, LayoutGrid, Video, X } from 'lucide-react-native';
+import { ArrowRight, AudioLines, Check, Images, Info, LayoutGrid, Navigation, Video, X } from 'lucide-react-native';
 import { C, F } from '@/lib/theme';
 import { JOB_TYPE, type Job } from '@/lib/data';
 import { customerWords, machineArt, machineIcon, machineWords, slotStart, type Fault } from '@/lib/words';
@@ -79,6 +79,7 @@ export function TodayCard({
   onNext,
   onPrev,
   onFilm,
+  onGo,
   onInfo,
 }: {
   job: Job;
@@ -88,6 +89,8 @@ export function TodayCard({
   onNext: () => void;
   onPrev: () => void;
   onFilm: () => void;
+  /** Ouvre l'itinéraire vers le client. Absent si la base n'a ni coordonnées ni adresse. */
+  onGo?: () => void;
   onInfo: () => void;
 }) {
   const { size, onLayout } = useSize();
@@ -107,6 +110,7 @@ export function TodayCard({
       <View style={cardStyles.bottom} pointerEvents="box-none">
         <CardText eyebrow={slotStart(job.creneau)} title={job.client?.raison_sociale ?? 'Unknown customer'} quote={line || null} />
         <View style={cardStyles.buttons}>
+          {onGo ? <GlassButton icon={Navigation} label="Directions to the customer" onPress={onGo} wide /> : null}
           <GlassButton icon={Video} label="Film this job" onPress={onFilm} wide />
         </View>
       </View>

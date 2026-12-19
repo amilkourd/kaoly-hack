@@ -215,13 +215,14 @@ _branche `agent/web-builder` · preview https://kaoly-hack-qsw39uwfd-snak1.verce
 
 ## terrain-redesign
 
-App terrain (`apps/terrain/`), thème sombre d'après R6 / R4. Branche `agent/terrain-redesign`, dernier commit `cf69d86` + ce STATUS. Logique d'envoi inchangée (Storage `medias` → `add_media` → `write_report`).
+App terrain (`apps/terrain/`), thème sombre d'après R6 / R4. Branche `agent/terrain-redesign`. Logique d'envoi inchangée (Storage `medias` → `add_media` → `write_report`).
 
 **Fait, vu marcher (19/12, 16h05)**
 - **Simulateur iPhone 18 Pro (build natif)** : Today, Film, What did you find?, Sending, Sent. Vrai verre dépoli (expo-blur + flou progressif masqué), Geist / Geist Mono et mesures de R6, barre du bas en icônes seules avec pastille qui glisse, effet au toucher commun (enfoncement, onde, rebond, haptique). Balayage vérifié au geste : carte Today gauche / droite = job suivant / précédent, petit glissement = retour ; carte Find droite = confirmer et envoyer, gauche = grille des 14 pannes. Deux envois complets relus en base sur les jobs de test (`INT-PAR-261219-0023` à 15h21, `INT-PAR-261219-0010` à 15h41, ce dernier par balayage à droite).
 - **Web `/terrain`** (export Expo dans `apps/web/public/terrain/`, script `apps/terrain/export-web.sh`) : vérifié sur la preview Vercel `https://kaoly-hack-gdgi6whbg-snak1.vercel.app/terrain?tests=1` à 402 px de large : job de test → vidéo choisie sur le disque → « What did you find? » → ✓ → Sent ; media + rapport relus en base sur `INT-PAR-261219-0023` (15h58, `FROID-03`), compteur Videos 4 → 5. Sans `?tests=1` : 3 jobs, aucun job de test (vu sur `https://kaoly-hack-gp523id9s-snak1.vercel.app/terrain`).
 - **« Last visit »** : la carte Film lit `GET /api/ask/context?interventionId=…` (`src/lib/brain.ts`) et dit la dernière intervention en mots (« NOV 30: Last visit, door won't close ») ; le compte rendu sans ses références est dans la feuille du job. Réponse vide → rien. Vu sur le simulateur et sur la preview.
 - **Fond de carte et vignettes** : la vidéo du job dès qu'elle existe, sinon une photo du type de machine (12 types, `assets/machines/`). Ces photos sont **générées par IA** (Vercel AI Gateway, `bfl/flux-3.1-image`, demande d'Amil) : c'est dit dans la feuille d'information de l'app (« AI-generated illustrations of the machine type, not photos of the site »).
+- **« Y aller »** (demande d'Amil, 16h40) : sur la carte Today, un bouton de verre à côté du bouton vidéo ouvre l'itinéraire vers le client dans Plans (iPhone) ou Google Maps (autres navigateurs). Destination = les coordonnées du client en base (`clients.lat` / `lng`), sinon son adresse ; même action sur la ligne d'adresse de la feuille du job. Vu sur le simulateur : Plans s'ouvre en mode itinéraire, « My Location → 48.886243,2.225771 » pour la Boulangerie Saint-Martin Gare 4 (le simulateur n'a pas de position, la route ne se calcule donc pas ; pas vu sur un vrai téléphone).
 - Aucun code à l'écran (pannes, identifiants, fluide, références de pièces) ; les codes restent dans les données envoyées.
 
 **Ouvrir l'app sur l'iPhone d'Amil**

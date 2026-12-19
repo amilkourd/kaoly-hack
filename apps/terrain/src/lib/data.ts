@@ -19,7 +19,7 @@ export type Job = {
   client_id: string | null;
   intervention_origine: string | null;
   est_test: boolean;
-  client: { raison_sociale: string; enseigne: string | null; adresse: string | null; ville: string | null } | null;
+  client: { raison_sociale: string; enseigne: string | null; adresse: string | null; code_postal: string | null; ville: string | null; lat: number | null; lng: number | null } | null;
   equipement: { type: string | null; marque: string | null; modele: string | null; fluide: string | null; localisation: string | null; date_mise_en_service: string | null } | null;
 };
 
@@ -56,7 +56,7 @@ export async function loadTechnicians(): Promise<Technician[]> {
 
 const JOB_SELECT =
   'id, site, creneau, type, priorite, statut, symptome, panne_predite, confiance, notes_dispatch, materiel_libre, equipement_id, client_id, intervention_origine, est_test, ' +
-  'client:clients(raison_sociale, enseigne, adresse, ville), equipement:equipements(type, marque, modele, fluide, localisation, date_mise_en_service)';
+  'client:clients(raison_sociale, enseigne, adresse, code_postal, ville, lat, lng), equipement:equipements(type, marque, modele, fluide, localisation, date_mise_en_service)';
 
 // Réglage de débogage discret : EXPO_PUBLIC_SHOW_TESTS=1 affiche aussi les interventions de test (est_test).
 // Sur le web, `?tests=1` fait la même chose (vérification du parcours sur un job de test, pastille colorée à l'écran).
