@@ -18,9 +18,9 @@ export type PanelProps = {
 };
 
 const TONE = {
-  glass: "bg-(--k-glass) text-(--k-text) backdrop-blur-2xl backdrop-saturate-125",
-  paper: "bg-(--k-surface) text-(--k-text)",
-  night: "bg-(--k-night) text-(--k-night-text)",
+  glass: "bg-(--k-glass) text-(--k-text) shadow-(--k-shadow) backdrop-blur-2xl backdrop-saturate-125",
+  paper: "bg-(--k-surface) text-(--k-text) shadow-(--k-shadow)",
+  night: "bg-(--k-night) text-(--k-night-text) shadow-(--k-shadow-lift)",
 };
 const RADIUS = { md: "rounded-[20px]", lg: "rounded-[32px]", xl: "rounded-[36px]" };
 
@@ -28,7 +28,7 @@ const RADIUS = { md: "rounded-[20px]", lg: "rounded-[32px]", xl: "rounded-[36px]
 export function Panel({ tone = "glass", radius, padded = true, as: Tag = "div", children, className, ...rest }: PanelProps) {
   const r = radius ?? (tone === "night" ? "lg" : "md");
   return (
-    <Tag {...rest} data-tone={tone} className={cx(TONE[tone], RADIUS[r], padded && "p-[22px]", "min-w-0", className)}>
+    <Tag {...rest} data-tone={tone} className={cx(TONE[tone], RADIUS[r], padded && "p-6", "min-w-0", className)}>
       {children}
     </Tag>
   );
@@ -43,7 +43,7 @@ export function GlassPanel(props: Omit<PanelProps, "tone">) {
 
 /** Conteneur de page : marges et rythme vertical. */
 export function Page({ children, className, width = "full" }: { children: ReactNode; className?: string; width?: "full" | "narrow" }) {
-  return <div className={cx("mx-auto flex w-full flex-col gap-5 px-6 pt-6 pb-10", width === "narrow" && "max-w-3xl", className)}>{children}</div>;
+  return <div className={cx("mx-auto flex w-full flex-col gap-7 px-8 pt-8 pb-14", width === "narrow" && "max-w-3xl", className)}>{children}</div>;
 }
 
 export type PageHeaderProps = { title: string; subtitle?: ReactNode; /** Petite ligne d'état (ex. « Live · last update 14:02 »). */ status?: ReactNode; actions?: ReactNode; className?: string };
@@ -53,10 +53,10 @@ export function PageHeader({ title, subtitle, status, actions, className }: Page
   return (
     <header className={cx("flex flex-wrap items-end gap-x-6 gap-y-3", className)}>
       <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="font-display text-[30px] leading-[1.05] font-semibold tracking-[-0.02em] text-(--k-text)">{title}</h1>
-        {subtitle && <p className="text-[15px] text-(--k-muted)">{subtitle}</p>}
+        <h1 className="font-display text-[34px] leading-[1.05] font-semibold tracking-[-0.02em] text-(--k-text)">{title}</h1>
+        {subtitle && <p className="text-[16px] text-(--k-muted)">{subtitle}</p>}
       </div>
-      {status && <div className="pb-0.5 text-[13px] text-(--k-muted) tabular-nums" role="status">{status}</div>}
+      {status && <div className="pb-0.5 text-[15px] text-(--k-muted) tabular-nums" role="status">{status}</div>}
       {actions && <div className="ml-auto flex flex-wrap items-center gap-3">{actions}</div>}
     </header>
   );
@@ -70,7 +70,7 @@ export function SectionHeader({ title, icon, hint, aside, className }: SectionHe
     <div className={cx("flex min-h-[30px] items-center gap-3", className)}>
       {icon && <span className="flex size-[30px] shrink-0 items-center justify-center rounded-[9px] bg-(--k-night) text-white">{icon}</span>}
       <h2 className="text-[17px] leading-tight font-medium text-(--k-text)">{title}</h2>
-      {hint && <span className="text-[13px] text-(--k-muted)">{hint}</span>}
+      {hint && <span className="text-[15px] text-(--k-muted)">{hint}</span>}
       {aside && <div className="ml-auto flex items-center gap-2">{aside}</div>}
     </div>
   );
@@ -89,7 +89,7 @@ const GRID = {
 
 /** Grille de page. */
 export function PageGrid({ columns = "3", children, className }: { columns?: keyof typeof GRID; children: ReactNode; className?: string }) {
-  return <div className={cx("grid items-start gap-4", GRID[columns], className)}>{children}</div>;
+  return <div className={cx("grid items-start gap-5", GRID[columns], className)}>{children}</div>;
 }
 
 /** Pile verticale. */
@@ -97,15 +97,15 @@ export function Stack({ gap = "md", children, className }: { gap?: "sm" | "md" |
   return <div className={cx("flex min-w-0 flex-col", gap === "sm" ? "gap-2" : gap === "lg" ? "gap-6" : "gap-4", className)}>{children}</div>;
 }
 
-/** Minuscule légende en capitales espacées (coins de R3). */
+/** Légende en capitales espacées (coins de R3). À utiliser avec parcimonie : un mot, pas une phrase. */
 export function Caption({ children, className }: { children: ReactNode; className?: string }) {
-  return <span className={cx("text-[10px] leading-none font-medium tracking-[0.14em] uppercase", className)}>{children}</span>;
+  return <span className={cx("text-[11px] leading-none font-medium tracking-[0.14em] uppercase", className)}>{children}</span>;
 }
 
 /** Message d'état sobre : vide, chargement, erreur. */
 export function Notice({ tone = "muted", children, className }: { tone?: "muted" | "danger"; children: ReactNode; className?: string }) {
   return (
-    <p role={tone === "danger" ? "alert" : "status"} className={cx("text-[14px] leading-snug", tone === "danger" ? "text-(--k-danger)" : "text-(--k-muted)", className)}>
+    <p role={tone === "danger" ? "alert" : "status"} className={cx("text-[15px] leading-snug", tone === "danger" ? "text-(--k-danger)" : "text-(--k-muted)", className)}>
       {children}
     </p>
   );

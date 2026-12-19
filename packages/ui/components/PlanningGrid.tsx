@@ -37,7 +37,7 @@ export function PlanningGrid({ technicians, slots, blocks, onMove, className }: 
   const [over, setOver] = useState<string | null>(null);
   const cols = `160px repeat(${slots.length}, minmax(56px, 1fr))`;
   return (
-    <div className={cx("overflow-auto rounded-[20px] bg-(--k-glass) backdrop-blur-2xl", className)}>
+    <div className={cx("overflow-auto rounded-[20px] bg-(--k-glass) shadow-(--k-shadow) backdrop-blur-2xl", className)}>
       <div className="grid min-w-max text-xs" style={{ gridTemplateColumns: cols }}>
         <div className="sticky left-0 z-10 border-b border-(--k-border) bg-(--k-surface) px-4 py-2.5 text-(--k-muted)">Technician</div>
         {slots.map((s) => (
@@ -47,7 +47,7 @@ export function PlanningGrid({ technicians, slots, blocks, onMove, className }: 
           <div key={t.id} className="contents">
             <div className="sticky left-0 z-10 flex items-center gap-2 border-b border-(--k-border) bg-(--k-surface) px-4 py-2">
               <span className="truncate text-(--k-text)">{t.name}</span>
-              <span className={cx("ml-auto text-[9px] font-semibold tracking-[0.14em] uppercase", t.site === "paris" ? "text-(--k-paris)" : "text-(--k-lyon)")}>{t.site === "paris" ? "PAR" : "LYO"}</span>
+              <span className={cx("ml-auto text-[12px]", t.site === "paris" ? "text-(--k-paris)" : "text-(--k-lyon)")}>{t.site === "paris" ? "Paris" : "Lyon"}</span>
             </div>
             <div className="relative border-b border-(--k-border)" style={{ gridColumn: `span ${slots.length}`, display: "grid", gridTemplateColumns: `repeat(${slots.length}, minmax(56px, 1fr))` }}>
               {slots.map((_, i) => {

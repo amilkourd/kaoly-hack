@@ -1,10 +1,9 @@
-/** Bandeau obligatoire sur toute page /design : ce sont des maquettes, les données sont factices. */
+/** Bandeau obligatoire sur toute page /design : ce sont des maquettes, les données sont factices. Une seule mention par écran. */
 export function MockBanner({ refs }: { refs?: string }) {
   return (
-    <div role="note" className="sticky top-0 z-50 flex flex-wrap items-center gap-x-4 gap-y-1 bg-(--k-night) px-6 py-2.5 text-[13px] leading-tight text-white">
-      <strong className="font-semibold tracking-[0.02em]">Mockup — sample data</strong>
-      <span className="text-white/65">Maquette — données factices. No name or figure on this page comes from the Brévane data.</span>
-      {refs && <span className="ml-auto text-white/45">References: {refs}</span>}
+    <div role="note" title={refs ? `References: ${refs}` : undefined} className="sticky top-0 z-50 flex items-center gap-3 bg-(--k-night) px-8 py-3 text-[14px] leading-tight text-white">
+      <strong className="font-semibold">Mockup — sample data</strong>
+      <span className="text-white/60">Nothing here comes from the Brévane files.</span>
     </div>
   );
 }

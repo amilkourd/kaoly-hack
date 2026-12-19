@@ -65,6 +65,9 @@ export const tokens = {
   weightPos: "#35bcc6",
   weightNeg: "#ff8a3d",
   neuronGlow: "#97dadc",
+  // Ombres légères, comme sous la carte photo de R4 et la carte empilée de R6.
+  shadow: "0 1px 1px rgba(17,26,30,0.03), 0 10px 28px -14px rgba(17,26,30,0.22)",
+  shadowLift: "0 2px 4px rgba(17,26,30,0.06), 0 22px 44px -20px rgba(17,26,30,0.5)",
   // Rayons, mesurés sur les références : verre R2 ≈ 20, instruments R1/R3 ≈ 32, carte média R4 ≈ 36.
   radiusCard: "20px",
   radiusInner: "14px",

@@ -15,15 +15,15 @@ export const STATUS_LABELS = Object.fromEntries(
   Object.entries(MAP).map(([k, v]) => [k, v.label]),
 ) as Record<InterventionStatus, string>;
 
-export type StatusPillProps = { status: InterventionStatus; className?: string };
+export type StatusPillProps = { status: InterventionStatus; /** Libellé humain à afficher à la place du libellé par défaut (ex. « Waiting for a part »). */ label?: string; className?: string };
 
 /** Pilule grise ; seul le point porte l'état : turquoise = ce qui vit, rouge = alerte, le reste en encre / gris. */
-export function StatusPill({ status, className }: StatusPillProps) {
+export function StatusPill({ status, label, className }: StatusPillProps) {
   const s = MAP[status];
   return (
-    <span className={cx("inline-flex h-[24px] items-center gap-1.5 rounded-full bg-(--k-text)/[0.07] px-2.5 text-[12px] leading-none font-medium whitespace-nowrap text-(--k-text)", className)}>
-      <span className={cx("size-[7px] rounded-full", s.dot)} />
-      {s.label}
+    <span className={cx("inline-flex h-[28px] items-center gap-2 rounded-full bg-(--k-text)/[0.07] px-3 text-[13px] leading-none font-medium whitespace-nowrap text-(--k-text)", className)}>
+      <span className={cx("size-[8px] rounded-full", s.dot)} />
+      {label ?? s.label}
     </span>
   );
 }

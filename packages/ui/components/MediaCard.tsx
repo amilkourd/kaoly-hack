@@ -11,7 +11,7 @@ export function ReadingBadge({ value, label, caption, className }: ReadingBadgeP
     <div className={cx("inline-flex h-[46px] items-center gap-3 rounded-[13px] bg-[#0d141b] pr-4 pl-3.5 text-white", className)}>
       <span className="font-dot text-[23px] leading-none font-bold tracking-[0.02em] whitespace-nowrap">{value}</span>
       {(label || caption) && (
-        <span className="flex flex-col gap-[3px] text-[10.5px] leading-none">
+        <span className="flex flex-col gap-[3px] text-[11px] leading-none">
           {label && <span className="font-medium">{label}</span>}
           {caption && <span className="text-white/55">{caption}</span>}
         </span>
@@ -42,7 +42,7 @@ export type MediaCardProps = {
  */
 export function MediaCard({ title, subtitle, videoSrc, poster, chips, footer, badge, overlay, alt, className }: MediaCardProps) {
   return (
-    <div className={cx("rounded-[40px] bg-(--k-surface) p-[5px] text-(--k-text)", className)}>
+    <div className={cx("rounded-[40px] bg-(--k-surface) p-[5px] text-(--k-text) shadow-(--k-shadow)", className)}>
       <div className="relative aspect-[4/3] overflow-hidden rounded-[35px] bg-(--k-surface3) shadow-[0_14px_26px_-16px_rgba(17,26,30,0.5)]">
         {videoSrc ? (
           <video src={videoSrc} poster={poster} controls playsInline className="size-full object-cover" />

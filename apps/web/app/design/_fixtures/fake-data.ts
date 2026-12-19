@@ -17,21 +17,21 @@ import type {
 export type FakeIntervention = Omit<InterventionRowProps, "selected" | "onSelect"> & { id: string; address: string };
 
 export const FAKE_INTERVENTIONS: FakeIntervention[] = [
-  { id: "f1", client: "Boulangerie Exemple (factice)", site: "paris", address: "Paris 11e", equipment: "Chambre froide positive", predictedFault: "Fuite de fluide frigorigène", confidence: 0.82, status: "a_valider", live: true, time: "14:02", technician: undefined },
-  { id: "f2", client: "Traiteur Démo (factice)", site: "lyon", address: "Lyon 3e", equipment: "Vitrine réfrigérée", predictedFault: "Ventilateur évaporateur HS", confidence: 0.71, status: "nouveau", live: true, time: "13:57" },
-  { id: "f3", client: "Restaurant Fictif A", site: "paris", address: "Paris 15e", equipment: "Armoire négative", predictedFault: "Givrage évaporateur", confidence: 0.64, status: "planifie", time: "13:40", technician: "Tech. P-03" },
-  { id: "f4", client: "Supérette Test B", site: "lyon", address: "Villeurbanne", equipment: "Meuble froid", predictedFault: "Détendeur bloqué", confidence: 0.55, status: "en_cours", time: "12:15", technician: "Tech. L-01" },
-  { id: "f5", client: "Cantine Fictive C", site: "paris", address: "Paris 19e", equipment: "Chambre froide négative", predictedFault: "Compresseur — surintensité", confidence: 0.88, status: "termine", time: "10:30", technician: "Tech. P-01" },
-  { id: "f6", client: "Hôtel Démo D", site: "lyon", address: "Lyon 2e", equipment: "Machine à glaçons", predictedFault: "Sonde de température", confidence: 0.47, status: "probleme", time: "09:10", technician: "Tech. L-02" },
+  { id: "f1", client: "Boulangerie Exemple", site: "paris", address: "Paris 11e", equipment: "Chambre froide positive", predictedFault: "Refrigerant leak", confidence: 0.82, status: "a_valider", live: true, time: "14:02", technician: undefined },
+  { id: "f2", client: "Traiteur Démo", site: "lyon", address: "Lyon 3e", equipment: "Vitrine réfrigérée", predictedFault: "Evaporator fan fault", confidence: 0.71, status: "nouveau", live: true, time: "13:57" },
+  { id: "f3", client: "Restaurant Fictif A", site: "paris", address: "Paris 15e", equipment: "Armoire négative", predictedFault: "Iced evaporator", confidence: 0.64, status: "planifie", time: "13:40", technician: "Tech. P-03" },
+  { id: "f4", client: "Supérette Test B", site: "lyon", address: "Villeurbanne", equipment: "Meuble froid", predictedFault: "Stuck expansion valve", confidence: 0.55, status: "en_cours", time: "12:15", technician: "Tech. L-01" },
+  { id: "f5", client: "Cantine Fictive C", site: "paris", address: "Paris 19e", equipment: "Chambre froide négative", predictedFault: "Compressor overcurrent", confidence: 0.88, status: "termine", time: "10:30", technician: "Tech. P-01" },
+  { id: "f6", client: "Hôtel Démo D", site: "lyon", address: "Lyon 2e", equipment: "Machine à glaçons", predictedFault: "Temperature probe fault", confidence: 0.47, status: "probleme", time: "09:10", technician: "Tech. L-02" },
 ];
 
 export const FAKE_TRANSCRIPT: TranscriptItem[] = [
   { kind: "message", channel: "appel", from: "client", text: "Bonjour, ma chambre froide ne descend plus en dessous de 8 °C depuis ce matin.", at: "14:00" },
   { kind: "message", channel: "appel", from: "agent", text: "Je vous retrouve… Vous êtes bien la boulangerie du 11e ? Est-ce que vous voyez du givre sur l'évaporateur ?", at: "14:00" },
-  { kind: "action", label: "Customer found", detail: "Paris record (sample)", at: "14:00" },
+  { kind: "action", label: "Customer found", at: "14:00" },
   { kind: "message", channel: "appel", from: "client", text: "Non, pas de givre, mais le moteur tourne sans arrêt.", at: "14:01" },
-  { kind: "action", label: "Possible cause", detail: "Fuite de fluide · 82 %", at: "14:01" },
-  { kind: "action", label: "Request created", detail: "to be validated by the office", at: "14:02" },
+  { kind: "action", label: "Possible cause found", at: "14:01" },
+  { kind: "action", label: "Request created", at: "14:02" },
   { kind: "message", channel: "whatsapp", from: "agent", text: "Votre demande est enregistrée. Un technicien vous recontacte pour le créneau.", at: "14:02" },
 ];
 
@@ -131,11 +131,11 @@ export const FAKE_TODAY_JOBS = [
 ];
 
 export const FAKE_TIMELINE = [
-  { label: "Call received", detail: "« bloquée à 8 °C »", state: "done" as const, at: "14:00" },
-  { label: "Possible cause", detail: "Fuite de fluide · 82 %", state: "done" as const, at: "14:01" },
-  { label: "Validated by the office", detail: "1 click", state: "done" as const, at: "14:03" },
-  { label: "Technician on the way", detail: "Tech. P-03 · part loaded", state: "current" as const, at: "14:20" },
-  { label: "Report and invoice", state: "todo" as const },
+  { label: "Call received", state: "done" as const, at: "14:00" },
+  { label: "Possible cause found", state: "done" as const, at: "14:01" },
+  { label: "Validated", state: "done" as const, at: "14:03" },
+  { label: "Technician on the way", detail: "Part loaded", state: "current" as const, at: "14:20" },
+  { label: "Report", state: "todo" as const },
 ];
 
 /** Tracé : vrai itinéraire routier dans Paris (API Mapbox Directions, relevé une fois) entre deux points arbitraires — aucun lien avec les données du cas. */

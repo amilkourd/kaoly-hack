@@ -43,7 +43,7 @@ function Node({ state }: { state: TimelineStep["state"] }) {
  */
 export function InterventionTimeline({ steps, eta, aside, className }: InterventionTimelineProps) {
   return (
-    <div className={cx("relative overflow-hidden rounded-[32px] bg-(--k-night) text-(--k-night-text)", className)}>
+    <div className={cx("relative overflow-hidden rounded-[32px] bg-(--k-night) text-(--k-night-text) shadow-(--k-shadow-lift)", className)}>
       {aside && (
         <div className="absolute inset-y-0 right-0 w-[54%]" style={{ maskImage: "linear-gradient(to right, transparent 0, black 58%)", WebkitMaskImage: "linear-gradient(to right, transparent 0, black 58%)" }}>
           {aside}
@@ -75,7 +75,7 @@ export function InterventionTimeline({ steps, eta, aside, className }: Intervent
         <div className={cx("flex flex-col items-center pb-[30px]", aside ? "absolute right-[30px] bottom-0" : "ml-auto w-fit pr-[34px]")}>
           <span className="text-[20px] leading-none font-medium tabular-nums">{eta.value}</span>
           <span className="mt-1.5 text-[13px] leading-none text-(--k-night-muted)">{eta.unit}</span>
-          {eta.label && <span className="mt-2 text-[11px] leading-none text-(--k-night-faint)">{eta.label}</span>}
+          
         </div>
       )}
     </div>

@@ -20,7 +20,8 @@ export type ValidationBarProps = {
 };
 
 /**
- * R6 : trois boutons pilule de verre de même ton — ✕ large, onde étroite, ✓ large — et une légende grise centrée dessous.
+ * R6 : trois boutons pilule de verre de même ton — ✕ large, onde étroite, ✓ large — et UNE ligne grise centrée dessous
+ * (l'avis du modèle, seulement quand il existe). Raccourcis et explication du mode ombre : en info-bulle.
  */
 export function ValidationBar({ onValidate, onEdit, onReject, model, shortcuts, isDisabled, tone = "light", className }: ValidationBarProps) {
   useEffect(() => {
@@ -43,39 +44,30 @@ export function ValidationBar({ onValidate, onEdit, onReject, model, shortcuts, 
     "h-[50px] min-w-0 rounded-full border-0 p-0 shadow-none outline-none transition-colors focus-visible:ring-2 disabled:opacity-40",
     glass ? "bg-white/[0.16] text-white backdrop-blur-xl hover:bg-white/[0.26] focus-visible:ring-white/70" : "bg-(--k-text)/[0.08] text-(--k-text) hover:bg-(--k-text)/[0.14] focus-visible:ring-(--k-text)/50",
   );
-  const keys = [onReject && "R reject", onEdit && "M dictate", onValidate && "V approve"].filter(Boolean).join(" · ");
   return (
     <div className={cx("flex flex-col gap-3", className)}>
       <div className="flex items-center gap-[10px]">
         {onReject && (
-          <Button aria-label="Reject (R)" className={cx(pill, "flex-1")} isDisabled={isDisabled} onPress={onReject}>
+          <Button aria-label={shortcuts ? "Reject (R)" : "Reject"} className={cx(pill, "flex-1")} isDisabled={isDisabled} onPress={onReject}>
             <IconClose size={24} />
           </Button>
         )}
         {onEdit && (
-          <Button aria-label="Edit by voice (M)" className={cx(pill, "w-[62px] shrink-0")} isDisabled={isDisabled} onPress={onEdit}>
+          <Button aria-label={shortcuts ? "Edit by voice (M)" : "Edit by voice"} className={cx(pill, "w-[62px] shrink-0")} isDisabled={isDisabled} onPress={onEdit}>
             <IconWave size={24} />
           </Button>
         )}
         {onValidate && (
-          <Button aria-label="Approve (V)" className={cx(pill, "flex-1")} isDisabled={isDisabled} onPress={onValidate}>
+          <Button aria-label={shortcuts ? "Approve (V)" : "Approve"} className={cx(pill, "flex-1")} isDisabled={isDisabled} onPress={onValidate}>
             <IconCheck size={24} />
           </Button>
         )}
       </div>
-      <p className={cx("text-center text-[12px] leading-[17px]", glass ? "text-white/45" : "text-(--k-muted)")}>
-        {shortcuts && keys && <span className="block">{keys}</span>}
-        <span className="block">
-          Shadow mode ·{" "}
-          {model ? (
-            <>
-              the validation model would have {model.decision === "valider" ? "approved" : "rejected"} · <span className="tabular-nums">{Math.round(model.confidence * 100)} %</span>
-            </>
-          ) : (
-            "not measurable yet"
-          )}
-        </span>
-      </p>
+      {model && (
+        <p className={cx("text-center text-[14px] leading-snug", glass ? "text-white/55" : "text-(--k-muted)")} title="Shadow mode: the validation model gives its opinion, the office decides. Keys: R reject · M dictate · V approve.">
+          The model would {model.decision === "valider" ? "approve" : "reject"} · <span className="tabular-nums">{Math.round(model.confidence * 100)} %</span>
+        </p>
+      )}
     </div>
   );
 }

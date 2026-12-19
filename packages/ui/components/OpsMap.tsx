@@ -100,7 +100,7 @@ function Pane({ site, points, token, selectedId, onSelect, route, focus, bare, s
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" style={cover}>
         {bg && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={bg} alt={`Map of ${b.name}`} className={cx("absolute inset-0 size-full", street ? "opacity-50" : "opacity-75")} style={{ filter: street ? "grayscale(1) contrast(1.15)" : "grayscale(1) brightness(0.8) contrast(1.25)" }} />
+          <img src={bg} alt={`Map of ${b.name}`} className={cx("absolute inset-0 size-full", street ? "opacity-40" : "opacity-75")} style={{ filter: street ? "grayscale(1) contrast(1.15)" : "grayscale(1) brightness(0.8) contrast(1.25)" }} />
         )}
         {route && line && (
           <svg viewBox={`0 0 ${W} ${H}`} className="pointer-events-none absolute inset-0 size-full" aria-hidden>
@@ -140,13 +140,14 @@ function Pane({ site, points, token, selectedId, onSelect, route, focus, bare, s
           );
         })}
       </div>
-      {!bare && <span className="absolute top-[18px] left-[22px] text-[10px] leading-none font-medium tracking-[0.16em] text-white/55 uppercase">{b.name}</span>}
+      {!bare && <span className="absolute top-[20px] left-[24px] text-[11px] leading-none font-medium tracking-[0.16em] text-white/60 uppercase">{b.name}</span>}
+      {bg && <span className="pointer-events-none absolute right-3 bottom-2 text-[9px] leading-none text-white/30">© Mapbox © OpenStreetMap</span>}
       {!bare && route?.eta && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col bg-linear-to-t from-(--k-night) via-(--k-night)/70 to-transparent px-[22px] pt-12 pb-[18px] text-(--k-night-text)">
-          <span className="text-[14px] leading-tight text-(--k-night-muted)">{route.eta.label ?? "Arrival"}</span>
-          <span className="mt-1.5 flex items-baseline gap-1.5">
-            <span className="text-[36px] leading-[0.9] font-medium tracking-[-0.03em] tabular-nums">{route.eta.value}</span>
-            <span className="text-[14px] font-medium">{route.eta.unit}</span>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col bg-linear-to-t from-(--k-night) via-(--k-night)/70 to-transparent px-[24px] pt-12 pb-[22px] text-(--k-night-text)">
+          <span className="truncate text-[clamp(13px,4.6cqw,17px)] leading-tight text-(--k-night-muted)">{route.eta.label ?? "Arrival"}</span>
+          <span className="mt-2.5 flex items-baseline gap-2">
+            <span className="text-[clamp(30px,12cqw,46px)] leading-[0.9] font-medium tracking-[-0.03em] tabular-nums">{route.eta.value}</span>
+            <span className="text-[clamp(13px,4.6cqw,17px)] font-medium">{route.eta.unit}</span>
           </span>
         </div>
       )}
@@ -170,21 +171,13 @@ export function OpsMap({ points, route, mapboxToken, selectedId, onSelect, heigh
   }
   const list = sites ?? (["paris", "lyon"] as Site[]);
   return (
-    <div className={cx("overflow-hidden rounded-[32px] bg-(--k-night) text-(--k-night-text)", className)}>
+    <div className={cx("overflow-hidden rounded-[32px] bg-(--k-night) text-(--k-night-text) shadow-(--k-shadow-lift)", className)} title="Triangle: technician · dot: job (turquoise: in progress, red: issue)">
       <div className="flex gap-px bg-white/10" style={{ height }}>
         {list.map((s) => (
           <Pane key={s} site={s} points={points.filter((p) => p.site === s)} token={mapboxToken} selectedId={selectedId} onSelect={onSelect} route={route?.site === s ? route : undefined} focus={route?.site === s ? focus : "site"} bare={false} single={list.length === 1} />
         ))}
       </div>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 px-[22px] py-[13px] text-[10px] leading-none font-medium tracking-[0.14em] text-(--k-night-muted) uppercase">
-        <span className="inline-flex items-center gap-1.5"><svg viewBox="0 0 12 12" className="size-[9px]" aria-hidden><path d="M6 1.2 11 10.6H1Z" fill="#fff" /></svg>Technician</span>
-        <span className="inline-flex items-center gap-1.5"><span className="size-[7px] rounded-full bg-white" />Job</span>
-        <span className="inline-flex items-center gap-1.5"><span className="size-[7px] rounded-full bg-(--k-accent)" />In progress</span>
-        <span className="inline-flex items-center gap-1.5"><span className="size-[7px] rounded-full bg-(--k-danger)" />Issue</span>
-        <span className="ml-auto tracking-normal normal-case text-(--k-night-faint)">
-          {mapboxToken ? "© Mapbox © OpenStreetMap" : "Map background unavailable: Mapbox token not configured (positions in plain projection)"}
-        </span>
-      </div>
+      {!mapboxToken && <p className="px-[22px] py-3 text-[13px] text-(--k-night-muted)">Map background unavailable: Mapbox token not configured.</p>}
     </div>
   );
 }
