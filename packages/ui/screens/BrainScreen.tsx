@@ -83,7 +83,7 @@ export function BrainScreen({ ask, model, assistant = { name: "Kelvin", role: "A
           {idle ? (
             ask.suggestions?.length ? (
               <div className="flex flex-1 flex-col">
-                <div className="flex items-center gap-3"><span className={DISC}><IconBrain size={20} /></span><h2 className="font-display text-[24px]! leading-none font-medium tracking-[-0.015em]">Ask the Brain</h2></div>
+                <div className="flex items-center gap-3"><span className={DISC}><IconBrain size={20} /></span><h2 className="text-[16px]! leading-none font-medium">Ask the Brain</h2></div>
                 <div className="mt-6 grid flex-1 content-start gap-3 sm:grid-cols-2">
                   {ask.suggestions.map((q) => (
                     <button key={q} type="button" onClick={() => { ask.onChange(q); ask.onSubmit(q); }} className="flex min-h-[120px] flex-col justify-between gap-4 rounded-[24px] bg-(--k-glass-strong) p-5 text-left shadow-(--k-shadow) outline-none transition-colors hover:bg-white/80 focus-visible:ring-2 focus-visible:ring-(--k-text)/40">
@@ -104,7 +104,7 @@ export function BrainScreen({ ask, model, assistant = { name: "Kelvin", role: "A
           <section aria-label={model.label ?? "Model"} className="flex min-w-0 flex-col rounded-[34px] bg-(--k-glass) p-7 text-(--k-text) shadow-(--k-shadow)">
             <div className="flex items-center gap-3">
               <span className={DISC}><IconTag size={20} /></span>
-              <h2 className="min-w-0 flex-1 font-display text-[24px]! leading-none font-medium tracking-[-0.015em]">{model.label ?? "Model"}</h2>
+              <h2 className="min-w-0 flex-1 text-[16px]! leading-none font-medium">{model.label ?? "Model"}</h2>
               {model.href ? (
                 <a href={model.href} aria-label="Open the model" className={ROUND}><IconArrowUpRight size={20} /></a>
               ) : model.onOpen ? (
@@ -119,7 +119,7 @@ export function BrainScreen({ ask, model, assistant = { name: "Kelvin", role: "A
             )}
             {!!model.history && model.history.length > 1 && (
               <div className="mt-4" title={model.history.map((v, k) => `v${k + 1} ${(v * 100).toFixed(1)} %`).join(" · ")}>
-                <Sparkline values={model.history} height={80} tone="green" />
+                <Sparkline values={model.history} height={80} tone="ink" />
               </div>
             )}
             {model.onRetrain && (
