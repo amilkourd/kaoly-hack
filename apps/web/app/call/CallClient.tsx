@@ -7,17 +7,48 @@ import { type Participant, Room, RoomEvent, Track, type RemoteTrack } from "live
 import { getSupabase } from "@kaoly/shared";
 
 type Phase = "idle" | "connecting" | "waiting_agent" | "in_call" | "ended" | "error";
-type Line = { id: string; who: "agent" | "client"; text: string; final: boolean };
+type Line = { id: string; who: "agent" | "client" | "action"; text: string; final: boolean };
 type InterventionRow = {
   id: string; site: string; statut: string; priorite: string | null; panne_predite: string | null;
   confiance: number | null; date_prevue: string | null; creneau: string | null; symptome: string | null;
 };
 
-const AGENT_STATE_FR: Record<string, string> = {
-  initializing: "L'agent se prépare",
-  listening: "L'agent vous écoute",
-  thinking: "L'agent réfléchit",
-  speaking: "L'agent parle",
+const AGENT_STATE: Record<string, string> = {
+  initializing: "Kelvin is getting ready",
+  listening: "Kelvin is listening",
+  thinking: "Kelvin is thinking",
+  speaking: "Kelvin is speaking",
+};
+
+const STATUS_EN: Record<string, string> = {
+  a_planifier: "To schedule",
+  planifiee: "Slot proposed, awaiting office confirmation",
+  en_cours: "In progress",
+  terminee: "Done",
+  annulee: "Cancelled",
+};
+
+// Thème : uniquement des variables CSS (HeroUI / packages/ui), surchargeables par le thème clair.
+const V = {
+  bg: "var(--call-bg, var(--background))",
+  panel: "var(--call-panel, var(--surface, var(--background-secondary)))",
+  fg: "var(--call-fg, var(--foreground))",
+  muted: "var(--call-muted, var(--muted))",
+  border: "var(--call-border, var(--border))",
+  accent: "var(--call-accent, var(--accent))",
+  accentFg: "var(--call-accent-fg, var(--accent-foreground))",
+  action: "var(--call-action, var(--success))",
+  danger: "var(--call-danger, var(--danger))",
+  dangerFg: "var(--call-danger-fg, var(--danger-foreground))",
+  warning: "var(--call-warning, var(--warning))",
+} as const;
+
+const micError = (e: unknown) => {
+  const name = e instanceof Error ? e.name : "";
+  if (name === "NotAllowedError" || name === "SecurityError")
+    return "Microphone access was denied. Allow the microphone for this site, then call again.";
+  if (name === "NotFoundError") return "No microphone found on this device.";
+  return e instanceof Error ? e.message : String(e);
 };
 
 export default function CallClient({ configured }: { configured: boolean }) {
@@ -25,27 +56,51 @@ export default function CallClient({ configured }: { configured: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [agentState, setAgentState] = useState<string | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
-  const [client, setClient] = useState<{ nom: string; ville: string | null } | null>(null);
   const [interventionId, setInterventionId] = useState<string | null>(null);
   const [intervention, setIntervention] = useState<InterventionRow | null>(null);
   const [muted, setMuted] = useState(false);
   const roomRef = useRef<Room | null>(null);
   const audioRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const seenActions = useRef<Set<string>>(new Set());
 
-  const readAgentAttributes = useCallback((p: Participant) => {
-    const a = p.attributes ?? {};
-    if (a["lk.agent.state"]) setAgentState(a["lk.agent.state"]);
-    try {
-      if (a["brevane.client"]) setClient(JSON.parse(a["brevane.client"]));
-      if (a["brevane.intervention"]) setInterventionId(JSON.parse(a["brevane.intervention"]).intervention_id);
-      if (a["brevane.planifiee"]) setInterventionId(JSON.parse(a["brevane.planifiee"]).intervention_id);
-    } catch {
-      /* attribut mal formé : ignoré */
-    }
+  const pushAction = useCallback((key: string, text: string) => {
+    if (seenActions.current.has(key)) return;
+    seenActions.current.add(key);
+    setLines((prev) => [...prev, { id: `action-${key}`, who: "action", text, final: true }]);
   }, []);
 
-  // Relit l'intervention dans la base (preuve qu'elle existe), et la suit en direct.
+  // Attributs posés par l'agent (services/voice-agent) quand un outil a réussi côté base.
+  const readAgentAttributes = useCallback(
+    (p: Participant) => {
+      const a = p.attributes ?? {};
+      if (a["lk.agent.state"]) setAgentState(a["lk.agent.state"]);
+      try {
+        if (a["brevane.client"]) {
+          const c = JSON.parse(a["brevane.client"]);
+          pushAction(`client-${c.client_id}`, `Customer found · ${c.nom}${c.ville ? `, ${c.ville}` : ""}`);
+        }
+        if (a["brevane.intervention"]) {
+          const it = JSON.parse(a["brevane.intervention"]);
+          setInterventionId(it.intervention_id);
+          pushAction(
+            `it-${it.intervention_id}`,
+            `Service request created · ${it.intervention_id} · ${it.priorite}${it.panne_predite ? ` · possible cause ${it.panne_predite}` : ""}`,
+          );
+        }
+        if (a["brevane.planifiee"]) {
+          const pl = JSON.parse(a["brevane.planifiee"]);
+          setInterventionId(pl.intervention_id);
+          pushAction(`pl-${pl.intervention_id}-${pl.date}-${pl.creneau}`, `Slot proposed · ${pl.date} · ${pl.creneau} · office to confirm`);
+        }
+      } catch {
+        /* attribut mal formé : ignoré */
+      }
+    },
+    [pushAction],
+  );
+
+  // Relit l'intervention dans la base (preuve qu'elle existe), puis la suit en direct.
   useEffect(() => {
     if (!interventionId) return;
     const sb = getSupabase();
@@ -78,15 +133,16 @@ export default function CallClient({ configured }: { configured: boolean }) {
   const start = useCallback(async () => {
     setError(null);
     setLines([]);
-    setClient(null);
+    seenActions.current = new Set();
     setInterventionId(null);
     setIntervention(null);
     setAgentState(null);
+    setMuted(false);
     setPhase("connecting");
     try {
       const res = await fetch("/call/token", { method: "POST" });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error ?? `Jeton refusé (${res.status})`);
+      if (!res.ok) throw new Error(res.status === 503 ? "The voice service is not available on this deployment." : (body.error ?? `Token refused (${res.status})`));
 
       const room = new Room({ adaptiveStream: true, dynacast: true });
       roomRef.current = room;
@@ -125,7 +181,12 @@ export default function CallClient({ configured }: { configured: boolean }) {
       });
 
       await room.connect(body.serverUrl, body.participantToken);
-      await room.localParticipant.setMicrophoneEnabled(true);
+      try {
+        // Le micro n'est demandé qu'ici, après le clic.
+        await room.localParticipant.setMicrophoneEnabled(true);
+      } catch (e) {
+        throw new Error(micError(e));
+      }
       await room.startAudio();
       const agent = [...room.remoteParticipants.values()].find((p) => p.isAgent);
       if (agent) {
@@ -152,120 +213,102 @@ export default function CallClient({ configured }: { configured: boolean }) {
   }, [muted]);
 
   const live = phase === "connecting" || phase === "waiting_agent" || phase === "in_call";
+  const statusText =
+    phase === "connecting" ? "Connecting…"
+    : phase === "waiting_agent" ? "Connected · waiting for Kelvin to join…"
+    : phase === "in_call" ? (AGENT_STATE[agentState ?? ""] ?? "On the line")
+    : phase === "ended" ? "Call ended"
+    : phase === "error" ? "Call failed"
+    : "Ready";
 
   return (
-    <main className="min-h-screen bg-neutral-950 text-neutral-100">
-      <div className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-12">
-        <header className="flex flex-col gap-2">
-          <p className="text-sm uppercase tracking-widest text-neutral-500">Brévane · accueil dépannage</p>
-          <h1 className="text-3xl font-semibold">Appeler l&apos;agent</h1>
-          <p className="text-neutral-400">
-            Décrivez une panne comme un client Brévane (Paris ou Lyon) : l&apos;agent retrouve le client, propose un
-            diagnostic, crée l&apos;intervention et réserve un créneau. Votre micro est utilisé pendant l&apos;appel.
-          </p>
-          <p className="text-sm text-neutral-500">
-            Exemple : « Bonjour, ici Pausa Café à Lyon 5e, notre vitrine réfrigérée ne descend plus en dessous de 8 degrés. »
-          </p>
-        </header>
-
-        {!configured ? (
-          <div className="rounded-xl border border-amber-700/50 bg-amber-950/30 p-5 text-amber-200">
-            L&apos;agent vocal n&apos;est pas encore branché sur ce déploiement (identifiants LiveKit absents). Le bouton
-            d&apos;appel apparaîtra ici dès qu&apos;ils seront configurés.
+    <main className="min-h-screen" style={{ background: V.bg, color: V.fg }}>
+      <div className="mx-auto grid max-w-6xl gap-6 px-6 py-10 lg:grid-cols-[minmax(0,380px)_1fr]">
+        {/* Panneau d'appel */}
+        <section className="flex flex-col items-center gap-6 rounded-3xl border p-8 text-center" style={{ background: V.panel, borderColor: V.border }}>
+          <div className="flex flex-col gap-1">
+            <p className="text-xs uppercase tracking-[0.2em]" style={{ color: V.muted }}>Frost · service line</p>
+            <h1 className="text-3xl font-semibold">Call Kelvin</h1>
+            <p className="text-sm" style={{ color: V.muted }}>Kelvin is Frost&apos;s AI assistant. Describe an equipment problem as a customer would, in English or French.</p>
           </div>
-        ) : (
-          <section className="flex flex-col items-start gap-4">
-            <div className="flex flex-wrap items-center gap-3">
-              {!live ? (
-                <button
-                  onClick={start}
-                  className="rounded-full bg-emerald-500 px-6 py-3 font-medium text-neutral-950 transition hover:bg-emerald-400"
-                >
-                  {phase === "ended" || phase === "error" ? "Rappeler l'agent" : "Appeler l'agent"}
+
+          {!configured ? (
+            <p className="rounded-xl border p-4 text-sm" style={{ borderColor: V.warning, color: V.warning }}>
+              The voice service is not configured on this deployment yet (LiveKit credentials missing), so calls are unavailable here.
+            </p>
+          ) : (
+            <>
+              <button
+                onClick={live ? hangUp : start}
+                aria-label={live ? "Hang up" : "Call Kelvin"}
+                className="flex h-40 w-40 items-center justify-center rounded-full text-lg font-semibold shadow-lg transition-transform hover:scale-105 focus-visible:outline-4"
+                style={live ? { background: V.danger, color: V.dangerFg } : { background: V.accent, color: V.accentFg }}
+              >
+                {live ? "Hang up" : phase === "ended" || phase === "error" ? "Call again" : "Call Kelvin"}
+              </button>
+              <p className="text-sm" aria-live="polite" style={{ color: V.muted }}>{statusText}</p>
+              {phase === "in_call" && (
+                <button onClick={toggleMute} className="rounded-full border px-4 py-2 text-sm" style={{ borderColor: V.border }}>
+                  {muted ? "Unmute microphone" : "Mute microphone"}
                 </button>
+              )}
+              {error && <p className="text-sm" style={{ color: V.danger }}>{error}</p>}
+              <p className="text-xs" style={{ color: V.muted }}>
+                Your microphone is requested only when you start the call. Try: “Our display fridge at Pausa Café, 30 cours Lafayette in Lyon, won’t go below 8 °C.”
+              </p>
+            </>
+          )}
+        </section>
+
+        {/* Transcription + actions + fil de l'intervention */}
+        <section className="flex min-h-[420px] flex-col gap-4">
+          <div ref={scrollRef} className="flex max-h-[60vh] flex-1 flex-col gap-3 overflow-y-auto rounded-3xl border p-6" style={{ background: V.panel, borderColor: V.border }}>
+            <p className="text-xs uppercase tracking-[0.2em]" style={{ color: V.muted }}>Live transcript</p>
+            {lines.length === 0 && <p className="text-sm" style={{ color: V.muted }}>The conversation and Kelvin&apos;s actions will appear here.</p>}
+            {lines.map((l) =>
+              l.who === "action" ? (
+                <p key={l.id} className="border-l-2 pl-3 text-sm font-medium" style={{ borderColor: V.action, color: V.action }}>{l.text}</p>
+              ) : (
+                <p key={l.id} className="text-sm leading-relaxed" style={{ opacity: l.final || l.who === "agent" ? 1 : 0.7 }}>
+                  <span className="mr-2 text-xs uppercase tracking-wide" style={{ color: V.muted }}>{l.who === "agent" ? "Kelvin" : "You"}</span>
+                  {l.text}
+                </p>
+              ),
+            )}
+          </div>
+
+          {(intervention || interventionId) && (
+            <div className="grid gap-2 rounded-3xl border p-6 text-sm" style={{ background: V.panel, borderColor: V.border }}>
+              <p className="text-xs uppercase tracking-[0.2em]" style={{ color: V.muted }}>Service request · read back from the database</p>
+              {!intervention ? (
+                <p style={{ color: V.muted }}>{interventionId} · loading…</p>
               ) : (
                 <>
-                  <button
-                    onClick={hangUp}
-                    className="rounded-full bg-red-500 px-6 py-3 font-medium text-neutral-950 transition hover:bg-red-400"
-                  >
-                    Raccrocher
-                  </button>
-                  <button
-                    onClick={toggleMute}
-                    disabled={phase !== "in_call"}
-                    className="rounded-full border border-neutral-700 px-5 py-3 text-neutral-200 transition hover:bg-neutral-800 disabled:opacity-40"
-                  >
-                    {muted ? "Réactiver le micro" : "Couper le micro"}
-                  </button>
+                  <p className="text-base font-semibold">
+                    {intervention.id} · {intervention.site === "paris" ? "Paris team" : "Lyon team"} · {intervention.priorite ?? "—"}
+                  </p>
+                  {intervention.symptome && <p><span style={{ color: V.muted }}>Customer report · </span>{intervention.symptome}</p>}
+                  {intervention.panne_predite && (
+                    <p>
+                      <span style={{ color: V.muted }}>Possible cause · </span>
+                      {intervention.panne_predite}
+                      {intervention.confiance != null ? ` (diagnostic model, ${Math.round(Number(intervention.confiance) * 100)}% confidence)` : ""}
+                    </p>
+                  )}
+                  <p><span style={{ color: V.muted }}>Status · </span>{STATUS_EN[intervention.statut] ?? intervention.statut}</p>
+                  {intervention.date_prevue && (
+                    <p><span style={{ color: V.muted }}>Proposed slot · </span>{intervention.date_prevue} · {intervention.creneau}</p>
+                  )}
                 </>
               )}
-              <span className="text-sm text-neutral-400" aria-live="polite">
-                {phase === "connecting" && "Connexion…"}
-                {phase === "waiting_agent" && "Connecté, en attente de l'agent…"}
-                {phase === "in_call" && (AGENT_STATE_FR[agentState ?? ""] ?? "En ligne")}
-                {phase === "ended" && "Appel terminé"}
-              </span>
             </div>
-            {error && <p className="text-sm text-red-400">Erreur : {error}</p>}
-          </section>
-        )}
-
-        {(client || intervention || interventionId) && (
-          <section className="grid gap-3 rounded-xl border border-neutral-800 bg-neutral-900 p-5 text-sm">
-            {client && (
-              <p>
-                <span className="text-neutral-500">Client identifié : </span>
-                {client.nom}
-                {client.ville ? ` · ${client.ville}` : ""}
-              </p>
-            )}
-            {interventionId && !intervention && <p className="text-neutral-400">Intervention {interventionId} : lecture en base…</p>}
-            {intervention && (
-              <div className="grid gap-1">
-                <p className="font-medium text-emerald-400">
-                  Intervention {intervention.id} enregistrée en base ({intervention.site === "paris" ? "Paris" : "Lyon"})
-                </p>
-                <p>
-                  <span className="text-neutral-500">Statut : </span>
-                  {intervention.statut}
-                  {intervention.priorite ? ` · ${intervention.priorite}` : ""}
-                </p>
-                {intervention.panne_predite && (
-                  <p>
-                    <span className="text-neutral-500">Panne prédite : </span>
-                    {intervention.panne_predite}
-                    {intervention.confiance != null ? ` (confiance ${Math.round(Number(intervention.confiance) * 100)} %)` : ""}
-                  </p>
-                )}
-                {intervention.date_prevue && (
-                  <p>
-                    <span className="text-neutral-500">Créneau : </span>
-                    {intervention.date_prevue} · {intervention.creneau}
-                  </p>
-                )}
-              </div>
-            )}
-          </section>
-        )}
-
-        {lines.length > 0 && (
-          <section ref={scrollRef} className="flex max-h-[50vh] flex-col gap-3 overflow-y-auto rounded-xl border border-neutral-800 p-5">
-            {lines.map((l) => (
-              <p key={l.id} className={l.who === "agent" ? "text-neutral-100" : "text-sky-300"}>
-                <span className="mr-2 text-xs uppercase tracking-wide text-neutral-500">{l.who === "agent" ? "Agent" : "Vous"}</span>
-                {l.text}
-              </p>
-            ))}
-          </section>
-        )}
-
-        <p className="text-xs text-neutral-600">
-          Clients et données du cas Brévane : fictifs. L&apos;agent ne donne aucun tarif. Transcription enregistrée dans la table
-          des appels.
-        </p>
-        <div ref={audioRef} className="hidden" />
+          )}
+          <p className="text-xs" style={{ color: V.muted }}>
+            Brévane customers and data are fictional case data. Kelvin never quotes prices. Calls are transcribed and stored.
+          </p>
+        </section>
       </div>
+      <div ref={audioRef} className="hidden" />
     </main>
   );
 }

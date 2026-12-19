@@ -9,7 +9,7 @@ export async function POST() {
   const { LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET } = process.env;
   if (!LIVEKIT_URL || !LIVEKIT_API_KEY || !LIVEKIT_API_SECRET) {
     return Response.json(
-      { error: "LiveKit n'est pas encore configuré sur ce déploiement (LIVEKIT_URL / LIVEKIT_API_KEY / LIVEKIT_API_SECRET)." },
+      { error: "LiveKit is not configured on this deployment (LIVEKIT_URL / LIVEKIT_API_KEY / LIVEKIT_API_SECRET)." },
       { status: 503 },
     );
   }
