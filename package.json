@@ -1,0 +1,16 @@
+{
+  "name": "kaoly-hack",
+  "private": true,
+  "workspaces": ["apps/web", "packages/*", "services/*"],
+  "scripts": {
+    "dev": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/web",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "npm run typecheck -w apps/web"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  },
+  "engines": { "node": ">=22" }
+}

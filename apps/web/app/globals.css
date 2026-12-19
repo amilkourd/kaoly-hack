@@ -1,0 +1,5 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+/* Les classes Tailwind utilisées dans packages/ui doivent être détectées. */
+@source "../../../packages/ui";
