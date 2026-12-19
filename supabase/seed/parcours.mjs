@@ -23,6 +23,7 @@ let id = null;
 let videoPath = null;
 let devisSnapshot = null;
 let factureId = null;
+const planIds = [];
 const kpi = async () => (await anon.from('v_admin_hours').select('indicateur, nombre, heures').eq('section', 'realised_since_go_live')).data ?? [];
 const pick = (rows, k) => rows.find((r) => r.indicateur === k) ?? {};
 
@@ -134,6 +135,30 @@ try {
     step(12, 'devis validé (log_validation)', !r.error && dv2?.statut === 'en_attente' && !!dv2?.date_envoi,
       r.error ? err(r) : `${dv.id} ${dv.objet} ${dv.montant_ht} € : ${dv.statut} → ${dv2?.statut}, envoyé le ${dv2?.date_envoi}`);
   } else step(12, 'devis validé (log_validation)', false, 'aucun devis a_envoyer');
+  // 13. lignes du planning (PLAN-2026-*) : revisite → symptôme de l'intervention d'origine ; dépannage sans symptôme → contexte seul.
+  //     Copies de TEST (id PLAN-2026-T…, est_test, sans technicien ni créneau), jamais les vraies lignes du planning.
+  const models = {
+    revisite: (await admin.from('interventions').select('*').eq('source_file', 'interventions_planifiees.csv').eq('type', 'revisite').eq('date_prevue', '2026-12-02').not('intervention_origine', 'is', null).order('id').limit(1)).data?.[0],
+    depannage: (await admin.from('interventions').select('*').eq('source_file', 'interventions_planifiees.csv').eq('type', 'depannage').eq('date_prevue', '2026-12-02').not('equipement_id', 'is', null).order('id').limit(1)).data?.[0],
+  };
+  for (const [kind, m] of Object.entries(models)) {
+    const n = kind === 'revisite' ? 13 : 14;
+    if (!m) { step(n, `planning ${kind}`, false, 'aucune ligne modèle'); continue; }
+    const pid = `PLAN-2026-T${Date.now().toString().slice(-6)}-${kind === 'revisite' ? 'R' : 'D'}`;
+    planIds.push(pid);
+    const { id: _i, created_at: _c, updated_at: _u, ...rest } = m;
+    const ins = await admin.from('interventions').insert({ ...rest, id: pid, source_id: pid, source_site: 'app', source_file: TAG, cree_par: TAG,
+      est_test: true, technicien_id: null, creneau: null, proposition: null });
+    if (ins.error) { step(n, `planning ${kind}`, false, err(ins)); continue; }
+    r = await anon.rpc('write_report', { p_intervention_id: pid, p_panne_constatee: 'Constat test', p_code_panne: 'FROID-02', p_resultat: 'resolu', p_duree_min: 40 });
+    const di = (await anon.from('dataset_items').select('entree, label, features').eq('source_id', pid)).data?.[0];
+    const ok = !r.error && !!di && (kind === 'revisite'
+      ? di.features?.symptome_source === 'intervention_origine' && !!di.entree && di.features?.intervention_origine === m.intervention_origine
+      : di.entree === null && di.features?.symptome_disponible === false && !!di.features?.equipement_type);
+    step(n, `planning ${kind} (${m.id} copié en ${pid})`, ok, r.error ? err(r) : kind === 'revisite'
+      ? `entrée « ${di?.entree} » reprise de ${di?.features?.intervention_origine} (code d'origine ${di?.features?.code_panne_origine ?? '—'})`
+      : `pas de symptôme dans les données : entree=${di?.entree}, contexte ${di?.features?.equipement_type}, ${di?.features?.equipement_age_ans} ans, ${di?.features?.historique_interventions} interventions passées, ${di?.features?.saison}`);
+  }
 } catch (e) {
   if (e.message !== 'stop') step('!', 'exception', false, e.message);
 } finally {
@@ -152,6 +177,12 @@ try {
     if (factureId) { await admin.from('validations').delete().eq('objet_id', factureId); await admin.from('agent_actions').delete().eq('objet_id', factureId); }
     await admin.from('interventions').delete().eq('id', id);
   }
+  for (const pid of planIds) {
+    await admin.from('rapports').update({ facture_id: null }).eq('intervention_id', pid);
+    await admin.from('factures').delete().eq('intervention_id', pid).eq('source', 'app');
+    for (const [t, c] of [['dataset_items', 'source_id'], ['pieces_utilisees', 'intervention_id'], ['rapports', 'intervention_id'], ['agent_actions', 'objet_id']]) await admin.from(t).delete().eq(c, pid);
+    await admin.from('interventions').delete().eq('id', pid).eq('source_site', 'app');
+  }
   if (devisSnapshot) {
     const { id: did, statut, date_envoi, montant_ht, valide_at, valide_par } = devisSnapshot;
     await admin.from('devis').update({ statut, date_envoi, montant_ht, valide_at, valide_par }).eq('id', did);
@@ -162,6 +193,8 @@ try {
   const left = id ? (await admin.from('interventions').select('id').eq('id', id)).data?.length : 0;
   const keep = (await admin.from('interventions').select('id').eq('id', 'INT-PAR-261219-0010')).data?.length;
   const dvBack = devisSnapshot ? (await admin.from('devis').select('statut').eq('id', devisSnapshot.id).single()).data?.statut : null;
+  const planLeft = planIds.length ? (await admin.from('interventions').select('id').in('id', planIds)).data?.length : 0;
+  console.log(`nettoyage PLAN de test : ${planIds.join(', ') || '—'} ${planLeft ? 'NON supprimées !' : 'supprimées'}`);
   console.log(`nettoyage : ${id ?? '—'} ${left ? 'NON supprimée !' : 'supprimée'} ; INT-PAR-261219-0010 ${keep ? 'intacte' : 'absente'}${devisSnapshot ? ` ; devis ${devisSnapshot.id} restauré (${dvBack})` : ''}`);
   console.log(failures ? `${failures} étape(s) en échec` : 'parcours complet OK');
   process.exit(failures ? 1 : 0);
