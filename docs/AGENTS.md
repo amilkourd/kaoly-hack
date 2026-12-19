@@ -60,7 +60,7 @@ flowchart LR
   WA["WhatsApp Vonage<br/>(prévu)"]
   API["/api/predict<br/>en service"]
   ANON["anonymize()<br/>noms, téléphones,<br/>adresses, emails"]
-  DIAG["Modèle diagnostic<br/>TF.js 278→32→16→14<br/>83,4 % sur 1 163 tests"]
+  DIAG["Modèle diagnostic<br/>TF.js 157→32→16→14<br/>83,4 % sur 1 163 tests"]
   DB[("Supabase<br/>Paris + Lyon")]
   BUR["Console Bureau<br/>(prévu)"]
   VAL["Modèle validation<br/>mode ombre (prévu)"]
