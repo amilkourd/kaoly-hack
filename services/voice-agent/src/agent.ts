@@ -54,6 +54,13 @@ export const INSTRUCTIONS = dedent`
      et confirme. Dis-le clairement.
   10. Récapitule en une phrase et termine poliment.
 
+  # Appel de statut (« où en est mon technicien ? », « quand passez-vous ? »)
+  - Identifie le client (find_client) et confirme l'adresse, puis appelle intervention_status. Ne crée rien.
+  - Réponds uniquement avec ce que renvoie l'outil : date et plage horaire prévues, prénom du technicien, statut
+    (planifiée, en cours sur place, en attente de pièce, à planifier, proposition en attente de confirmation par l'équipe).
+  - Tu n'as pas la position du technicien en temps réel : ne l'invente jamais. S'il n'y a aucune intervention en cours,
+    dis-le et propose d'en ouvrir une. S'il faut plus de détails, dis que l'équipe de l'agence rappellera.
+
   # Règles
   - Ne promets JAMAIS de prix, de tarif, de devis chiffré ni de délai de réparation. Si on te demande un prix :
     « Je ne peux pas vous donner de tarif par téléphone, le technicien établira un devis sur place si nécessaire. »
@@ -168,6 +175,21 @@ export function createAgent(state: CallState) {
         },
       }),
       llm.tool({
+        name: 'intervention_status',
+        description:
+          'Appel de statut : lit (sans rien modifier) les interventions en cours ou à venir du client — date prévue, créneau, prénom du technicien, statut, proposition en attente.',
+        parameters: z.object({ client_id: z.string() }),
+        execute: async ({ client_id }) => {
+          try {
+            const rows = await be.interventionStatus(client_id);
+            if (!rows.length) return { interventions: [], message: 'Aucune intervention en cours ou à venir pour ce client.' };
+            return { interventions: rows };
+          } catch (e) {
+            return { erreur: errMsg(e) };
+          }
+        },
+      }),
+      llm.tool({
         name: 'propose_slot',
         description:
           'Calcule le meilleur créneau (technicien disponible le plus proche, bonne spécialité) et l’enregistre comme PROPOSITION sur l’intervention. Ne réserve rien : l’équipe confirme.',
@@ -195,15 +217,35 @@ export function createAgent(state: CallState) {
   });
 }
 
+/** Voix Gradium (LiveKit Inference) : Kelvin = voix masculine, une par langue. */
+export const VOICES = {
+  en: process.env.VOICE_TTS_VOICE_EN ?? '3ZFJotntJMBwFIHQ', // Gradium « Owen », en-US
+  fr: process.env.VOICE_TTS_VOICE_FR ?? 'x7b22W95zSLZopBh', // Gradium « Timothée », fr-FR
+} as const;
+export type Lang = keyof typeof VOICES;
+
+const FR = /\b(bonjour|merci|oui|non|c'est|me|va|mon|ma|où|notre|nous|vous|est|ne|pas|plus|une|des|les|le|la|du|au|avec|depuis|chambre|froide|panne|ça|je|j'ai|il|elle)\b/gi;
+const EN = /\b(hi|hello|thanks|thank|yes|no|it's|our|we|you|is|not|the|a|an|with|since|room|cold|fridge|broken|i'm|my|where|it|won't|doesn't)\b/gi;
+/** Langue d'un tour de l'appelant (langue renvoyée par le STT si fiable, sinon mots outils). null si indécidable. */
+export function detectLang(text: string, sttLang?: string | null): Lang | null {
+  if (sttLang?.toLowerCase().startsWith('fr')) return 'fr';
+  if (sttLang?.toLowerCase().startsWith('en')) return 'en';
+  const fr = text.match(FR)?.length ?? 0;
+  const en = text.match(EN)?.length ?? 0;
+  if (fr === en) return null;
+  return fr > en ? 'fr' : 'en';
+}
+
 /** Modèles LiveKit Inference (inclus dans LiveKit Cloud, aucune autre clé). Surchargeables par variables d'env. */
 export function models() {
   return {
     stt: new inference.STT({ model: (process.env.VOICE_STT_MODEL ?? 'deepgram/nova-3') as 'deepgram/nova-3', language: (process.env.VOICE_STT_LANGUAGE ?? 'multi') as 'multi' }),
     llm: new inference.LLM({ model: (process.env.VOICE_LLM_MODEL ?? 'google/gemini-3.5-flash') as 'google/gemini-3.5-flash' }),
+    // Kelvin ouvre en anglais (voix anglaise), puis la voix suit la langue de l'appelant (voir setVoiceLanguage).
     tts: new inference.TTS({
       model: (process.env.VOICE_TTS_MODEL ?? 'gradium/default') as 'gradium/default',
-      voice: process.env.VOICE_TTS_VOICE ?? '4iKxBtHBRzr1YOph', // Gradium « Lilou », fr-FR
-      ...(process.env.VOICE_TTS_LANGUAGE ? { language: process.env.VOICE_TTS_LANGUAGE as 'fr' } : {}),
+      voice: VOICES.en,
+      language: 'en',
     }),
   };
 }

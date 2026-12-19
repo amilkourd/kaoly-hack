@@ -161,6 +161,42 @@ export async function proposeAndStore(agent: string, interventionId: string, dat
   return data as Proposition;
 }
 
+const STATUT_LIBELLE: Record<string, string> = {
+  a_planifier: 'à planifier', planifiee: 'planifiée', en_cours: 'en cours (technicien sur place)',
+  en_attente_piece: 'en attente de pièce', client_absent: 'client absent au passage',
+};
+
+/** Appel de statut, lecture seule : interventions ouvertes du client (les plus récentes d'abord). */
+export async function interventionStatus(clientId: string) {
+  const db = anonDb();
+  const { data, error } = await db
+    .from('interventions')
+    .select('id,statut,date_prevue,creneau,symptome,date_demande,technicien_id,proposition,equipement_id')
+    .eq('client_id', clientId)
+    .in('statut', ['a_planifier', 'planifiee', 'en_cours', 'en_attente_piece'])
+    .eq('est_test', false)
+    .order('date_prevue', { ascending: true, nullsFirst: false })
+    .limit(3);
+  if (error) fail('intervention_status', error);
+  const rows = data ?? [];
+  const techIds = [...new Set(rows.map((r) => r.technicien_id).filter(Boolean))] as string[];
+  const techs = techIds.length
+    ? ((await db.from('employes').select('id,prenom').in('id', techIds)).data ?? [])
+    : [];
+  const prenom = new Map(techs.map((t) => [t.id as string, t.prenom as string]));
+  return rows.map((r) => {
+    const prop = r.proposition as { date?: string; creneau?: string; technicien_nom?: string } | null;
+    return {
+      statut: STATUT_LIBELLE[r.statut as string] ?? r.statut,
+      date_prevue: r.date_prevue,
+      creneau: r.creneau,
+      technicien_prenom: r.technicien_id ? (prenom.get(r.technicien_id) ?? null) : null,
+      symptome: r.symptome,
+      proposition_en_attente: !r.technicien_id && prop?.date ? { date: prop.date, creneau: prop.creneau, a_confirmer_par: 'équipe' } : null,
+    };
+  });
+}
+
 // ───────── table `appels` (transcription) ─────────
 export async function openAppel(agent: string, canal: string, numero: string | null, meta: Record<string, unknown>) {
   const db = adminDb();
