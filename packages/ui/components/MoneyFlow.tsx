@@ -27,10 +27,10 @@ export type MoneyFlowProps = {
 
 const fmtEur = (v: number) => `€${Math.round(v).toLocaleString("en-GB")}`;
 const TONES: Record<MoneyFlowTone, { ribbon: string; dot: string }> = {
-  green: { ribbon: "#d9f0cf", dot: "#bfe3a8" },
-  peach: { ribbon: "#fdd9c2", dot: "#f9c4a0" },
-  pale: { ribbon: "#fde6dc", dot: "#fbd5c8" },
-  blue: { ribbon: "#dcebf9", dot: "#bcd8f2" },
+  green: { ribbon: "rgba(191,227,168,0.7)", dot: "#bfe3a8" },
+  peach: { ribbon: "rgba(249,196,160,0.7)", dot: "#f9c4a0" },
+  pale: { ribbon: "rgba(251,217,206,0.8)", dot: "#fbd5c8" },
+  blue: { ribbon: "rgba(188,216,242,0.7)", dot: "#bcd8f2" },
   grey: { ribbon: "#e9ecf0", dot: "#cfd4da" },
 };
 const CYCLE: MoneyFlowTone[] = ["green", "pale", "blue", "grey"];
@@ -104,7 +104,7 @@ export function MoneyFlow({ columns, links, formatValue = fmtEur, height = 300, 
       const s = nodes.get(l.source);
       const t = nodes.get(l.target);
       if (!s || !t) return null;
-      const h = Math.max(1.5, l.value * k);
+      const h = Math.max(8, l.value * k);
       const a = y0.get(i) ?? s.y;
       const b = y1.get(i) ?? t.y;
       const x0 = s.x + s.w - 6;
@@ -144,7 +144,7 @@ export function MoneyFlow({ columns, links, formatValue = fmtEur, height = 300, 
                       key={r.i}
                       d={r.d}
                       fill={TONES[r.tone].ribbon}
-                      opacity={on === null ? 0.85 : on ? 1 : 0.28}
+                      opacity={on === null ? 1 : on ? 1 : 0.28}
                       mask={r.l.estimated ? "url(#k-flow-hatch-mask)" : undefined}
                       style={{ mixBlendMode: "multiply" }}
                       className="transition-opacity duration-150"
@@ -178,7 +178,7 @@ export function MoneyFlow({ columns, links, formatValue = fmtEur, height = 300, 
                   >
                     {isLast && tone && <span aria-hidden className="size-[18px] shrink-0 rounded-full" style={{ background: TONES[tone].dot }} />}
                     <span className="min-w-0 truncate">{n.name}</span>
-                    {isLast && !layout.compact && <span className="ml-auto shrink-0 pl-2 text-[15px] text-(--k-faint) tabular-nums">{formatValue(n.value)}</span>}
+                    {isLast && !layout.compact && <span className="ml-auto shrink-0 pl-2 text-[17px] font-bold text-[#111] tabular-nums">{formatValue(n.value)}</span>}
                   </div>
                 );
               })}

@@ -10,6 +10,8 @@ import { ConsoleScreen, EmptyState, IconInbox, ScreenShell, type ConsoleAttachme
 import { DEMO_ROLES, isDemoRole, readStoredRole, storeRole, type DemoRole } from "./_lib/roles";
 import { useApprovals, useConsole, type ApprovalItem, type ConsoleCard, type ConsoleRecord } from "../../lib/frost/console";
 import { useAsk } from "./_components/AskBrain";
+import { niceDay } from "./_lib/data";
+import { fault } from "../../lib/frost/labels";
 
 const HREFS = { console: "/bureau", cockpit: "/ceo", brain: "/labo", map: "/map", call: "/call" } as const;
 const ROLES = DEMO_ROLES.map((r) => ({ id: r.id, label: r.label }));
@@ -17,7 +19,7 @@ const ROLES = DEMO_ROLES.map((r) => ({ id: r.id, label: r.label }));
 const APPROVALS_VISIBLE = 3;
 
 const slotText = (s: string | null | undefined) => (s ? s.replace(/\s*-\s*/, " – ") : null);
-const euros = (n: number | null) => (n == null ? null : new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR", maximumFractionDigits: n % 1 ? 2 : 0 }).format(n));
+const euros = (n: number | null) => (n == null ? null : new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n));
 const duration = (sec: number | null) => (sec == null ? null : `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`);
 const approvalKey = (it: ApprovalItem) => `${it.kind}:${it.id}`;
 
@@ -32,8 +34,8 @@ function requestOf(c: ConsoleCard): ConsoleRequest {
     fault: c.issue.icon,
     status: c.status,
     progress: c.progress,
-    // The peach route card only while the technician is on the job (en_cours): a planned visit is not a trip.
-    route: c.route && c.onSite
+    // The peach route card only while the technician is on the job and both figures are real (km and minutes).
+    route: c.route && c.onSite && c.route.etaMin != null
       ? { distance: { value: c.route.distanceKm.toFixed(1), unit: "km" }, eta: c.route.etaMin != null ? { value: String(c.route.etaMin), unit: "min" } : null }
       : null,
   };
@@ -58,18 +60,51 @@ function requestOfApproval(it: ApprovalItem): ConsoleRequest {
   const amount = euros(it.amount);
   return {
     id: approvalKey(it),
-    title: [it.kind === "quote" ? "Quote to send" : "Invoice to issue", amount && `${amount} excl. VAT`].filter(Boolean).join(" · "),
+    title: [it.kind === "quote" ? "Quote" : "Invoice", amount].filter(Boolean).join(" · "),
     client: { name: it.client },
     site: it.site,
   };
 }
 
-function detailOf(r: ConsoleRecord): ConsoleDetail {
+type LastVisit = { id: string; date: string | null; type: string | null; codePanne: string | null };
+const JOB_TYPES: Record<string, string> = { depannage: "Repair", revisite: "Return visit", maintenance: "Maintenance", entretien: "Maintenance", installation: "Installation" };
+
+/** The previous visit on the same equipment or customer, read from /api/ask/context. Nothing when the answer is empty. */
+function useLastVisit(id: string | null): LastVisit | null {
+  const [last, setLast] = useState<{ for: string; v: LastVisit | null } | null>(null);
+  useEffect(() => {
+    if (!id) return;
+    let off = false;
+    fetch(`/api/ask/context?interventionId=${encodeURIComponent(id)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { lastIntervention?: LastVisit | null } | null) => !off && setLast({ for: id, v: j?.lastIntervention && j.lastIntervention.id !== id ? j.lastIntervention : null }))
+      .catch(() => !off && setLast({ for: id, v: null }));
+    return () => {
+      off = true;
+    };
+  }, [id]);
+  return last && last.for === id ? last.v : null;
+}
+
+function detailOf(r: ConsoleRecord, last: LastVisit | null, role: string): ConsoleDetail {
   const attachments: ConsoleAttachment[] = [];
   if (r.video?.url) attachments.push({ id: "video", kind: "video", title: "Field video", meta: duration(r.video.durationSec), videoSrc: r.video.url, href: r.video.url });
   r.photos.forEach((p, k) => p.url && attachments.push({ id: `photo-${k}`, kind: "photo", title: "Field photo", thumb: p.url, href: p.url }));
+  if (last) {
+    attachments.push({
+      id: "last-visit",
+      kind: "file",
+      title: ["Last visit", niceDay(last.date)].filter(Boolean).join(" · "),
+      meta: [last.type ? JOB_TYPES[last.type] ?? null : null, fault(last.codePanne)?.label].filter(Boolean).join(" · ") || null,
+      href: `/bureau?role=${role}&intervention=${encodeURIComponent(last.id)}`,
+    });
+  }
   const p = r.proposal;
+  const where = [r.address, r.city].filter(Boolean).join(", ");
   return {
+    slot: [r.dayLabel, slotText(r.slot)].filter(Boolean).join(" · ") || null,
+    technician: r.technician,
+    place: r.address || r.city ? { title: r.address ?? r.city ?? "", subtitle: r.address ? r.city : null, href: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(where)}` } : null,
     quote: r.customerWords,
     cause: r.confirmed ? r.confirmed.label : r.likelyCause ? `${r.likelyCause.label} (${Math.round(r.likelyCause.confidence * 100)} %)` : null,
     causeConfirmed: !!r.confirmed,
@@ -101,6 +136,7 @@ export function BureauConsole() {
   const ap = useApprovals(role);
   const rec = c.record;
   const r = rec.data;
+  const lastVisit = useLastVisit(r?.id ?? null);
 
   // The open item: an intervention (useConsole) or a quote / invoice (useApprovals).
   const [approvalId, setApprovalId] = useState<string | null>(null);
@@ -151,7 +187,7 @@ export function BureauConsole() {
       requests={requests}
       selectedId={approval ? approvalKey(approval) : c.selectedId}
       onSelect={select}
-      detail={approval ? {} : r ? detailOf(r) : null}
+      detail={approval ? {} : r ? detailOf(r, lastVisit, role) : null}
       onApprove={approval ? (decideApproval ? () => void ap.approve(approval) : undefined) : (rec.onApprove ?? undefined)}
       onReject={approval ? (decideApproval ? () => void ap.cancel(approval) : undefined) : (rec.onReject ?? undefined)}
       onVoice={approval ? undefined : (rec.onDictate ?? undefined)}

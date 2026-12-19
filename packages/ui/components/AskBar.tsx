@@ -90,11 +90,11 @@ type AnswerProps = Pick<AskBarProps, "status" | "answer" | "sources" | "error" |
 
 const SOURCE_TONES: Record<string, { card: string; disc: string }> = {
   field_media: { card: "bg-[#fff7f4]", disc: "bg-(--k-peach) text-(--k-peach-ink)" },
-  figure: { card: "border border-(--k-border) bg-(--k-glass)", disc: "bg-(--k-peach) text-(--k-peach-ink)" },
-  call: { card: "border border-(--k-border) bg-(--k-glass)", disc: "bg-(--k-green-soft) text-(--k-green-ink)" },
-  decision: { card: "border border-(--k-border) bg-(--k-glass)", disc: "bg-(--k-green-soft) text-(--k-green-ink)" },
+  figure: { card: "bg-(--k-glass) shadow-(--k-shadow)", disc: "bg-(--k-peach) text-(--k-peach-ink)" },
+  call: { card: "bg-(--k-glass) shadow-(--k-shadow)", disc: "bg-(--k-green-soft) text-(--k-green-ink)" },
+  decision: { card: "bg-(--k-glass) shadow-(--k-shadow)", disc: "bg-(--k-green-soft) text-(--k-green-ink)" },
 };
-const SOURCE_DEFAULT = { card: "border border-(--k-border) bg-(--k-glass)", disc: "bg-(--k-blue-soft) text-(--k-blue-ink)" };
+const SOURCE_DEFAULT = { card: "bg-(--k-glass) shadow-(--k-shadow)", disc: "bg-(--k-blue-soft) text-(--k-blue-ink)" };
 const OPEN = "flex size-[38px] shrink-0 items-center justify-center rounded-full border border-(--k-border) bg-(--k-glass) text-(--k-text) outline-none transition-colors hover:bg-(--k-surface) focus-visible:ring-2 focus-visible:ring-(--k-text)/40";
 
 /**

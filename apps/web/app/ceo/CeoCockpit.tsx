@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BigNumber, CockpitScreen, DenseTable, GlassPanel, IconCockpit, Notice, PageGrid, ScreenShell, SectionHeader, SegmentedControl, SiteBadge, Stack, type CockpitFlow, type CockpitSite, type DenseColumn, type MoneyFlowLink, type MoneyFlowTone } from "@kaoly/ui";
 import type { Tables } from "@kaoly/shared";
 import { db } from "../bureau/_lib/supabase";
+import { DEMO_ROLES, isDemoRole, storeRole } from "../bureau/_lib/roles";
 import { faultName } from "../bureau/_lib/faults";
 import { useAsk } from "../bureau/_components/AskBrain";
 
@@ -32,7 +33,7 @@ const OUTCOME: [RegExp, string][] = [
 const outcome = (s: string) => OUTCOME.find(([re]) => re.test(s))?.[1] ?? null;
 const siteOfNode = (s: string) => (/\bLyon$/.test(s) ? "Lyon" : /\bParis$/.test(s) ? "Paris" : null);
 const FLOW_TONES: Record<string, MoneyFlowTone> = { Collected: "green", "Not yet due": "blue", Overdue: "peach", "Not invoiced": "peach", "Margin (est.)": "green", Labour: "blue", Parts: "grey", Paris: "grey", Lyon: "grey" };
-const money = (v: number) => (v >= 1e6 ? `€${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `€${Math.round(v / 1e3)}k` : `€${Math.round(v)}`);
+const money = (v: number) => (v >= 1e6 ? `€${(v / 1e6).toFixed(v < 1e7 ? 2 : 1)}M` : v >= 1e3 ? `€${Math.round(v / 1e3)}k` : `€${Math.round(v)}`);
 
 type Loaded<T> = { data: T | null; error: string | null };
 const empty = <T,>(): Loaded<T> => ({ data: null, error: null });
@@ -160,6 +161,8 @@ export function CeoCockpit() {
   const net = realised.find((r) => r.indicateur === "net_hours_freed") ?? null;
   const brain = useAsk({ role: "ceo" });
   const potentialHours = potential.filter((r) => r.heures_par_an != null);
+  /** Office time Kelvin can take over: status calls and intake calls (unanswered-call hours are callers' waiting time, not office time). */
+  const officePotential = potentialHours.filter((r) => r.indicateur === "status_calls" || r.indicateur === "intake_calls");
 
   const loadingOr = (loaded: unknown) => (loaded ? "No data" : "…");
   const summary = "cursor-pointer list-none text-[16px] font-medium text-(--k-text) underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden";
@@ -186,12 +189,12 @@ export function CeoCockpit() {
     : null;
 
   return (
-    <ScreenShell active="cockpit" hrefs={HREFS} homeHref="/" user={{ id: "ceo", name: "CEO" }}>
+    <ScreenShell active="cockpit" hrefs={HREFS} homeHref="/" user={{ id: "ceo", name: "CEO" }} roles={DEMO_ROLES.map((r) => ({ id: r.id, label: r.label }))} role="ceo" onRoleChange={(id) => { if (isDemoRole(id) && id !== "ceo") { storeRole(id); window.location.assign(`/bureau?role=${id}`); } }}>
       <CockpitScreen
         sites={siteCards}
         flow={flowProp}
         flowTitle={flowView === "couts" ? "Where service revenue goes" : "Where the money goes"}
-        highlight={net ? { title: "Admin hours", value: n(net.heures, 0), unit: "h", caption: "saved since go-live", hint: net.methode ?? undefined } : null}
+        highlight={officePotential.length ? { title: "Admin hours", value: n(officePotential.reduce((t, r) => t + Number(r.heures_par_an), 0)), unit: "h", caption: "a year, potential", hint: officePotential.map((r) => `${r.libelle}: ${n(r.heures_par_an)} h a year`).join("\n") } : null}
         ask={{
           value: brain.value,
           onChange: brain.setValue,
@@ -200,7 +203,7 @@ export function CeoCockpit() {
           answer: brain.answer,
           sources: brain.sources,
           error: brain.error,
-          suggestions: ["Why is Lyon's margin lower?"],
+          suggestions: ["Pourquoi la marge de Lyon est plus basse ?"],
           onClose: brain.reset,
         }}
       >
