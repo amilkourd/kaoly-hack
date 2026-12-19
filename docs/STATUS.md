@@ -63,7 +63,11 @@
 - **14h50** : tables v2 importées (`contrats` 1 675, `pieces` 571 avec stock magasins, `pieces_utilisees` 9 128, `appels_aircall` 93 113). Vues cockpit en base, lisibles avec la clé anon (< 600 ms) : `v_kpi_ceo`, `v_marge_site`, `v_marge_technicien`, `v_marge_panne`, `v_marge_client`, `v_delais`, `v_utilisation_techniciens`, `v_flux_argent` (Sankey), `v_interventions_finance` (détail par intervention : historique matérialisé + interventions de l'app en direct), `v_cout_techniciens_site`. Après un ré-import : `select refresh_cockpit();` (service_role).
 - **`docs/CLAIMS.md`** : 12 chiffres, chacun avec sa requête relançable et son résultat (`node supabase/seed/claims.mjs` régénère le fichier). Les chiffres 1, 6, 7 et 8 ont aussi été recalculés directement sur les CSV en Python : identiques.
 - Hypothèses de marge (affichées dans CLAIMS) : coût technicien = milieu de tranche × présence ; trajet Lyon imputé à 48 min (moyenne Paris) ; marge avant frais généraux ; installations / ventes de matériel exclues de la marge (leurs coûts ne sont pas dans les données).
-- Pas encore : `write_report` / `add_media` testés de bout en bout, test de réconciliation automatisé, devis, RLS fine par rôle.
+- **15h05** : `write_report` et `add_media` testés de bout en bout avec la clé anon (`node supabase/seed/smoke-rpc.mjs` : upload vidéo → add_media → write_report → intervention clôturée → dataset_items anonymisé, + 5 cas refusés vérifiés).
+  - Upload vidéo : **upload direct avec la clé anon** dans le bucket `medias`, chemin obligatoire `interventions/<intervention_id>/<fichier>` (l'intervention doit exister), 50 Mo max, types vidéo / photo / audio uniquement (text/html refusé, chemin hors `interventions/` refusé). Pas d'écrasement (`upsert: false`). Bucket public en lecture (URL publique). Puis `add_media`, qui vérifie que le fichier existe.
+  - Anonymisation (demande ml-data 14:38) : fonction SQL `anonymize_text(text)` (mêmes règles que `packages/ml/anonymize.ts` + noms connus de la base) ; `write_report` n'écrit plus que du texte anonymisé dans `dataset_items.entree` / `texte_anonymise`, plus des champs structurés dans `features` (`anonymise: true`). Le texte brut reste dans `rapports` / `interventions` (données opérationnelles), jamais dans le dataset.
+  - Assistant vocal = **Kelvin** : valeur par défaut de `cree_par` (create_intervention) et de `p_agent` (find_client, propose_slot) ; les lignes existantes `agent_vocal` renommées `Kelvin`.
+- Pas encore : test de réconciliation automatisé, devis, RLS fine par rôle.
 - Bloqué : rien.
 
 ## ml-data
