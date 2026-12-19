@@ -49,3 +49,67 @@ Cohérence des sens : Paris = gris-bleu froid, Lyon = ambre (le jaune de R3, dé
 | **DatasetCounter** | StatCounters mono (R6) + étiquette « jeu de démo » quand c'est le cas | R6 | — |
 | **AutomationGauge** | Barres fines grises, remplissage teal quand au-dessus du seuil, seuil = trait rouge | R3 | sous / au-dessus du seuil |
 | **MoneyFlow** (nouveau, cockpit) | **Sankey** : à gauche Paris / Lyon, au milieu les postes, à droite marge / pertes ; rubans translucides en dégradé chaud ; alimenté par les vraies données du cas | R5 | survol d'un ruban = montant |
+
+---
+
+# Étape B — idées UI/UX écran par écran
+
+Toutes les apps web partagent la **coque R2** (rail noir d'icônes + grand panneau arrondi) et le **RoleSwitcher visible dès l'arrivée** (R4 segmenté, aucun mot de passe). Journée de démo : **2 décembre 2026**.
+
+## /bureau — Console Bureau
+
+1. **Zones** : rail (R2) · en-tête (RoleSwitcher, date 2 déc., recherche ⌘K) · **colonne 1 : file unique Paris + Lyon** (InterventionRow) · **colonne 2 : la fiche sélectionnée** — InterventionTimeline (R1) en haut, panne prédite + confiance en gros (R3), ValidationBar (R6) collée en bas · **colonne 3 : OpsMap** (carte éteinte + tracé teal vers le technicien proposé par `propose_slot`, ETA en gros, R1/R3) au-dessus de la conversation (TranscriptView) / vidéo (MediaCard) en onglets (R4) · **bas pleine largeur** : PlanningGrid repliable.
+2. **Geste principal** : **V = valider** l'intervention en tête de file (✓ de la ValidationBar) ; la suivante monte. Palette ⌘K inspirée du panneau de recherche R7 pour trouver un client / un technicien.
+3. **Composants** : AppShell, RoleSwitcher, InterventionRow, StatusPill, SiteBadge, InterventionTimeline, ValidationBar, OpsMap, TranscriptView, MediaCard, ContextChips, PlanningGrid, KpiTile (bandeau du haut : à valider / en cours / ETA moyen).
+4. **Réfs** : R2 coque, R1 timeline + tracé, R3 gros chiffres, R6 barre ✕/onde/✓, R4 onglets segmentés, R7 palette ⌘K.
+5. **Ce qui bouge** : une intervention créée par l'agent (temps réel `interventions`) **glisse en haut de la file** avec le point teal « en direct » qui pulse 10 s ; la timeline allume le nœud suivant quand `agent_actions` arrive ; à la sélection, **le tracé teal se dessine** de la position du technicien jusqu'au client (une fois, 600 ms) ; validation → la ligne s'efface vers le planning où le bloc apparaît.
+6. **Vide** : « Aucune demande en attente — l'agent répond aux appels » + nombre réel traité aujourd'hui. **Erreur** : bandeau rouge fin « Connexion temps réel perdue — dernière mise à jour hh:mm », la file reste lisible, boutons de validation désactivés.
+
+## /ceo — Cockpit CEO
+
+1. **Zones** : rail · rangée de **KpiTile Paris | Lyon côte à côte** (marge, interventions/tech/jour, délai, impayés — gros chiffres R3) · **MoneyFlow pleine largeur** (site → type de panne → facturé / impayé, R5) · à droite **journal des agents** (lignes fines, teal pour chaque action d'agent) · bas : DenseTable techniciens (marge, interventions, heures d'admin).
+2. **Geste principal** : **survoler / cliquer un ruban du Sankey** → montant exact + drill-down (la DenseTable se filtre sur ce flux).
+3. **Composants** : AppShell, RoleSwitcher, KpiTile, MoneyFlow, DenseTable, OpsMap (marge par zone, en option), StatCounters (« heures d'admin libérées »).
+4. **Réfs** : R3 KPI, R5 Sankey, R2 coque, R6 compteurs mono.
+5. **Ce qui bouge** : nouvelle ligne de journal à chaque `agent_actions` (fondu) ; compteur « heures d'admin libérées » qui s'incrémente quand une validation arrive ; rubans qui s'épaississent au rafraîchissement de la vue de flux.
+6. **Vide** : « Vue de flux en préparation » (pas de faux Sankey). **Erreur** : tuile avec la requête qui a échoué, pas de chiffre affiché.
+
+## /labo — Labo IA
+
+1. **Zones** : rail · **NeuralNetCanvas plein cadre au centre** (fond noir, rubans R5, neurones teal R1), légendé entrée « 18 / 278 variables » et sorties = 14 codes de panne · en surimpression en haut à gauche : époque, perte, précision (mono) · colonne droite en **cartes verre** (R2) : AccuracyChart par version (80,1 % → 83,4 %), DatasetCounter « exemples collectés aujourd'hui » (StatCounters R6), AutomationGauge (mode ombre), carte « Ce que le modèle sait / ne sait pas » · bas : carte « Vision — agence automatisée » (étiquetée vision).
+2. **Geste principal** : **« Ré-entraîner »** (bouton pilule clair) → le réseau s'anime pour de vrai.
+3. **Composants** : NeuralNetCanvas, AccuracyChart, DatasetCounter, StatCounters, AutomationGauge, KpiTile.
+4. **Réfs** : R5 rubans, R1 lueur teal, R3 gros chiffre de précision, R6 compteurs, R2 cartes verre.
+5. **Ce qui bouge** : à chaque `TrainingEvent`, impulsions qui traversent le réseau, épaisseurs qui changent, point ajouté sur la courbe ; quand un `dataset_items` arrive en temps réel, le compteur fait +1 et un point lumineux entre par la gauche.
+6. **Honnêteté, dit sans gêne** : « Entraîné sur l'Île-de-France (codes de panne réels). Lyon n'a pas de code de panne dans les données : le modèle prédit pour Lyon, il n'apprend pas encore de Lyon. » **Vide** : réseau gris « En attente d'un entraînement ». **Erreur** : « Entraînement interrompu à l'époque n » + dernière précision valide.
+
+## Terrain — page caméra (une seule page mobile)
+
+1. **Zones** (cadre téléphone) : haut — **intervention du jour** en contrôle segmenté / carrousel de vignettes (R4) · **centre : grande carte caméra très arrondie** (R4/R6) avec pastille verre « −8 °C relevé » et ContextChips en verre (machine, historique, appel, heure, lieu) · bas : barre d'action pilule — **VoiceNoteButton** (dicter la vraie panne) + **CameraCaptureButton** au centre · après enregistrement : panneau d'envoi R7 (UploadRow + bouton pleine largeur « Envoyer le rapport »).
+2. **Geste principal** : **appuyer sur le déclencheur** pour filmer (un seul gros bouton), puis **maintenir pour dicter**.
+3. **Composants** : RoleSwitcher (en haut, « Technicien »), MediaCard, ContextChips, CameraCaptureButton, VoiceNoteButton, UploadRow, StatCounters (3 compteurs du jour, R6).
+4. **Réfs** : R4 carte média + pastille + carrousel, R6 image tramée + barre pilule + compteurs, R7 envoi.
+5. **Ce qui bouge** : chrono mono en enregistrement, onde vocale animée pendant la dictée, barre de progression de l'envoi (vraie progression Storage).
+6. **Vide** : « Aucune intervention aujourd'hui ». **Erreur** : caméra refusée → bouton « Autoriser la caméra » ; envoi échoué → « Réessayer », la vidéo reste sur le téléphone.
+
+## Landing (/)
+
+1. **Zones** : fond **image tramée** (R2) / peinte (R7) · hero à gauche : la phrase + 2 boutons pilule (**« Appeler l'agent »** clair, « Ouvrir la console » verre) · à droite : **un vrai widget du produit** en carte noire (InterventionTimeline R1 ou KpiTile R3) posé sur l'image · 3 blocs en cartes verre : Une base Paris + Lyon / Les agents absorbent l'admin / Chaque journée entraîne le modèle (chiffres réels du CLAIMS) · RoleSwitcher visible en haut à droite (accès direct, sans connexion).
+2. **Geste principal** : **« Appeler l'agent »** (va sur /call).
+3. **Composants** : InterventionTimeline, KpiTile, StatCounters, RoleSwitcher, DitherBackdrop.
+4. **Réfs** : R2 verre sur trame, R7 panneau sombre sur fond peint, R1, R3.
+5. **Ce qui bouge** : rien de décoratif ; le widget à droite est en direct (dernière intervention créée).
+6. **Vide / erreur** : chiffres absents → le bloc affiche la phrase sans chiffre (jamais de chiffre en dur).
+
+## /call — « Appeler l'agent » (direction pour voice-agent)
+
+1. **Zones** : fond image tramée (R2) · **un panneau sombre centré** (R7) : titre « Parlez à l'agent Brévane », sous-titre « ex. : ma chambre froide ne descend plus sous 8 °C » · **un gros bouton rond** (même langage que CameraCaptureButton : blanc → rouge carré en appel) · sous le bouton : **onde vocale** + chrono mono · à droite (ou dessous sur mobile) : **TranscriptView en direct** avec les actions de l'agent en lignes teal (« Client retrouvé », « Panne prédite · 82 % », « Intervention créée ») · en fin d'appel : InterventionTimeline de l'intervention créée + lien « Voir dans la Console ».
+2. **Geste principal** : **un clic sur le bouton rond** = l'appel démarre (permission micro demandée à ce moment-là, pas avant).
+3. **Composants** : TranscriptView, InterventionTimeline, StatusPill, DitherBackdrop (+ bouton rond à construire dans /call ou à demander comme `CallButton`).
+4. **Réfs** : R7 panneau sur fond, R6 onde vocale + barre pilule, R1 actions teal / timeline, R2 fond tramé.
+5. **Ce qui bouge** : onde vocale = vrai niveau micro / voix de l'agent ; chaque action de l'agent s'insère dans la transcription au moment où elle a lieu.
+6. **Vide** : « Appuyez pour parler à l'agent ». **Erreur** : micro refusé → explication + bouton « Réessayer » ; agent injoignable → « L'agent ne répond pas, réessayez » + numéro de secours s'il existe. Jamais de fausse transcription.
+
+## Où servent les 7 références
+
+R1 bureau (timeline + tracé), labo (lueur), call (actions teal), landing · R2 coque de toutes les apps, cartes verre du labo, fond de landing et /call · R3 KPI du cockpit et du bureau, précision du labo · R4 onglets du bureau, carte caméra + carrousel terrain, RoleSwitcher · R5 MoneyFlow du cockpit, rubans du réseau · R6 ValidationBar, barre pilule et compteurs terrain, onde vocale de /call · R7 palette ⌘K du bureau, envoi terrain, panneau de /call, landing.

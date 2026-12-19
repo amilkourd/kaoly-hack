@@ -5,8 +5,10 @@ const MOCKS = [
   { href: "/design/composants", name: "Composants — concepts", solves: "La bibliothèque packages/ui dans la direction des 7 références", refs: "R1 → R7", comps: "tous", ready: true },
   { href: "/design/bureau", name: "Console Bureau", solves: "Une seule file Paris + Lyon, valider en 1 clic, carte, planning, conversation", refs: "R1, R2, R4, R6", comps: "InterventionRow, OpsMap, PlanningGrid, ValidationBar, TranscriptView, MediaCard, RoleSwitcher", ready: true },
   { href: "/design/labo", name: "Labo IA", solves: "La boucle de données visible : le réseau s'entraîne, la précision monte", refs: "R5, R1, R3, R6", comps: "NeuralNetCanvas, AccuracyChart, DatasetCounter, AutomationGauge", ready: true },
-  { href: "/design/terrain", name: "Terrain — page caméra", solves: "Filmer, contexte ajouté seul, dicter la vraie panne, envoyer", refs: "R4, R6, R7", comps: "CameraCaptureButton, ContextChips, VoiceNoteButton, MediaCard, UploadRow", ready: false },
-  { href: "/design/ceo", name: "Cockpit CEO", solves: "Paris vs Lyon, où part l'argent, journal des agents", refs: "R3, R5, R2", comps: "KpiTile, MoneyFlow, DenseTable, OpsMap", ready: false },
+  { href: "/design/terrain", name: "Terrain — page caméra", solves: "Filmer, contexte ajouté seul, dicter la vraie panne, envoyer", refs: "R4, R6, R7", comps: "CameraCaptureButton, ContextChips, VoiceNoteButton, UploadRow, StatCounters", ready: true },
+  { href: "/design/ceo", name: "Cockpit CEO", solves: "Paris vs Lyon, où part l'argent, journal des agents", refs: "R3, R5, R2, R6", comps: "KpiTile, MoneyFlow, DenseTable, StatCounters", ready: true },
+  { href: "/design/call", name: "Appeler l'agent (/call)", solves: "Direction pour voice-agent : un bouton, la transcription en direct", refs: "R7, R6, R1, R2", comps: "TranscriptView, InterventionTimeline, DitherBackdrop", ready: true },
+  { href: "/design/landing", name: "Landing", solves: "Hero + 3 blocs + « Appeler l'agent »", refs: "R2, R7, R1, R3", comps: "décrite dans DESIGN_NOTES.md", ready: false },
 ];
 
 export default function DesignIndex() {

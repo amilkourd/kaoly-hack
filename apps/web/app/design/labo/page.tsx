@@ -9,7 +9,8 @@ import {
   type AccuracyPoint,
   type TrainingEvent,
 } from "@kaoly/ui";
-import { MockBanner } from "../_components/MockBanner";
+import { DesignShell } from "../_components/DesignShell";
+import { Zone } from "../_components/Zone";
 import { FAKE_AUTOMATION, FAKE_DATASET, FAKE_VERSIONS } from "../_fixtures/fake-data";
 import { ToyNet, TOY_INPUTS, TOY_OUTPUTS, makeToyDataset } from "../_fixtures/toy-trainer";
 
@@ -63,34 +64,52 @@ export default function LaboMock() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <MockBanner refs="TensorFlow Playground (principe), vidéos « neural network » (style), Vercel Geist (typo)" />
-      <header className="flex items-center gap-4 border-b border-(--k-border) px-4 py-2.5">
-        <span className="font-semibold">Labo IA</span>
-        <span className="text-xs text-(--k-muted)">Chaque journée de travail rend l'entreprise un peu plus automatique</span>
-        <Button className="ml-auto" variant="primary" size="sm" isDisabled={running} onPress={retrain}>
+    <DesignShell
+      active="labo"
+      title="Labo IA"
+      subtitle="Chaque journée de travail rend l'entreprise un peu plus automatique"
+      refs="R5 rubans, R1 lueur teal, R3 précision, R6 compteurs, R2 cartes verre"
+      actions={
+        <Button variant="primary" size="sm" className="rounded-full" isDisabled={running} onPress={retrain}>
           {running ? `Entraînement… époque ${event?.epoch ?? 0}/${EPOCHS}` : "Ré-entraîner"}
         </Button>
-      </header>
-      <main className="grid flex-1 grid-cols-1 gap-3 p-3 lg:grid-cols-[1fr_380px]">
+      }
+    >
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_380px]">
         <div className="flex flex-col gap-3">
-          <NeuralNetCanvas event={event} height={440} inputLabels={TOY_INPUTS} outputLabels={TOY_OUTPUTS} />
-          <p className="px-1 text-[11px] text-(--k-faint)">
-            Ici, un mini-réseau est réellement entraîné dans votre navigateur, sur un <b>jeu factice</b> généré pour la maquette.
-            Dans l'app, le moteur TensorFlow.js de l'agent ML s'entraîne sur le dataset réel (appels, vidéos, validations anonymisés).
-          </p>
-          <AccuracyChart points={curve} xLabel="époque" threshold={0.9} />
+          <Zone name="Réseau" note="NeuralNetCanvas plein cadre — impulsions à chaque époque">
+            <NeuralNetCanvas event={event} height={440} inputLabels={TOY_INPUTS} outputLabels={TOY_OUTPUTS} />
+            <p className="mt-2 px-1 text-[11px] text-(--k-faint)">
+              Maquette : un mini-réseau est réellement entraîné dans votre navigateur, sur un <b>jeu factice</b>. Dans l'app : le vrai modèle 278 → 32 → 16 → 14 et ses 14 codes de panne.
+            </p>
+          </Zone>
+          <Zone name="Précision par époque" note="AccuracyChart — R3">
+            <AccuracyChart points={curve} xLabel="époque" threshold={0.9} />
+          </Zone>
         </div>
         <aside className="flex flex-col gap-3">
-          <DatasetCounter total={FAKE_DATASET.reduce((s, i) => s + i.count, 0)} items={FAKE_DATASET} tag="factice" />
-          <AccuracyChart points={FAKE_VERSIONS} xLabel="version du modèle" height={120} />
-          <AutomationGauge tasks={FAKE_AUTOMATION} threshold={0.9} />
-          <div className="rounded-xl border border-dashed border-(--k-border) p-4 text-xs text-(--k-muted)">
-            <div className="mb-1 text-[10px] font-semibold tracking-wide text-(--k-planned) uppercase">Vision — pas encore fait</div>
-            Prochaine étape : une agence ouverte à l'étranger avec ces modèles, quasiment sans bureau.
-          </div>
+          <Zone name="Collecté aujourd'hui" note="R6 — +1 en direct (dataset_items)">
+            <DatasetCounter total={FAKE_DATASET.reduce((s, i) => s + i.count, 0)} items={FAKE_DATASET} tag="factice" />
+          </Zone>
+          <Zone name="Par version" note="ex. 80,1 % → 83,4 % (réels, à brancher)">
+            <AccuracyChart points={FAKE_VERSIONS} xLabel="version du modèle" height={110} />
+          </Zone>
+          <Zone name="Mode ombre" note="AutomationGauge">
+            <AutomationGauge tasks={FAKE_AUTOMATION} threshold={0.9} />
+          </Zone>
+          <Zone name="Ce que le modèle sait / ne sait pas">
+            <p className="text-xs text-(--k-muted)">
+              Entraîné sur l'Île-de-France (codes de panne réels). Lyon n'a pas de code de panne dans les données : le modèle prédit pour Lyon, il n'apprend pas encore de Lyon.
+            </p>
+          </Zone>
+          <Zone name="Vision — pas encore fait">
+            <p className="text-xs text-(--k-muted)">Une agence ouverte à l'étranger avec ces modèles, quasiment sans bureau.</p>
+          </Zone>
+          <Zone name="Vide / erreur">
+            <p className="text-xs text-(--k-muted)">Vide : réseau gris « En attente d'un entraînement ». Erreur : « Entraînement interrompu à l'époque n » + dernière précision valide.</p>
+          </Zone>
         </aside>
-      </main>
-    </div>
+      </div>
+    </DesignShell>
   );
 }
