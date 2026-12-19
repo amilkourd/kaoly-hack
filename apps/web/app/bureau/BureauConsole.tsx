@@ -410,9 +410,9 @@ function DetailPanel({ item: i, role, prediction, realtimeLost, detail, error }:
                 </div>
               )}
             </>
-          ) : (
+          ) : i.statut === "a_planifier" ? (
             <ValidationBar shortcuts model={null} isDisabled={off} onValidate={() => void decide("valide")} onReject={() => void decide("rejete")} />
-          )}
+          ) : null}
 
           {writable && !closed && !i.technicien_id && !(proposal && !decided) && (
             slots === null ? (
@@ -514,12 +514,12 @@ function Side({ cur, detail }: { cur: QueueItem | null; detail: Detail | null })
           })}
         </Stack>
       )}
-      <details>
-        <summary className={summary}>Conversation{detail ? ` · ${transcript.length}` : ""}</summary>
+      {transcript.length > 0 && <details>
+        <summary className={summary}>{`Conversation · ${transcript.length}`}</summary>
         <div className="mt-4">
-          {!detail ? <Notice>Loading…</Notice> : transcript.length === 0 ? <Notice>No call or message for this request.</Notice> : <TranscriptView items={transcript} />}
+          <TranscriptView items={transcript} />
         </div>
-      </details>
+      </details>}
     </Stack>
   );
 }
