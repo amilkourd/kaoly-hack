@@ -20,3 +20,21 @@ export const FAULT_NAMES: Record<string, string> = {
 };
 
 export const faultName = (code: string | null | undefined): string => (code ? FAULT_NAMES[code] ?? code : "Unknown");
+
+/** Equipment types of the case data (French), named in English on screen; the brand goes to the tooltip. */
+const MACHINE_NAMES: Record<string, string> = {
+  "Armoire réfrigérée": "Refrigerated cabinet",
+  "Vitrine réfrigérée": "Refrigerated display case",
+  "Chambre froide positive": "Cold room",
+  "Chambre froide négative": "Freezer room",
+  "Saladette / table réfrigérée": "Refrigerated prep table",
+  "Lave-vaisselle à capot": "Hood dishwasher",
+  "Machine à glaçons": "Ice machine",
+  "Four mixte": "Combi oven",
+  "Groupe de condensation": "Condensing unit",
+  "Hotte d'extraction": "Extraction hood",
+  "Fourneau / plaque": "Range and hob",
+  "Cellule de refroidissement": "Blast chiller",
+};
+
+export const machineName = (type: string | null | undefined): string | null => (type ? MACHINE_NAMES[type] ?? type : null);
