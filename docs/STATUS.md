@@ -126,6 +126,13 @@
   - Testé : 24 tests Vitest passent. En base : 2 lignes, toutes de test → vrais exemples collectés : **0**.
 - **Fait (16h20) — WebGL** : `trainFull` choisit lui-même le backend (option `backend`, `"cpu"` par défaut, avec `tf.ready()`). Même précision, 83,4 %. Demande du web-builder cochée dans REQUESTS.
 - **Modèle de validation (mode ombre) : Not measurable yet.** La table `validations` a 0 ligne. Le seuil est écrit dans `docs/EVALS.md` : au moins 100 vraies décisions, au moins 30 par type de tâche, et les deux issues présentes.
+- **En cours (16h55) — Cerveau Brévane** : `POST /api/ask` et `GET /api/ask/context` sont déployés sur la preview https://kaoly-hack-3dwwzllih-snak1.vercel.app.
+  - Vu marcher :
+    - la question de démo CEO sur la marge de Lyon (chiffres de CLAIMS, sources `figure`) ;
+    - le refus de la même question pour le bureau ;
+    - « Je ne sais pas » sans source.
+  - Pas encore : l'index vectoriel, la question 1 (groupe froid) et `contextFor`, qui attendent `brain_chunks`, `v_brain_sources`, `match_brain_chunks` et `context_for` du backend. Couverture affichée : indisponible pour l'instant, jamais « tout ».
+  - Script d'indexation prêt : `node packages/ml/brain/index.mjs`.
 
 
 ## ml-laya
