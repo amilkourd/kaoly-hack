@@ -9,7 +9,8 @@
 import { embed, chat } from "./gateway";
 import { indexScope, coverage, sbAny } from "./indexer";
 import { contextFor } from "./context";
-import { directHistory } from "./direct";
+import { directHistory, resolveScope } from "./direct";
+import { codesToWords } from "./faults";
 import { isFigureQuestion, isMarginQuestion, loadFigures } from "./figures";
 import { T, toBrainSource, toSourceRow } from "./schema";
 import { anonymize } from "../anonymize";
@@ -64,7 +65,7 @@ export async function ask(req: AskRequest): Promise<AskResponse> {
     // L'intervention en cours n'est pas « la dernière intervention » : on garde seulement ses rapports et médias.
     if (req.interventionId && s.type === "intervention" && s.interventionId === req.interventionId) return;
     const k = s.type === "intervention" && s.interventionId ? `intervention:${s.interventionId}` : s.id; // lecture directe + index = une seule source
-    if (!sources.has(k)) sources.set(k, s);
+    if (!sources.has(k)) sources.set(k, { ...s, snippet: codesToWords(s.snippet), title: codesToWords(s.title) });
   };
 
   // 2. lecture directe
@@ -76,32 +77,48 @@ export async function ask(req: AskRequest): Promise<AskResponse> {
       console.error("[brain] context_for", e);
     }
   }
-  // Historique réel (interventions + rapports + médias), anonymisé à la volée — marche sans l'index
-  if (req.interventionId || req.equipementId || req.clientId) {
+  // Périmètre de la fiche : l'intervention donne aussi son équipement et son client.
+  const scoped = !!(req.interventionId || req.equipementId || req.clientId);
+  const scope = scoped ? await resolveScope(req).catch(() => req) : req;
+
+  // Historique réel de l'équipement ET du client (interventions + rapports + médias), le plus récent d'abord,
+  // lu directement en SQL : ne dépend pas du seuil de similarité.
+  if (scoped) {
     try {
-      for (const src of await directHistory(req)) add(src);
+      for (const src of await directHistory(scope)) add(src);
     } catch (e) {
       console.error("[brain] directHistory", e);
     }
   }
 
-  // 3. recherche vectorielle
+  // 3. recherche vectorielle : restreinte à l'équipement puis au client de la fiche s'il y en a une
+  //    (aucun texte d'un autre client), sinon sur tout le site autorisé.
   const [qv] = await embed([question]);
-  const { data: matches, error } = await sbAny().rpc(T.match, {
-    p_embedding: JSON.stringify(qv),
-    p_match_count: MAX_SOURCES,
-    p_site: site,
-    p_equipement_id: req.equipementId ?? null,
-    p_client_id: req.clientId ?? null,
-    p_include_tests: false,
-  });
-  if (error) console.error("[brain] match", error);
-  let vecKept = 0;
-  for (const m of (matches ?? []) as Record<string, unknown>[]) {
-    const sim = Number(m.similarity ?? 0);
-    if (sim < (req.equipementId || req.clientId ? SIMILARITY_MIN_SCOPED : SIMILARITY_MIN)) continue;
-    add(toBrainSource(toSourceRow(m), sim));
-    vecKept++;
+  const searches: { eq: string | null; cl: string | null }[] = scoped
+    ? [
+        ...(scope.equipementId ? [{ eq: scope.equipementId, cl: null }] : []),
+        ...(scope.clientId ? [{ eq: null, cl: scope.clientId }] : []),
+      ]
+    : [{ eq: null, cl: null }];
+  const results = await Promise.all(
+    searches.map((f) =>
+      sbAny().rpc(T.match, {
+        p_embedding: JSON.stringify(qv),
+        p_match_count: MAX_SOURCES,
+        p_site: site,
+        p_equipement_id: f.eq,
+        p_client_id: f.cl,
+        p_include_tests: false,
+      }),
+    ),
+  );
+  for (const { data: matches, error } of results as { data: Record<string, unknown>[] | null; error: unknown }[]) {
+    if (error) console.error("[brain] match", error);
+    for (const m of matches ?? []) {
+      const sim = Number(m.similarity ?? 0);
+      if (sim < (scoped ? SIMILARITY_MIN_SCOPED : SIMILARITY_MIN)) continue;
+      add(toBrainSource(toSourceRow(m), sim));
+    }
   }
 
   // 4. chiffres du cockpit (CEO)
@@ -109,7 +126,7 @@ export async function ask(req: AskRequest): Promise<AskResponse> {
     for (const f of await loadFigures().catch(() => [])) sources.set(f.id, f);
   }
 
-  const list = [...sources.values()].slice(0, MAX_SOURCES + 5);
+  const list = [...sources.values()].slice(0, MAX_SOURCES * 2);
   if (!list.length) return { known: false, answer: DONT_KNOW[lang], lang, sources: [], coverage: cov };
 
   // 5. rédaction contrainte aux sources
@@ -123,7 +140,7 @@ export async function ask(req: AskRequest): Promise<AskResponse> {
       : "") +
     `Tu es la mémoire de l'entreprise Brévane (maintenance froid et cuisine pro, Paris et Lyon). ` +
     `Réponds UNIQUEMENT avec les informations des sources numérotées ci-dessous, en 1 à 4 phrases courtes, ` +
-    `en ${lang === "en" ? "anglais" : "français"}. Cite chaque affirmation avec [n]. Recopie les chiffres exactement et n'en calcule aucun nouveau (pas d'écart, de ratio ni de total). ` +
+    `en ${lang === "en" ? "anglais" : "français"}. Cite chaque affirmation avec [n]. Recopie les chiffres exactement et n'en calcule aucun nouveau (pas d'écart, de ratio ni de total). N'écris jamais de code panne ni d'identifiant de dossier : décris la panne avec des mots. ` +
     `N'invente rien. Si les sources ne permettent pas de répondre à la question, réponds exactement : NO_ANSWER`;
   const raw = await chat([
     { role: "system", content: sys },
@@ -138,9 +155,9 @@ export async function ask(req: AskRequest): Promise<AskResponse> {
     const k = remap.get(Number(n) - 1);
     return k != null && k >= 0 ? `[${k + 1}]` : "";
   });
-  void vecKept;
+  const clean = codesToWords(answer);
   const spoken = voice
-    ? answer.replace(/\s*\[\d+\]/g, "").replace(/\b(?:INT|PLAN|EQ|CLI|CT|LY\d{2})-[\w-]+\b/g, "").replace(/\s{2,}/g, " ").trim()
-    : answer;
+    ? clean.replace(/\s*\[\d+\]/g, "").replace(/\b(?:INT|PLAN|EQ|CLI|CT|LY\d{2})-[\w-]+\b/g, "").replace(/\s{2,}/g, " ").trim()
+    : clean;
   return { known: true, answer: spoken, lang, sources: used, coverage: cov };
 }

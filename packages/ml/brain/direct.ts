@@ -4,6 +4,7 @@
  */
 import { getServiceSupabase } from "@kaoly/shared";
 import { anonymize } from "../anonymize";
+import { faultWords } from "./faults";
 import type { BrainSource } from "./types";
 
 type Row = Record<string, unknown>;
@@ -28,7 +29,7 @@ export async function resolveScope(s: Scope): Promise<Scope & { site?: string }>
 function interventionSource(r: Row): BrainSource {
   const parts = [
     r.symptome ? `Reported: ${A(r.symptome)}` : null,
-    r.code_panne ? `Fault: ${r.code_panne}` : null,
+    r.code_panne ? `Fault: ${faultWords(String(r.code_panne))}` : null,
     r.compte_rendu ? `Report: ${A(r.compte_rendu)}` : null,
     r.resultat ? `Outcome: ${r.resultat}` : null,
   ].filter(Boolean);
@@ -51,16 +52,19 @@ export async function directHistory(scope: Scope, limit = 6): Promise<BrainSourc
   const s = await resolveScope(scope);
   const out: BrainSource[] = [];
   const cols = "id, site, type, statut, symptome, code_panne, compte_rendu, resultat, debut, date_prevue, date_demande, equipement_id, client_id";
-  let hist: Row[] = [];
-  for (const [col, val] of [["equipement_id", s.equipementId], ["client_id", s.clientId]] as const) {
-    if (!val || hist.length) continue;
+  // Équipement ET client : une question peut porter sur la machine (« ce groupe froid ») ou sur le client (« chez ce client »).
+  const read = async (col: "equipement_id" | "client_id", val: string | undefined, n: number) => {
+    if (!val) return [] as Row[];
     const { data } = await sb().from("interventions").select(cols).eq(col, val).eq("est_test", false)
-      .order("date_prevue", { ascending: false, nullsFirst: false }).limit(40);
-    hist = ((data ?? []) as Row[])
+      .order("date_prevue", { ascending: false, nullsFirst: false }).limit(60);
+    return ((data ?? []) as Row[])
       .filter((r) => DONE.has(String(r.statut)) || r.compte_rendu)
       .sort((a, b) => String(dateOf(b) ?? "").localeCompare(String(dateOf(a) ?? "")))
-      .slice(0, limit);
-  }
+      .slice(0, n);
+  };
+  const [eqHist, clHist] = await Promise.all([read("equipement_id", s.equipementId, limit), read("client_id", s.clientId, 8)]);
+  const hist: Row[] = [];
+  for (const r of [...eqHist, ...clHist]) if (!hist.some((h) => h.id === r.id)) hist.push(r);
   out.push(...hist.map(interventionSource));
 
   // Rapports et médias terrain (dont ceux de l'intervention en cours : la vidéo qu'on vient de filmer)
@@ -73,7 +77,7 @@ export async function directHistory(scope: Scope, limit = 6): Promise<BrainSourc
     for (const r of (reps ?? []) as Row[]) {
       out.unshift({
         id: `report:${r.id}`, type: "report", title: `Field report · ${String(r.created_at).slice(0, 10)}`, date: r.created_at as string,
-        site: s.site ?? null, snippet: [r.panne_constatee && `Found: ${A(r.panne_constatee)}`, r.code_panne && `Fault: ${r.code_panne}`, r.texte && A(r.texte)].filter(Boolean).join(" · "),
+        site: s.site ?? null, snippet: [r.panne_constatee && `Found: ${A(r.panne_constatee)}`, r.code_panne && `Fault: ${faultWords(String(r.code_panne))}`, r.texte && A(r.texte)].filter(Boolean).join(" · "),
         interventionId: String(r.intervention_id),
       });
     }
