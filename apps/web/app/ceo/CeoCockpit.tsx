@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { BigNumber, DenseTable, GlassPanel, IconClock, IconCockpit, IconTrend, MoneyFlow, Notice, Page, PageGrid, PageHeader, SectionHeader, SegmentedControl, SiteBadge, Stack, type DenseColumn, type MoneyFlowLink } from "@kaoly/ui";
+import { BigNumber, CockpitScreen, DenseTable, GlassPanel, IconCockpit, Notice, PageGrid, ScreenShell, SectionHeader, SegmentedControl, SiteBadge, Stack, type CockpitFlow, type CockpitSite, type DenseColumn, type MoneyFlowLink, type MoneyFlowTone } from "@kaoly/ui";
 import type { Tables } from "@kaoly/shared";
 import { db } from "../bureau/_lib/supabase";
 import { faultName } from "../bureau/_lib/faults";
-import { AskBrain } from "../bureau/_components/AskBrain";
-import { FrostShell } from "../bureau/_components/FrostShell";
+import { useAsk } from "../bureau/_components/AskBrain";
+
+const HREFS = { console: "/bureau", cockpit: "/ceo", brain: "/labo", map: "/map", call: "/call" } as const;
 
 type View<T extends string> = T extends keyof import("@kaoly/shared").Database["public"]["Views"] ? import("@kaoly/shared").Database["public"]["Views"][T]["Row"] : never;
 type Site = "paris" | "lyon";
@@ -18,23 +19,20 @@ const pct = (v: number | null | undefined, d = 1) => (v == null ? "No data" : `$
 const n = (v: number | null | undefined, d = 0) => (v == null ? "No data" : v.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d }));
 const time = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Europe/Paris" });
 
-/** Node labels of v_flux_argent are French data labels; shown in English, same meaning. */
-const FLOW_LABELS: [RegExp, string][] = [
-  [/^Marge directe \(avant frais généraux\)$/, "Estimated direct margin (before overheads)"],
-  [/^Pièces \(achat\)$/, "Parts (purchase)"],
-  [/^Main-d'œuvre terrain$/, "Field labour"],
-  [/^Non facturé \(estimé\)$/, "Not invoiced (estimated)"],
+/** v_flux_argent nodes (French data labels) → one or two English words. Middle nodes ("Interventions Paris"…) fold into their site. */
+const OUTCOME: [RegExp, string][] = [
   [/^Encaissé$/, "Collected"],
   [/^Pas encore échu$/, "Not yet due"],
-  [/^Impayé échu \(au 01\/12\/2026\)$/, "Overdue unpaid (at 1 Dec 2026)"],
-  [/^Installations et matériel (.+)$/, "Installations and equipment · $1"],
-  [/^Interventions (.+)$/, "Service calls · $1"],
-  [/^Contrats (.+)$/, "Maintenance contracts · $1"],
+  [/^Impayé échu/, "Overdue"],
+  [/^Non facturé/, "Not invoiced"],
+  [/^Marge directe/, "Margin (est.)"],
+  [/^Main-d'œuvre/, "Labour"],
+  [/^Pièces/, "Parts"],
 ];
-const flowLabel = (s: string) => {
-  for (const [re, out] of FLOW_LABELS) if (re.test(s)) return s.replace(re, out);
-  return s;
-};
+const outcome = (s: string) => OUTCOME.find(([re]) => re.test(s))?.[1] ?? null;
+const siteOfNode = (s: string) => (/\bLyon$/.test(s) ? "Lyon" : /\bParis$/.test(s) ? "Paris" : null);
+const FLOW_TONES: Record<string, MoneyFlowTone> = { Collected: "green", "Not yet due": "blue", Overdue: "peach", "Not invoiced": "peach", "Margin (est.)": "green", Labour: "blue", Parts: "grey", Paris: "grey", Lyon: "grey" };
+const money = (v: number) => (v >= 1e6 ? `€${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `€${Math.round(v / 1e3)}k` : `€${Math.round(v)}`);
 
 type Loaded<T> = { data: T | null; error: string | null };
 const empty = <T,>(): Loaded<T> => ({ data: null, error: null });
@@ -106,21 +104,24 @@ export function CeoCockpit() {
   const ambiguous = useMemo(() => new Set((util.data ?? []).filter((r) => r.initiales_ambigues).map((r) => r.technicien_id)), [util.data]);
   const utilById = useMemo(() => new Map((util.data ?? []).map((r) => [r.technicien_id, r])), [util.data]);
 
+  /** Two columns: site → outcome. Each middle row is attributed to its site, then summed. */
   const sankey = useMemo(() => {
     const rows = (flow.data ?? []).filter((r) => r.vue === flowView && r.source && r.cible && r.montant != null && r.montant > 0);
-    if (rows.length === 0) return null;
-    const links: MoneyFlowLink[] = rows.map((r) => ({ source: flowLabel(r.source!), target: flowLabel(r.cible!), value: Number(r.montant) }));
-    const level = new Map<string, number>();
+    const sum = new Map<string, { source: string; target: string; value: number; estimated: boolean }>();
     for (const r of rows) {
-      const lv = Number(r.niveau ?? 1);
-      const src = flowLabel(r.source!);
-      const tgt = flowLabel(r.cible!);
-      if (!level.has(src)) level.set(src, lv - 1);
-      level.set(tgt, Math.max(level.get(tgt) ?? 0, lv));
+      const target = outcome(r.cible!);
+      const source = siteOfNode(r.source!) ?? (r.source === "Paris" || r.source === "Lyon" ? r.source : null);
+      if (!target || !source) continue;
+      const key = `${source}→${target}`;
+      const cur = sum.get(key) ?? { source, target, value: 0, estimated: !!r.estime };
+      cur.value += Number(r.montant);
+      sum.set(key, cur);
     }
-    const maxLv = Math.max(...level.values());
-    const columns = Array.from({ length: maxLv + 1 }, (_, k) => [...level.entries()].filter(([, l]) => l === k).map(([name]) => name));
-    const estimated = rows.filter((r) => r.estime).map((r) => `${flowLabel(r.source!)} → ${flowLabel(r.cible!)}: ${eur(r.montant)}`);
+    const links: MoneyFlowLink[] = [...sum.values()];
+    if (links.length === 0) return null;
+    const order = OUTCOME.map(([, o]) => o);
+    const columns = [["Paris", "Lyon"].filter((x) => links.some((l) => l.source === x)), order.filter((o) => links.some((l) => l.target === o))];
+    const estimated = links.filter((l) => l.estimated).map((l) => `${l.source} → ${l.target}: ${eur(l.value)}`);
     return { links, columns, estimated };
   }, [flow.data, flowView]);
 
@@ -157,77 +158,73 @@ export function CeoCockpit() {
   ];
 
   const net = realised.find((r) => r.indicateur === "net_hours_freed") ?? null;
+  const brain = useAsk({ role: "ceo" });
   const potentialHours = potential.filter((r) => r.heures_par_an != null);
 
   const loadingOr = (loaded: unknown) => (loaded ? "No data" : "…");
   const summary = "cursor-pointer list-none text-[16px] font-medium text-(--k-text) underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden";
   const h3 = "text-[16px] font-medium text-(--k-text)";
 
+  const siteCards: CockpitSite[] = SITES.map((site) => {
+    const m = bySite(sites.data, site);
+    const d = bySite(delays.data, site);
+    return {
+      id: site,
+      name: SITE_NAME[site],
+      href: `/bureau?role=bureau_${site}`,
+      metrics:
+        sites.data || delays.data
+          ? [
+              { label: "Margin (est.)", value: m?.taux_marge_directe != null ? (m.taux_marge_directe * 100).toFixed(0) : null, unit: "%", hint: "Estimated direct margin, before overheads. Service work only." },
+              { label: "Days to invoice", value: d?.delai_facturation_median_j != null ? n(d.delai_facturation_median_j) : null, hint: "Median days between the visit and its invoice." },
+            ]
+          : undefined,
+    };
+  });
+  const flowProp: CockpitFlow | null = sankey
+    ? { columns: sankey.columns, links: sankey.links, formatValue: money, tones: FLOW_TONES, alerts: flowView === "facturation" ? ["Overdue"] : undefined }
+    : null;
+
   return (
-    <FrostShell active="ceo">
-      <Page>
-        <PageHeader title="CEO cockpit" subtitle="Service work only · estimated direct margin, before overheads" />
-
-        <AskBrain role="ceo" suggestions={["Pourquoi la marge de Lyon est plus basse ?", "Où perd-on le plus d'argent ?"]} />
-
-        {(sites.error || delays.error) && <Notice tone="danger">{[sites.error, delays.error].filter(Boolean).join(" ")}</Notice>}
-        <PageGrid columns="2">
-          {SITES.map((site) => {
-            const m = bySite(sites.data, site);
-            const d = bySite(delays.data, site);
-            return (
-              <GlassPanel key={site} radius="xl">
-                <SiteBadge site={site} />
-                <div className="mt-6 grid grid-cols-2 gap-6">
-                  <BigNumber size="lg" label="Margin" value={m?.taux_marge_directe != null ? (m.taux_marge_directe * 100).toFixed(0) : loadingOr(sites.data)} unit={m?.taux_marge_directe != null ? "%" : undefined} />
-                  <BigNumber size="lg" label="Days to invoice" value={d?.delai_facturation_median_j != null ? n(d.delai_facturation_median_j) : loadingOr(delays.data)} unit={d?.delai_facturation_median_j != null ? "days" : undefined} />
-                </div>
-              </GlassPanel>
-            );
-          })}
-        </PageGrid>
-
-        <Stack>
-          <SectionHeader
-            icon={<IconTrend size={17} />}
-            title="Where the money goes"
-            aside={
-              <SegmentedControl
-                aria-label="Money flow view"
-                size="sm"
-                items={[{ id: "facturation", label: "Invoicing" }, { id: "couts", label: "Service costs" }]}
-                value={flowView}
-                onChange={(v) => setFlowView(v === "couts" ? "couts" : "facturation")}
-              />
-            }
-          />
-          {flow.error ? <Notice tone="danger">{flow.error}</Notice> : !flow.data ? <Notice>Loading…</Notice> : !sankey ? <Notice>No data</Notice> : (
-            <MoneyFlow columns={sankey.columns} links={sankey.links} formatValue={(v) => `€${eurNum(v)}`} height={440} />
-          )}
-        </Stack>
-
-        <Stack>
-          <SectionHeader icon={<IconClock size={17} />} title="Admin hours" />
-          {admin.error ? <Notice tone="danger">{admin.error}</Notice> : !admin.data ? <Notice>Loading…</Notice> : admin.data.length === 0 ? <Notice>No data</Notice> : (
-            <PageGrid columns="sidebar" className="xl:grid-cols-[minmax(260px,1fr)_3fr]!">
-              <GlassPanel>
-                <BigNumber label="Saved since go-live" value={net ? n(net.heures, 0) : "No data"} unit={net ? "h" : undefined} />
-              </GlassPanel>
-              <GlassPanel>
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-                  {potentialHours.map((r) => (
-                    <BigNumber key={r.indicateur} size="sm" label={r.libelle ?? r.indicateur ?? ""} value={n(r.heures_par_an)} unit="h / year" />
-                  ))}
-                </div>
-                <p className="mt-4 text-[15px] text-(--k-muted)">Potential, not saved yet</p>
-              </GlassPanel>
-            </PageGrid>
-          )}
-        </Stack>
-
+    <ScreenShell active="cockpit" hrefs={HREFS} homeHref="/" user={{ id: "ceo", name: "CEO" }}>
+      <CockpitScreen
+        sites={siteCards}
+        flow={flowProp}
+        flowTitle={flowView === "couts" ? "Where service revenue goes" : "Where the money goes"}
+        highlight={net ? { title: "Admin hours", value: n(net.heures, 0), unit: "h", caption: "saved since go-live", hint: net.methode ?? undefined } : null}
+        ask={{
+          value: brain.value,
+          onChange: brain.setValue,
+          onSubmit: (q) => void brain.ask(q),
+          status: brain.status,
+          answer: brain.answer,
+          sources: brain.sources,
+          error: brain.error,
+          suggestions: ["Why is Lyon's margin lower?"],
+          onClose: brain.reset,
+        }}
+      >
+        {[sites.error, delays.error, flow.error, admin.error].some(Boolean) && <Notice tone="danger">{[sites.error, delays.error, flow.error, admin.error].filter(Boolean).join(" ")}</Notice>}
         <details className="group">
           <summary className={summary}>Details</summary>
           <div className="mt-6 flex flex-col gap-8">
+            <SegmentedControl
+              aria-label="Money flow view"
+              size="sm"
+              items={[{ id: "facturation", label: "Invoicing" }, { id: "couts", label: "Service costs" }]}
+              value={flowView}
+              onChange={(v) => setFlowView(v === "couts" ? "couts" : "facturation")}
+            />
+            {potentialHours.length > 0 && (
+              <Stack>
+                <h3 className={h3}>Admin hours, potential</h3>
+                <GlassPanel className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                  {potentialHours.map((r) => (
+                    <BigNumber key={r.indicateur} size="sm" label={r.libelle ?? r.indicateur ?? ""} value={n(r.heures_par_an)} unit="h / year" />
+                  ))}
+                </GlassPanel>
+              </Stack>
+            )}
             <Stack>
               <SectionHeader icon={<IconCockpit size={17} />} title="Field productivity" />
               {util.error && <Notice tone="danger">{util.error}</Notice>}
@@ -284,12 +281,9 @@ export function CeoCockpit() {
                 <DenseTable columns={logCols} rows={log.data} rowKey={(r) => r.id} filterPlaceholder="Filter the log…" />
               )}
             </Stack>
-          </div>
-        </details>
-
-        <details>
-          <summary className={summary}>How this is computed</summary>
-          <ul className="mt-4 flex max-w-4xl flex-col gap-2 text-[15px] text-(--k-muted)">
+            <Stack>
+              <h3 className={h3}>How this is computed</h3>
+              <ul className="flex max-w-4xl flex-col gap-2 text-[15px] text-(--k-muted)">
             <li>Period: December 2024 to November 2026, Paris and Lyon imported into one base. Every figure is a live query on that base.</li>
             <li>Margin: service revenue (service calls and maintenance contracts) minus technician labour and parts. Estimated direct margin, before overheads.{SITES.map((s) => { const m = bySite(sites.data, s); return m ? ` ${SITE_NAME[s]}: ${eur(m.marge_directe)} on ${eur(m.ca_sav_ht)}.` : ""; }).join("")}</li>
             <li>Days to invoice: median days between the visit and its invoice.{SITES.map((s) => { const d = bySite(delays.data, s); return d ? ` ${SITE_NAME[s]}: ${pct(d.part_non_facturee)} of billable visits never invoiced.` : ""; }).join("")}</li>
@@ -302,8 +296,11 @@ export function CeoCockpit() {
             <li>Drafts awaiting validation are invoices prepared from field reports. They are never added to revenue until the office validates them.</li>
             <li>Fault names are inferred from customer reports; the case data has no official labels. Lyon job sheets carry no fault code: Not coded (Lyon).</li>
           </ul>
+            </Stack>
+          </div>
         </details>
-      </Page>
-    </FrostShell>
+
+      </CockpitScreen>
+    </ScreenShell>
   );
 }
