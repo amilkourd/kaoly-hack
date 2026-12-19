@@ -60,7 +60,7 @@ export function EntryChooser() {
   return (
     <>
       <FrostLogo size={34} />
-      <PageHeader title="Demo access" subtitle="No password. Pick a role, then open a screen." actions={<RoleSwitcher roles={DEMO_ROLES} value={role} onChange={pick} />} />
+      <PageHeader title="Demo access" actions={<RoleSwitcher roles={DEMO_ROLES} value={role} onChange={pick} />} />
       <nav aria-label="Screens">
         <RowList>
           {screens.map((s) => (
@@ -68,7 +68,6 @@ export function EntryChooser() {
               <span className="flex size-[38px] shrink-0 items-center justify-center rounded-full bg-(--k-night) text-white">{s.icon}</span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-[17px] font-medium text-(--k-text)">{s.label}</span>
-                <span className="text-[15px] text-(--k-muted)">{s.detail}</span>
               </span>
               <IconArrowRight size={18} />
             </a>

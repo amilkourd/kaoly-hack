@@ -202,3 +202,31 @@ export function useCockpit() {
     ],
   };
 }
+
+/** Per site, for the cockpit tiles: technician utilisation, full hourly cost, jobs per worked day. Live views, ambiguous Lyon initials excluded. */
+export type SiteOps = { site: Site; name: string; utilisation: number | null; hourCost: number | null; jobsPerDay: number | null };
+export function useSiteOps() {
+  const [util, setUtil] = useState<Loaded<View<"v_utilisation_techniciens">[]>>(empty());
+  const [cost, setCost] = useState<Loaded<View<"v_cout_techniciens_site">[]>>(empty());
+  useEffect(() => {
+    const s = db();
+    void load<View<"v_utilisation_techniciens">[]>("v_utilisation_techniciens", s.from("v_utilisation_techniciens").select("*")).then(setUtil);
+    void load<View<"v_cout_techniciens_site">[]>("v_cout_techniciens_site", s.from("v_cout_techniciens_site").select("*")).then(setCost);
+  }, []);
+  const data = useMemo<SiteOps[] | null>(() => {
+    if (!util.data && !cost.data) return null;
+    return SITES.map((site) => {
+      const rows = (util.data ?? []).filter((r) => r.site === site && !r.initiales_ambigues && (r.jours_travailles ?? 0) > 0);
+      const sum = (k: "heures_terrain" | "heures_capacite" | "nb_interventions" | "jours_travailles") => rows.reduce((a, r) => a + Number(r[k] ?? 0), 0);
+      const c = cost.data?.find((r) => r.site === site);
+      return {
+        site,
+        name: SITE_NAME[site],
+        utilisation: rows.length && sum("heures_capacite") ? sum("heures_terrain") / sum("heures_capacite") : null,
+        hourCost: c?.cout_horaire_complet != null ? Number(c.cout_horaire_complet) : null,
+        jobsPerDay: rows.length && sum("jours_travailles") ? sum("nb_interventions") / sum("jours_travailles") : null,
+      };
+    });
+  }, [util.data, cost.data]);
+  return { data, error: util.error ?? cost.error, loading: !data && !util.error && !cost.error };
+}
