@@ -114,7 +114,7 @@ export function AskAnswer({ status, answer, sources, error, onSourceSelect, cove
           </span>
         </div>
       )}
-      {status === "loading" && <p className="animate-pulse text-[24px] leading-snug text-(--k-muted)">Searching…</p>}
+      {status === "loading" && <span role="status" aria-label="Searching" className="flex size-[58px] animate-pulse items-center justify-center rounded-full bg-(--k-blue-soft) text-(--k-blue-ink)"><IconSearch size={24} /></span>}
       {status === "error" && <p role="alert" className="text-[20px] leading-snug text-(--k-danger)">{error || "The Brain did not answer. Try again."}</p>}
       {status === "unknown" && <p className="max-w-[60ch] font-display text-[clamp(24px,2.3vw,32px)] leading-[1.25] font-bold tracking-[-0.015em] text-(--k-text)">{answer || "I don't know: no source found."}</p>}
       {status === "answered" && (
@@ -155,8 +155,8 @@ export function AskAnswer({ status, answer, sources, error, onSourceSelect, cove
         </>
       )}
       {coverage && status !== "idle" && (
-        <p className="mt-6 text-[14px] leading-none text-(--k-faint) tabular-nums">
-          {coverage.indexed.toLocaleString("en-GB")} of {coverage.total.toLocaleString("en-GB")} texts indexed
+        <p title="Texts indexed by the Brain" className="mt-6 text-[14px] leading-none text-(--k-faint) tabular-nums">
+          {coverage.indexed.toLocaleString("en-GB")} / {coverage.total.toLocaleString("en-GB")}
         </p>
       )}
     </div>

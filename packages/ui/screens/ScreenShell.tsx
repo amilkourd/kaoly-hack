@@ -60,13 +60,12 @@ export function ScreenShell({ active, hrefs, onNavigate, homeHref, user, roles, 
   );
 }
 
-/** État vide dessiné : une icône dans une pastille teintée et trois mots. Pas de phrase d'excuse. */
+/** État vide dessiné : UNE icône dans une pastille teintée, aucun texte (`label` n'est lu que par les lecteurs d'écran). */
 export function EmptyState({ icon, label, tone = "blue", className }: { icon: ReactNode; label: string; tone?: "blue" | "peach" | "green"; className?: string }) {
   const tones = { blue: "bg-(--k-blue-soft) text-(--k-blue-ink)", peach: "bg-(--k-peach) text-(--k-peach-ink)", green: "bg-(--k-green-soft) text-(--k-green-ink)" };
   return (
-    <div className={`flex h-full min-h-[180px] flex-col items-center justify-center gap-4 text-center ${className ?? ""}`}>
+    <div role="img" aria-label={label} title={label} className={`flex h-full min-h-[160px] items-center justify-center ${className ?? ""}`}>
       <span className={`flex size-[72px] items-center justify-center rounded-full ${tones[tone]}`}>{icon}</span>
-      <span className="font-display text-[19px] leading-none font-semibold text-(--k-text)">{label}</span>
     </div>
   );
 }
