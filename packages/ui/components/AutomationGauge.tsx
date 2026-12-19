@@ -20,7 +20,7 @@ export function AutomationGauge({ tasks, threshold, className }: AutomationGauge
     <div className={cx("rounded-(--k-radius-card) border border-(--k-border) bg-(--k-surface) p-4", className)}>
       <div className="mb-3 flex items-baseline justify-between text-xs text-(--k-muted)">
         <span>Part du travail du bureau automatisable (mode ombre)</span>
-        <span>seuil <b className="font-mono text-(--k-warning)">{Math.round(threshold * 100)} %</b></span>
+        <span>threshold <b className="font-mono text-(--k-warning)">{Math.round(threshold * 100)} %</b></span>
       </div>
       <div className="flex flex-col gap-3">
         {tasks.map((t) => {
@@ -31,7 +31,7 @@ export function AutomationGauge({ tasks, threshold, className }: AutomationGauge
               <div className="mb-1 flex justify-between text-xs">
                 <span className="text-(--k-text)">{t.task}</span>
                 <span className="font-mono text-(--k-muted) tabular-nums">
-                  <b className={ok ? "text-(--k-success)" : "text-(--k-text)"}>{pct} %</b> · {t.samples} décisions
+                  <b className={ok ? "text-(--k-success)" : "text-(--k-text)"}>{pct} %</b> · {t.samples} decisions
                 </span>
               </div>
               <div className="relative h-2 rounded-full bg-(--k-surface3)">

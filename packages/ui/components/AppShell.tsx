@@ -1,5 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
+import { FrostLogo } from "./FrostLogo";
 import { cx } from "./cx";
 
 export type ShellItem = { id: string; label: string; icon: ReactNode; href?: string };
@@ -8,46 +9,55 @@ export type AppShellProps = {
   items: ShellItem[];
   activeId?: string;
   onSelect?: (id: string) => void;
-  /** Image tramée / fond peint derrière le panneau (R2, R7). */
+  /** Fond du panneau. Par défaut : le glacier de marque. `null` = aucun fond. */
   backdrop?: ReactNode;
+  /** Entrées du bas du rail (R2 : deux icônes au-dessus de l'avatar). */
+  footerItems?: ShellItem[];
+  /** Rond en bas du rail (avatar / rôle courant). */
+  account?: ReactNode;
+  /** Lien du logo en haut du rail. */
+  homeHref?: string;
   children: ReactNode;
   className?: string;
 };
 
-/** Rail noir d'icônes seules + grand panneau arrondi (R2). */
-export function AppShell({ items, activeId, onSelect, backdrop, children, className }: AppShellProps) {
+function RailItem({ it, active, onSelect }: { it: ShellItem; active: boolean; onSelect?: (id: string) => void }) {
+  const cls = cx(
+    "flex size-[42px] items-center justify-center rounded-full text-white outline-none transition-colors focus-visible:ring-2 focus-visible:ring-white/70",
+    active ? "bg-white/[0.17]" : "hover:bg-white/10",
+  );
+  return it.href ? (
+    <a href={it.href} title={it.label} aria-label={it.label} aria-current={active ? "page" : undefined} className={cls}>{it.icon}</a>
+  ) : (
+    <button type="button" title={it.label} aria-label={it.label} aria-pressed={active} onClick={() => onSelect?.(it.id)} className={cls}>{it.icon}</button>
+  );
+}
+
+/**
+ * Coque d'après R2 : cadre noir, rail de 62 px d'icônes blanches au trait fin (l'active dans un rond gris foncé),
+ * panneau arrondi (20 px) ouvert sur l'image de marque, où se posent les panneaux de verre.
+ */
+export function AppShell({ items, activeId, onSelect, backdrop, footerItems, account, homeHref = "/", children, className }: AppShellProps) {
   return (
-    <div className={cx("relative flex min-h-screen gap-2 bg-(--k-bg) p-2", className)}>
-      {backdrop && <div className="pointer-events-none absolute inset-0 overflow-hidden">{backdrop}</div>}
-      <nav className="relative z-10 flex w-14 shrink-0 flex-col items-center gap-2 rounded-(--k-radius-card) bg-(--k-bg) py-4">
-        {items.map((it) => {
-          const active = it.id === activeId;
-          const cls = cx(
-            "flex size-10 items-center justify-center rounded-full text-lg transition",
-            active ? "bg-(--k-surface3) text-(--k-text)" : "text-(--k-muted) hover:text-(--k-text)",
-          );
-          return it.href ? (
-            <a key={it.id} href={it.href} title={it.label} aria-label={it.label} aria-current={active ? "page" : undefined} className={cls}>{it.icon}</a>
-          ) : (
-            <button key={it.id} type="button" title={it.label} aria-label={it.label} aria-pressed={active} onClick={() => onSelect?.(it.id)} className={cls}>{it.icon}</button>
-          );
-        })}
+    <div className={cx("flex h-dvh bg-(--k-rail) py-1.5 pr-1.5", className)}>
+      <nav aria-label="Main" className="flex w-[62px] shrink-0 flex-col items-center gap-[11px] pt-[14px] pb-[12px]">
+        <a href={homeHref} aria-label="Frost — home" className="flex size-[42px] items-center justify-center rounded-full text-white outline-none focus-visible:ring-2 focus-visible:ring-white/70">
+          <FrostLogo variant="symbol" size={26} />
+        </a>
+        {items.map((it) => <RailItem key={it.id} it={it} active={it.id === activeId} onSelect={onSelect} />)}
+        <span className="flex-1" />
+        {footerItems?.map((it) => <RailItem key={it.id} it={it} active={it.id === activeId} onSelect={onSelect} />)}
+        {account && <div className="flex size-[42px] items-center justify-center">{account}</div>}
       </nav>
-      <div className="relative z-10 min-w-0 flex-1 overflow-hidden rounded-(--k-radius-card) border border-(--k-border) bg-(--k-surface)/80 backdrop-blur-xl">{children}</div>
+      <div className="relative min-w-0 flex-1 overflow-hidden rounded-[20px] bg-(--k-bg) text-(--k-text)">
+        {backdrop}
+        <div className="relative h-full overflow-y-auto">{children}</div>
+      </div>
     </div>
   );
 }
 
-/** Trame de points pour évoquer l'image pixelisée (R2, R6), sans image. */
-export function DitherBackdrop({ className }: { className?: string }) {
-  return (
-    <div
-      className={cx("absolute inset-0 opacity-60", className)}
-      style={{
-        backgroundImage:
-          "radial-gradient(circle at 1px 1px, var(--k-border-strong) 1px, transparent 1.6px), radial-gradient(ellipse at 20% 80%, var(--k-accent-soft), transparent 60%), radial-gradient(ellipse at 85% 10%, var(--k-lyon-soft), transparent 55%)",
-        backgroundSize: "6px 6px, 100% 100%, 100% 100%",
-      }}
-    />
-  );
+/** Ancien fond décoratif : ne rend plus rien (fond blanc uni). Export gardé pour compatibilité. */
+export function DitherBackdrop(_props: { className?: string }) {
+  return null;
 }

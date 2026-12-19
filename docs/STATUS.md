@@ -2,16 +2,16 @@
 
 ## Vue d'ensemble (orchestrateur)
 
-- Heure : 15h06 à l'horloge du Mac (les heures notées plus bas par les agents ont environ une heure d'avance : ne pas s'y fier)
+- Heure : 15h24 à l'horloge du Mac (les heures notées plus bas par les agents ont environ une heure d'avance : ne pas s'y fier)
 - Phase : P2 (production des écrans) en parallèle d'une refonte du design
-- Portes : P0 ☑ · BACKEND ☑ (14h20) · DESIGN ✗ refusé par Amil (« AI slop ») → refonte par `ui-redesign` (Fable 5.2, effort xhigh), fidèle aux 7 références · validation Amil ☐ · PARCOURS ☐ · Gel ☐ · **15h03 : Amil refuse le design de l'app terrain** (thème clair, trop de petits textes, codes techniques à l'écran) → refonte sombre calquée sur R6 / R4 par `terrain-redesign` (Fable 5.2, xhigh) ; `mobile-builder` arrêté. La consigne vaut pour tous les écrans : peu de texte, mots humains à la place des codes, une mention d'honnêteté par écran.
+- Portes : P0 ☑ · BACKEND ☑ (14h20) · DESIGN ✗ refusé par Amil (« AI slop ») → refonte par `ui-redesign` (Fable 5.2, effort xhigh), fidèle aux 7 références · validation Amil ☐ · PARCOURS ☐ · Gel ☐ · **15h03 : Amil refuse le design de l'app terrain** (thème clair, trop de petits textes, codes techniques à l'écran) → refonte sombre calquée sur R6 / R4 par `terrain-redesign` (Fable 5.2, xhigh) ; `mobile-builder` arrêté. La consigne vaut pour tous les écrans : peu de texte, mots humains à la place des codes, une mention d'honnêteté par écran. · **15h12 : nouvelle priorité d'Amil, le Cerveau Brévane** (`docs/PRODUCT.md` §3 bis). · **15h18–15h22 : retours d'Amil sur le web** : plus de fond glacier, thème blanc tout simple, moins de données à l'écran, composant de réseau neuronal retiré.
 - En ligne : https://kaoly-hack.vercel.app (public) · repo https://github.com/amilkourd/kaoly-hack · Supabase `kaoly-hack` (ref `pqyybhhtsnodylnabfqv`, Paris)
 - Décisions d'Amil : produit **Frost**, assistant **Kelvin** (`design/BRANDING.md`) · thème clair, fond glacier (`design/assets/frost-glacier-sans-logo-4K.png`), Bricolage Grotesque, logo SVG · **interface en anglais** (données du cas laissées en français) · app terrain testée sur le simulateur iPhone · benchmark du modèle Laya entraîné
-- Fusionné et en production (14h58) : `agent/ml-data` (×3), `agent/backend` (×2 : schéma, RPC, vues cockpit, `v_flux_argent`, tables v2, CLAIMS à 12 chiffres), `agent/ui-designer` (packages/ui v0 + maquettes /design, base de travail en cours de refonte) ; 30 tests verts · **14h52** : `agent/backend` (proposition de créneau `propose_and_store` / `accept_proposition`, erreurs RPC en anglais, vue `v_admin_hours`, bloc sécurité pour le README) et `agent/ml-laya` (Laya fine-tuné sur Modal + benchmark `services/laya/bench/results.json`). Contrôles de l'orchestrateur après fusion : build vert, 35 tests, test de fumée RPC 26 étapes, routes `/`, `/bureau`, `/call`, `/design`, `/api/predict/runs` à 200, `v_admin_hours` relue avec la clé anon. · **15h00** : `agent/backend` (`supabase/seed/parcours.mjs` : 12 étapes rejouées par l'orchestrateur, toutes OK ; devis importés et validables ; pièces posées enregistrées), `agent/web-builder` (corrections Console, `/labo` avec ré-entraînement réel dans le navigateur et table « Model benchmark » : `/labo` 200 en production, `/api/predict` sert le run `1feb4989`), `agent/mobile-builder` (`apps/terrain`, Expo SDK 58 : vidéo → Storage → `add_media` → `write_report`, vu deux fois sur simulateur iPhone ; caméra et dictée non vérifiables sur simulateur). · **15h04** : `agent/voice-agent` (Kelvin propose sans réserver ; numéro US +1 201 875 1724 relié en SIP au projet LiveKit `kaoly`, relu par l'orchestrateur ; aucun appel réel encore passé) et `agent/backend` (facture brouillon à la fin du rapport, tarifs et contrats lus dans les données du cas ; `parcours.mjs` rejoué : 18 lignes ok ; 37 tests).
-- Agents en cours : `ui-redesign` (étape 1, avec la consigne de densité) · `terrain-redesign` (écrans Today et « What did you find? » à montrer à Amil) · `web-builder` (`/ceo`, puis files devis et factures dans `/bureau`) · `voice-agent` (voix anglaise, 20 scénarios d'éval, appel de statut) · `ml-laya` (benchmark d'un bloc, hors `AUTRE`, ≈ 29 000) · `ml-data` (compteur du Labo, WebGL, mode ombre) · `backend` disponible pour `docs/REQUESTS.md` · `mobile-builder` arrêté
+- Fusionné et en production (14h58) : `agent/ml-data` (×3), `agent/backend` (×2 : schéma, RPC, vues cockpit, `v_flux_argent`, tables v2, CLAIMS à 12 chiffres), `agent/ui-designer` (packages/ui v0 + maquettes /design, base de travail en cours de refonte) ; 30 tests verts · **14h52** : `agent/backend` (proposition de créneau `propose_and_store` / `accept_proposition`, erreurs RPC en anglais, vue `v_admin_hours`, bloc sécurité pour le README) et `agent/ml-laya` (Laya fine-tuné sur Modal + benchmark `services/laya/bench/results.json`). Contrôles de l'orchestrateur après fusion : build vert, 35 tests, test de fumée RPC 26 étapes, routes `/`, `/bureau`, `/call`, `/design`, `/api/predict/runs` à 200, `v_admin_hours` relue avec la clé anon. · **15h00** : `agent/backend` (`supabase/seed/parcours.mjs` : 12 étapes rejouées par l'orchestrateur, toutes OK ; devis importés et validables ; pièces posées enregistrées), `agent/web-builder` (corrections Console, `/labo` avec ré-entraînement réel dans le navigateur et table « Model benchmark » : `/labo` 200 en production, `/api/predict` sert le run `1feb4989`), `agent/mobile-builder` (`apps/terrain`, Expo SDK 58 : vidéo → Storage → `add_media` → `write_report`, vu deux fois sur simulateur iPhone ; caméra et dictée non vérifiables sur simulateur). · **15h04** : `agent/voice-agent` (Kelvin propose sans réserver ; numéro US +1 201 875 1724 relié en SIP au projet LiveKit `kaoly`, relu par l'orchestrateur ; aucun appel réel encore passé) et `agent/backend` (facture brouillon à la fin du rapport, tarifs et contrats lus dans les données du cas ; `parcours.mjs` rejoué : 18 lignes ok ; 37 tests). · **15h17–15h24** : `agent/ui-redesign` étape 1 (primitives de mise en page, icônes, logo ; le fond glacier part), `agent/ml-laya` (benchmark rejoué : Laya 83,6 % / 84,3 % sur 27 058 lignes, TF.js 83,4 %), `agent/web-builder` (`/ceo`, files devis et factures), `agent/ml-data` (`/api/ask` : la question de marge répond en production avec 4 sources `figure`, refus pour un bureau, « Je ne sais pas » hors sujet ; index vectoriel en attente du schéma backend), `agent/voice-agent` (Qwen 4 35B par la passerelle Vercel, repli Gemini ; Kelvin rejoint une room de production en 250 ms, vérifié en texte).
+- Agents en cours : `backend` (pgvector, `brain_chunks`, `v_brain_sources`, `context_for`) · `ml-data` attend ce schéma pour indexer · `ui-redesign` (thème blanc, puis `MoneyFlow`, `AskBar`) · `web-builder` (coque et allègement des 4 pages, puis barre du Cerveau) · `terrain-redesign` (app terrain sombre, 2 écrans à montrer) · `voice-agent` (consigne corrective Qwen + `ask_memory`, un redéploiement) · `ml-laya` terminé
 - Arrêté : `ui-designer` (remplacé par `ui-redesign`)
 - Déploiement : Vercel n'est pas branché sur GitHub → production déployée par l'orchestrateur en CLI, previews par les agents en CLI
-- Blocages : aucun
+- Blocages : aucun. Incident 15h05–15h12 : Kelvin ne rejoignait plus les appels (évals en parallèle au-dessus du seuil de charge du worker LiveKit) ; réglé, évals une room à la fois.
 - À faire avant soumission : retirer ou étiqueter clairement /design (données factices) · README final avec schéma d'orchestration · `scripts/check_submission.py`
 - Prochaine action : montrer à Amil les deux premiers écrans de `terrain-redesign` et l'étape 1 de `ui-redesign` dès qu'ils arrivent ; export web de l'app terrain sous `/terrain` après validation du design ; puis porte PARCOURS à l'écran
 - Benchmark Laya (chiffres de `ml-laya`, non rejoués par l'orchestrateur) : sur les mêmes 1 163 interventions de test, classe majoritaire 15,7 % · réseau TF.js 83,4 % · Laya sans entraînement 13,2 % · Laya fine-tuné 82,7 % ; part `auto` de Laya 0 %. Laya n'est pas meilleur que le petit réseau : ne pas le présenter comme tel.
@@ -40,6 +40,12 @@
 - **OpsMap** : fond Mapbox statique (`dark-v11`, sans dépendance) si `NEXT_PUBLIC_MAPBOX_TOKEN`, sinon trame + mention explicite.
 - **Fait (14h40) — étape B** : idées UI/UX par écran dans `design/DESIGN_NOTES.md` + croquis `/design/bureau`, `/design/ceo`, `/design/labo`, `/design/terrain`, `/design/call` (vus sur la preview https://kaoly-hack-jecf3l597-snak1.vercel.app/design).
 - **En attente** : le md d'Amil (règles de design, nom, logo, typo, **thème clair**) → bascule du thème. **Pas encore** : landing, pitch-meta-glasses.
+
+## ui-redesign
+
+- **Fait — étape 1** : thème clair sur le glacier 4K (`packages/ui/theme.ts`, palette prélevée dans l'image), Bricolage Grotesque locale, logo SVG (`design/assets/logo/`, `FrostLogo`, favicon), icônes Hugeicons trait 1,5 px, coque `AppShell` (R2), primitives de mise en page, 6 composants clés refaits et comparés à leur recadrage sur `/design/composants` (Reference | Frost), écran `/design/bureau`. Interface en anglais, codes techniques en info-bulle, `InterventionRow.confidence` nullable.
+- **Vu** : `npm run build` passe ; captures Playwright de `/design/composants`, `/design/bureau` et du vrai `/bureau` regardées.
+- **Pas encore (étape 2, après l'avis d'Amil)** : TranscriptView, UploadRow, StatCounters, NeuralNetCanvas, MoneyFlow, AccuracyChart, AutomationGauge, DenseTable, PlanningGrid, boutons caméra / voix refaits d'après R5–R7 ; écrans `/design/ceo`, `/design/labo`, `/design/call` ; largeurs mobiles non vérifiées.
 
 ## backend
 
@@ -126,17 +132,23 @@
   - Testé : 24 tests Vitest passent. En base : 2 lignes, toutes de test → vrais exemples collectés : **0**.
 - **Fait (16h20) — WebGL** : `trainFull` choisit lui-même le backend (option `backend`, `"cpu"` par défaut, avec `tf.ready()`). Même précision, 83,4 %. Demande du web-builder cochée dans REQUESTS.
 - **Modèle de validation (mode ombre) : Not measurable yet.** La table `validations` a 0 ligne. Le seuil est écrit dans `docs/EVALS.md` : au moins 100 vraies décisions, au moins 30 par type de tâche, et les deux issues présentes.
+- **En cours (16h55) — Cerveau Brévane** : `POST /api/ask` et `GET /api/ask/context` sont déployés sur la preview https://kaoly-hack-3dwwzllih-snak1.vercel.app.
+  - Vu marcher :
+    - la question de démo CEO sur la marge de Lyon (chiffres de CLAIMS, sources `figure`) ;
+    - le refus de la même question pour le bureau ;
+    - « Je ne sais pas » sans source.
+  - Pas encore : l'index vectoriel, la question 1 (groupe froid) et `contextFor`, qui attendent `brain_chunks`, `v_brain_sources`, `match_brain_chunks` et `context_for` du backend. Couverture affichée : indisponible pour l'instant, jamais « tout ».
+  - Script d'indexation prêt : `node packages/ml/brain/index.mjs`.
 
 
 ## ml-laya
 
-- **Fait (≈ 15h20) — Laya fine-tuné sur Modal** (app `kaoly-laya`, GPU L4, volume `kaoly-laya-cache`) : `convaiinnovations/laya-multilingual` (mmBERT 322 M, `laya==0.6.0`) fine-tuné sur le dataset réel de ml-data. Jeu de test fixe des 1 163 : **Laya 82,7 %** (F1 macro 0,844, ECE 0,029) contre **TF.js 83,4 %** rejoué depuis `model.json` (F1 0,850, ECE 0,087). Laya perd de 0,7 point, est mieux calibré, et 3 000× plus lent (35 ms L4 contre 0,01 ms). Zéro-shot : 13,2 %. Job d'entraînement : 432 s L4 ≈ 0,10 $.
-- **Benchmark** : `bash services/laya/bench/run.sh` → `services/laya/bench/results.json` (modèles × mesures, pour le Labo) + `bench/RESULTS.md`. Couvre précision, F1, rappel par code, matrice de confusion, fiabilité en 10 tranches, couverture → précision, latence, courbe d'apprentissage (300 : 36,4 % ; 1 000 : 77,7 % ; 2 000 : 82,0 % ; 3 457 : 82,7 %), test temporel (fit 2024-2025 → 81,6 % sur les lignes 2026), robustesse (21 cas : fautes de frappe Laya 6/7 contre TF.js 2/7, abréviations 5/7 contre 6/7).
-- **`route` honnête : part `auto` = 0 %.** Aucun seuil ne garantit 90 % de précision, parce que la classe `AUTRE` (15,7 % du test, rappel ≈ 3 %) se mélange à toutes les confiances. Tout part en `review`. `route` / `abstain` / `prediction_set` sont calculés par notre code (le modèle encodeur ne les fournit pas ; ils viennent de `VegaAgent`, qui a été lancé puis arrêté sans résultat car trop lent).
-- **Décisions du bureau** : priorité P1/P2/P3 **65,3 %** contre 52,5 % en classe majoritaire ; « pièce à commander » 74,6 % = classe majoritaire (pas prévisible depuis le symptôme).
-- **Lyon** : 10 634 bons, 100 % `review` (abstention 94,2 %), aucune étiquette inventée.
-- **Point d'inférence (vu marcher)** : `POST https://snakoffice--kaoly-laya-predictor-predict.us-east.modal.run` `{symptom, equipmentType?, equipmentAgeYears?, priorHistory?, season?}` → `{label, confidence, top, route, abstain, prediction_set}`. T4, scale to zero : 19 s à froid, 0,4 s à chaud. Pas branché sur `/api/predict` (ml-data / orchestrateur).
-- **Pas fait** : entraînement sur les ≈ 29 000 interventions IDF, VegaAgent, TF.js réentraîné en temporel.
+- **Fait — une commande** : `bash services/laya/bench/run.sh` tourne de bout en bout (601 s, 9 jobs Modal L4 ≈ 0,31 $) et régénère `services/laya/bench/results.json` (libellés anglais, clés `models` / `learningCurve` / `temporal` / `robustness` / `lyon` inchangées) et `bench/RESULTS.md`. `WITH_29K=1` ajoute (e).
+- **Chiffres (test fixe, 1 163 lignes)** : TF.js rejoué 83,4 % ; Laya zéro-shot 13,2 % ; Laya fine-tuné (4 078 exemples) **83,6 %** (82,7 % au passage précédent : le fine-tune GPU varie d'environ 1 point) ; **Laya sur les 27 058 interventions IDF hors test : 84,3 %** (0 fuite vérifiée par identifiant, pas d'équivalent TF.js : demandé à ml-data). ECE : 0,087 (TF.js), 0,023 (d), 0,010 (e).
+- **Hors `AUTRE`** (980 lignes, 13 vrais codes) : TF.js 98,3 %, Laya (d) 98,9 %, (e) 100 %. `AUTRE` (15,7 %) est la seule source d'erreur. Part `route = auto` à ≥ 90 % de précision : **0 % sur le flux complet** pour tous les modèles ; 99,7 à 100 % si `AUTRE` est retiré d'avance (calcul « oracle », pas réalisable en production).
+- **Décisions du bureau** : priorité P1/P2/P3 65,3 % contre 52,5 % en classe majoritaire ; « pièce à commander » = classe majoritaire (pas prévisible).
+- **Point d'inférence** : `POST https://snakoffice--kaoly-laya-predictor-predict.us-east.modal.run` (sert (d), première version, 82,7 %). T4, 0 conteneur au repos, plafond de 2 conteneurs.
+- **Pas fait** : `VegaAgent` (route natif), TF.js réentraîné sur 28 000 lignes et en temporel (côté ml-data).
 
 ## voice-agent
 
@@ -150,20 +162,29 @@
   - Vonage : `voiceCallbackType=sip`, `voiceCallbackValue=sip:+12018751724@5qs6jc4u3y6.sip.livekit.cloud` (API Numbers). Numéro GB +44 7451 278808 et son application `ab04725b…` : non touchés (vérifié après coup).
   - LiveKit : trunk entrant `ST_Zxi2QZDaTeJ9` (numéros `+12018751724` / `12018751724`, sans authentification ni filtre d'IP — démo), règle de dispatch `SDR_8bmyk4ch8jAg` (room individuelle `tel-_<appelant>_…`), Kelvin rejoint par dispatch automatique ; canal `telephone` dans `appels`.
   - À tester par Amil : appeler le +1 201 875 1724 → Kelvin doit dire « Hi, I'm Kelvin… ». Si ça sonne dans le vide : `lk sip inbound list` + logs de l'agent ; si Vonage refuse le SIP, passer par une application Vonage (NCCO `connect` sip).
-- Modèles LiveKit Inference (aucune autre clé) : STT `deepgram/nova-3` (multi), LLM `google/gemini-3.5-flash`, TTS `gradium/default` voix Lilou. Redéployer : `services/voice-agent/deploy.sh`. Tests : `node services/voice-agent/src/smoke-tools.ts`, `node services/voice-agent/src/e2e-chat.ts x "phrase 1" "phrase 2" …`.
+  - **Security note (to harden after the demo):** inbound trunk `ST_Zxi2QZDaTeJ9` has **no authentication and no allowed-address filter**. Anyone who knows the SIP URI and the number can reach Kelvin. After the demo: restrict `allowed_addresses` to Vonage's SIP signalling IP ranges and/or add digest auth on both sides. Not changed now on purpose.
+- Voix (16h05) : la voix suit la langue de l'appelant — Gradium « Owen » (en-US) à l'ouverture, « Timothée » (fr-FR) dès qu'un tour est en français (vu dans les logs : `voix → fr`). Rendu audio non écouté.
+- Appel de statut (16h05) : outil `intervention_status` (lecture seule, interventions ouvertes du client, prénom du technicien, proposition en attente). Vu marcher en texte : Bar des Sports Sud 76 → « mercredi 2 décembre entre dix heures et midi, Antoine », conforme à la base. Pas de position en temps réel : Kelvin ne l'invente pas.
+- **Incident 16h09 (résolu)** : Amil n'arrivait pas à joindre Kelvin. Cause vue dans `lk agent logs` : mes évals jouaient 5 rooms `test-eval-*` en parallèle sur l'unique réplique → `load` 0,77 > `loadThreshold` 0,7, le worker refusait les nouveaux jobs ; plus un redéploiement à 14h04 UTC. Rooms fermées ; évals désormais **une room à la fois** et seulement sur feu vert. LiveKit Cloud ignore un seuil personnalisé et la CLI n'expose pas les réplicas : pas de marge ajoutée. Capacité observée : ~4-5 appels simultanés par réplique.
+- Vu après correctif (16h15, prod) : `POST https://kaoly-hack.vercel.app/call/token` → Kelvin dans la room 250 ms après la connexion, accueil « Hi, I'm Kelvin… » émis ; 1er tour : Kelvin parle 1,27 s après le message (texte, Qwen).
+- **LLM (16h15)** : Qwen 4 35B `alibaba/qwen4-35b-a3b` via Vercel AI Gateway (`AI_GATEWAY_API_KEY` en secret LiveKit), raisonnement coupé (`reasoning.enabled=false` : 0,49 s contre 1,6 s), repli automatique `google/gemini-3.5-flash` (FallbackAdapter, 5 s) ; `VOICE_LLM=gemini` + `deploy.sh` pour forcer Gemini. Logs : tous les tours servis par Qwen, aucun repli. Outils vus passer avec Qwen sur l'agent déployé : find_client, list_equipements, diagnose, create_intervention, propose_and_store. **Régression vs Gemini** : Qwen enchaîne plusieurs tours sans attendre la réponse (« Je vous ai bien ? » puis continue) et a rattaché une « vitrine » à la chambre froide sans confirmation ; consigne corrective écrite, **non déployée**.
+- Cerveau : outil `ask_memory` (POST /api/ask, `role: 'kelvin'`) prêt derrière `VOICE_ASK_MEMORY=1`, **non déployé** ; 2 scénarios d'évals M01/M02.
+- Modèles LiveKit Inference : STT `deepgram/nova-3` (multi), TTS `gradium/default` (Owen / Timothée). Redéployer : `services/voice-agent/deploy.sh`. Tests : `node services/voice-agent/src/smoke-tools.ts`, `node services/voice-agent/src/e2e-chat.ts x "phrase 1" "phrase 2" …`.
 - Pas encore : 20 scénarios `docs/EVALS.md` (point 4), WhatsApp (point 5), 10 appels simultanés.
 
 ## web-builder
 
-_branche `agent/web-builder` · preview https://kaoly-hack-4qz8o9l0e-snak1.vercel.app_
+_branche `agent/web-builder` · preview https://kaoly-hack-lhrvnm755-snak1.vercel.app_
 
-- **Fait (vu marcher sur preview)** :
-  - `/` : choix du rôle, liens Console Bureau, CEO cockpit, AI lab, Call Kelvin.
-  - `/ceo` : Paris vs Lyon en 4 grandes tuiles par site (marge 48 / 29 %, heure terrain 54 / 69 €, 2,0 / 1,6 interventions par jour, 3 / 15 jours avant facture = CLAIMS 1, 3, 4), Sankey « Where the money goes » en 2 onglets (facturation / coûts, jamais mélangés), Admin hours (réalisé 0 h, potentiel 377 / 305 / 447 h par an), brouillons de facture à part, détails (techniciens hors initiales ambiguës, pannes, clients, journal en direct) et « How this is computed » repliés.
-  - `/bureau` : file temps réel, filtre `est_test` (`?tests=1`), `accept_proposition`, glisser-déposer du planning, files « Quotes to send » (34) et « Invoices to validate » via `log_validation` (envoi d'un devis testé puis remis en état), noms de pannes en anglais, fiche terrain avec vidéo et constat (vérifié sur INT-PAR-261219-0010 avec `?tests=1`).
-  - `/labo` : vrai ré-entraînement dans le navigateur (runs v3 `1feb4989` et v4 `6821f947` enregistrés depuis la preview), compteurs hors tests, mode ombre aligné sur EVALS (100 décisions, 30 par tâche, deux issues), benchmark Laya lu depuis `results.json`.
-- **Pas encore** : modifier une intervention ou le montant d'un devis (« modifie ») ; info-bulles sur les tuiles (KpiTile n'a pas de prop pour ça) ; aucune facture brouillon réelle à valider pour l'instant (la file est vide, le bouton n'a pas pu être essayé).
-- **Bloqué** : rien. Textes internes de `packages/ui` encore en français (ui-redesign).
+- **Fait (vu marcher sur preview, 19/12 ~15:30)** :
+  - Les quatre pages (`/`, `/bureau`, `/ceo`, `/labo`) dans une seule coque partagée (`apps/web/app/bureau/_components/FrostShell.tsx` = `AppShell` sans fond, rail Console / Cockpit / Brain / Call) + `Page` / `PageHeader` / `SectionHeader` / `GlassPanel` / `PageGrid` / `Stack` / `RowList` / `Notice` / `BigNumber`. Thème blanc de `main` fusionné.
+  - `/bureau` calqué sur `/design/bureau` : 3 tuiles (To validate / To schedule / Issues), file `RowList` + `InterventionRow` (heure, client, un état ; cause supposée et % en info-bulle), fiche avec `DiagnosisStages` (Customer report / Possible cause / Confirmed on site), « On the way » (avancement + trajet), planning glisser-déposer. Chaque bureau ne voit que son site (CEO : les deux). « Today » limité à 8 lignes + « Show all ». Conversation repliée ; vidéo terrain affichée si elle existe. Plus de codes ni de dates brutes (« Wed 2 Dec · 08:00-10:00 »).
+  - `/ceo` : deux chiffres par site (marge 48 / 29 %, délai de facturation 3 / 15 j), le Sankey, les heures d'admin (0 h réalisées ; 377 / 305 / 447 h/an potentielles). Coût horaire, interventions/jour, brouillons, tables, journal : repliés derrière « Details » ; méthode derrière « How this is computed ».
+  - `/labo` (Brain) : `NeuralNetCanvas` retiré. Bouton Retrain, état réel (époque n / total lue dans `trainFull`), un chiffre (« 83.4 % · 1,163 unseen jobs · version 4 »), courbe par version. Jeu de données, mode ombre, ce que le modèle sait, versions, benchmark : repliés derrière « More about the model ».
+  - Barre du Cerveau branchée sur `/api/ask` en haut des trois écrans : « Pourquoi la marge de Lyon est plus basse ? » (rôle ceo) → réponse en français + 3 sources « Cockpit figure » (titres humains, détail brut en info-bulle). Depuis une fiche : « Dernière intervention sur ce groupe froid ? » → état honnête « Je ne sais pas ».
+  - Déjà vérifié avant : modifie (autre créneau / autre technicien / montant corrigé), file des brouillons de facture (Issue après write_report), lignes de test nettoyées.
+- **Pas encore** : couverture de l'index (`v_brain_coverage` → 404, rien n'est affiché) ; adoption de `AskBar` quand ui-redesign le publie.
+- **Bloqué** : rien.
 
 ## mobile-builder
 
@@ -183,3 +204,24 @@ _branche `agent/web-builder` · preview https://kaoly-hack-4qz8o9l0e-snak1.verce
 - Jetons de couleur : à aligner sur `packages/ui` quand ui-redesign les publie (actuellement `apps/terrain/src/lib/theme.ts`).
 
 **Bloqué** : rien. Demande backend dans REQUESTS (symptôme NULL des interventions planifiées → rien dans dataset_items).
+
+## terrain-redesign
+
+Reprise de l'app terrain (`apps/terrain/`) après refus du thème clair par Amil. Branche `agent/terrain-redesign`. Logique d'envoi inchangée (`data.ts`, `send.ts`, `supabase.ts`).
+
+**Fait, vu marcher sur le simulateur iPhone 18 Pro (19/12, 15:21)**
+- Thème sombre, couleurs prélevées dans R6 / R4 (`src/lib/theme.ts`) : fond noir qui remonte vers le gris, chiffres mono, verre, ambre de l'onglet actif.
+- **Today** : trois chiffres (Jobs / Reports / Videos), rangée de vignettes façon R4, une carte par job qu'on balaie, barre d'onglets en pilule + bouton rond. 6 éléments de texte, aucun code.
+- **What did you find?** : l'hypothèse de Kelvin en une phrase, la phrase du client en citation, ✕ / onde / ✓, balayage droite = confirmer, gauche = grille des 14 pannes en mots et icônes.
+- Parcours rejoué une fois : vidéo de la photothèque → Storage → `add_media` (contexte joint) → `write_report` → écran Sent ; lignes relues en base sur `INT-PAR-261219-0023` (job de test), compteur Videos 2 → 3.
+- Codes de panne, identifiants, fluide, coordonnées : plus rien à l'écran (`src/lib/words.ts` traduit en mots, les codes restent dans les données envoyées).
+- Corrigé au passage : la détection de caméra de l'ancienne app appelait une API qui n'existe que sur le web, donc « No camera » aussi sur un vrai iPhone. Elle sonde maintenant le vrai matériel.
+
+**En cours / pas encore**
+- Écrans Film et Sent : fonctionnels, pas encore peaufinés (attente du feu vert d'Amil sur Today et What did you find?).
+- Phrase « dernière intervention sur la machine » sur l'écran Film : emplacement prévu, à brancher sur `context_for` quand backend / ml-data répondent.
+- Export web sous `/terrain` : pas refait avec le nouveau thème.
+
+**Pas vérifié**
+- Caméra, micro et dictée : absents du simulateur. L'enregistrement vidéo et la dictée n'ont pas été vus marcher dans cette version ; à tester sur le téléphone d'Amil.
+- Flou du verre : pas de module de flou dans le build installé, le verre est un voile translucide.

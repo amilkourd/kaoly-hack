@@ -13,7 +13,7 @@ export type VoiceNoteButtonProps = {
 };
 
 /** Geste « maintenir pour dicter » (WhatsApp). */
-export function VoiceNoteButton({ recording, onPressStart, onPressEnd, elapsedSec, label = "Maintenir pour dicter la vraie panne", isDisabled, className }: VoiceNoteButtonProps) {
+export function VoiceNoteButton({ recording, onPressStart, onPressEnd, elapsedSec, label = "Hold to dictate the confirmed fault", isDisabled, className }: VoiceNoteButtonProps) {
   return (
     <button
       type="button"
@@ -32,7 +32,7 @@ export function VoiceNoteButton({ recording, onPressStart, onPressEnd, elapsedSe
       }}
       className={cx(
         "flex w-full touch-none items-center gap-3 rounded-full px-3 py-2.5 text-left transition select-none disabled:opacity-40",
-        recording ? "bg-(--k-accent) text-(--k-bg) shadow-[0_0_24px_var(--k-accent-glow)]" : "bg-(--k-glass) text-(--k-text) backdrop-blur-md border border-(--k-border)",
+        recording ? "bg-(--k-accent) text-(--k-bg) shadow-[0_0_24px_var(--k-accent-glow)]" : "border border-(--k-border) bg-(--k-glass) text-(--k-text)",
         className,
       )}
     >
@@ -43,7 +43,7 @@ export function VoiceNoteButton({ recording, onPressStart, onPressEnd, elapsedSe
           ))}
         </svg>
       </span>
-      <span className="flex-1 text-sm font-medium">{recording ? "Je vous écoute… relâchez pour envoyer" : label}</span>
+      <span className="flex-1 text-sm font-medium">{recording ? "Listening… release to send" : label}</span>
       {recording && elapsedSec !== undefined && <span className="font-mono text-sm tabular-nums">{elapsedSec.toFixed(0)} s</span>}
     </button>
   );

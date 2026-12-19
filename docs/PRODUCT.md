@@ -110,7 +110,7 @@ Décision d'Amil (19 déc., 15h12) : le Cerveau passe **avant** le modèle de va
 
 **Comment** : index pgvector dans Supabase (table `brain_chunks`, `vector(1536)`, index HNSW, fonction `match_brain_chunks`). Embeddings `openai/text-embedding-3-small` et réponse `alibaba/qwen4-35b-a3b`, par la passerelle Vercel AI Gateway (`AI_GATEWAY_API_KEY`, `BRAIN_EMBEDDING_MODEL`, `BRAIN_LLM_MODEL` : déjà dans Vercel et dans `.env.local`, jamais dans le repo).
 
-**Où on le voit** : barre « Ask the Brain » en haut de `/labo` (l'écran s'appelle « Brain » dans l'interface ; le réseau animé reste, sous la barre), dans `/bureau` et dans `/ceo`, avec des sources cliquables. Kelvin a un outil `ask_memory`. La page caméra de l'app terrain affiche la dernière intervention sur la machine.
+**Où on le voit** : barre « Ask the Brain » en haut de `/labo` (l'écran s'appelle « Brain » dans l'interface ; le réseau animé est retiré à la demande d'Amil, 15h22 ; restent le bouton de ré-entraînement, son état réel et le résultat), dans `/bureau` et dans `/ceo`, avec des sources cliquables. Kelvin a un outil `ask_memory`. La page caméra de l'app terrain affiche la dernière intervention sur la machine.
 
 **Deux questions doivent marcher en démo**
 1. « Dernière intervention sur ce groupe froid ? » : la vidéo qu'on vient de filmer sort en source.

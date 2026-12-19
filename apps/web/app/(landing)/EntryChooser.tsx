@@ -1,38 +1,43 @@
 "use client";
 import { useEffect, useState } from "react";
-import { RoleSwitcher } from "@kaoly/ui";
+import { FrostLogo, IconArrowRight, IconCall, IconCockpit, IconConsole, IconLab, PageHeader, RoleSwitcher, RowList } from "@kaoly/ui";
+import type { ReactNode } from "react";
 import { DEMO_ROLES, readStoredRole, storeRole, type DemoRole } from "../bureau/_lib/roles";
 
 /**
  * Screens that are live on this deployment. A screen is listed only once its route exists
  * (no dead links). Add /labo, /ceo and /call here when they ship.
  */
-const SCREENS: { href: string; label: string; detail: string; roles: DemoRole[]; withRole: boolean }[] = [
+const SCREENS: { href: string; label: string; detail: string; roles: DemoRole[]; withRole: boolean; icon: ReactNode }[] = [
   {
     href: "/bureau",
     label: "Open the office console",
-    detail: "Paris + Lyon queue, live. Validate a request in one click.",
+    detail: "Validate requests from Kelvin in one click.",
+    icon: <IconConsole size={20} />,
     roles: ["bureau_paris", "bureau_lyon", "ceo"],
     withRole: true,
   },
   {
     href: "/ceo",
     label: "Open the CEO cockpit",
-    detail: "Paris vs Lyon, where the money goes, admin hours freed, agent log.",
+    detail: "Paris vs Lyon and where the money goes.",
+    icon: <IconCockpit size={20} />,
     roles: ["bureau_paris", "bureau_lyon", "ceo"],
     withRole: false,
   },
   {
     href: "/labo",
-    label: "Open the AI lab",
-    detail: "Retrain the diagnostic model in your browser and watch its accuracy by version.",
+    label: "Open the Brain",
+    detail: "Ask anything about Paris and Lyon.",
+    icon: <IconLab size={20} />,
     roles: ["bureau_paris", "bureau_lyon", "ceo"],
     withRole: false,
   },
   {
     href: "/call",
     label: "Call Kelvin",
-    detail: "Talk to Frost's AI assistant from your browser. The request lands in the office console.",
+    detail: "Talk to the assistant from your browser.",
+    icon: <IconCall size={20} />,
     roles: ["bureau_paris", "bureau_lyon", "ceo"],
     withRole: false,
   },
@@ -54,18 +59,21 @@ export function EntryChooser() {
 
   return (
     <>
-      <header className="flex flex-col gap-2">
-        <h1>Frost</h1>
-        <p>Demo access, no password. Pick a role, then open a screen.</p>
-      </header>
-      <RoleSwitcher roles={DEMO_ROLES} value={role} onChange={pick} />
-      <nav aria-label="Screens" className="flex flex-col gap-4">
-        {screens.map((s) => (
-          <a key={s.href} href={s.withRole ? `${s.href}?role=${role}` : s.href} className="flex flex-col gap-1 underline-offset-4 hover:underline">
-            <span>{s.label}</span>
-            <span>{s.detail}</span>
-          </a>
-        ))}
+      <FrostLogo size={34} />
+      <PageHeader title="Demo access" subtitle="No password. Pick a role, then open a screen." actions={<RoleSwitcher roles={DEMO_ROLES} value={role} onChange={pick} />} />
+      <nav aria-label="Screens">
+        <RowList>
+          {screens.map((s) => (
+            <a key={s.href} href={s.withRole ? `${s.href}?role=${role}` : s.href} className="flex items-center gap-4 px-5 py-4 outline-none hover:bg-(--k-text)/[0.03] focus-visible:ring-2 focus-visible:ring-(--k-text)/40 focus-visible:ring-inset">
+              <span className="flex size-[38px] shrink-0 items-center justify-center rounded-full bg-(--k-night) text-white">{s.icon}</span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-[17px] font-medium text-(--k-text)">{s.label}</span>
+                <span className="text-[15px] text-(--k-muted)">{s.detail}</span>
+              </span>
+              <IconArrowRight size={18} />
+            </a>
+          ))}
+        </RowList>
       </nav>
     </>
   );

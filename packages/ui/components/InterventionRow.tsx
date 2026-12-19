@@ -7,62 +7,54 @@ import { cx } from "./cx";
 export type InterventionRowProps = {
   client: string;
   site: Site;
+  /** Équipement : en info-bulle (la ligne reste légère). */
   equipment?: string;
+  /** Libellé HUMAIN de la panne supposée, ex. « Possible cause · refrigerant leak ». Jamais un code seul. */
   predictedFault: string;
-  /** 0..1 */
-  confidence: number;
+  /** 0..1 ; null / absent = pas de prédiction, le pourcentage est masqué. */
+  confidence?: number | null;
   status: InterventionStatus;
+  /** Libellé humain du statut, si plus précis que le libellé par défaut. */
+  statusLabel?: string;
+  /** Code technique (référence d'intervention, code de panne) : secondaire, en info-bulle seulement. */
+  code?: string;
   live?: boolean;
   time?: string;
+  /** Technicien : en info-bulle. */
   technician?: string;
   selected?: boolean;
   onSelect?: () => void;
 };
 
+/**
+ * Ligne de file : heure, client, un état. Rien d'autre en surface (retour d'Amil : « des data pour rien »).
+ * La ville suit le client en discret ; cause supposée, confiance, équipement, technicien et code sont en info-bulle
+ * et dans la fiche ouverte.
+ */
 export function InterventionRow(p: InterventionRowProps) {
-  const pct = Math.round(p.confidence * 100);
-  const confCls = pct >= 80 ? "bg-(--k-success)" : pct >= 60 ? "bg-(--k-warning)" : "bg-(--k-danger)";
+  const pct = typeof p.confidence === "number" ? Math.round(p.confidence * 100) : null;
+  const tip = [pct !== null ? `${p.predictedFault} · ${pct} %` : p.predictedFault, p.equipment, p.technician, p.code].filter(Boolean).join(" · ") || undefined;
   const content = (
     <>
-      <div className="flex w-14 shrink-0 flex-col items-start gap-1">
-        <SiteBadge site={p.site} compact />
-        {p.time && <span className="font-mono text-[11px] text-(--k-faint)">{p.time}</span>}
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <span className="truncate text-sm font-medium text-(--k-text)">{p.client}</span>
-          {p.live && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-(--k-accent-soft) px-1.5 py-0.5 text-[10px] font-semibold text-(--k-accent) uppercase">
-              <span className="size-1.5 animate-pulse rounded-full bg-(--k-accent)" /> en direct
-            </span>
-          )}
-        </div>
-        <div className="truncate text-xs text-(--k-muted)">
-          {p.equipment ? `${p.equipment} · ` : ""}
-          <span className="text-(--k-text)/80">{p.predictedFault}</span>
-        </div>
-      </div>
-      <div className="flex w-20 shrink-0 flex-col items-end gap-1" title="Confiance du modèle de diagnostic">
-        <span className="font-mono text-xs text-(--k-text) tabular-nums">{pct} %</span>
-        <div className="h-1 w-16 overflow-hidden rounded-full bg-(--k-surface3)">
-          <div className={cx("h-full rounded-full", confCls)} style={{ width: `${pct}%` }} />
-        </div>
-      </div>
-      <div className="w-24 shrink-0 text-right">
-        <StatusPill status={p.status} />
-        {p.technician && <div className="mt-1 truncate text-[11px] text-(--k-faint)">{p.technician}</div>}
-      </div>
+      {p.time && <span className="w-[48px] shrink-0 text-[15px] leading-none text-(--k-muted) tabular-nums">{p.time}</span>}
+      <span className="flex min-w-0 flex-1 items-center gap-2.5">
+        <span className="truncate text-[16px] leading-tight font-medium text-(--k-text)">{p.client}</span>
+        {p.live && <span className="size-[8px] shrink-0 rounded-full bg-(--k-accent)" role="img" aria-label="Live" title="Live" />}
+        <SiteBadge site={p.site} className="shrink-0" />
+      </span>
+      <StatusPill status={p.status} label={p.statusLabel} className="shrink-0" />
     </>
   );
   const cls = cx(
-    "flex w-full items-center gap-3 border-b border-(--k-border) px-3 py-2.5 text-left transition-colors",
-    p.selected ? "bg-(--k-surface2) shadow-[inset_2px_0_0_var(--k-accent)]" : "hover:bg-(--k-surface2)/60",
+    "flex h-[60px] w-full items-center gap-4 px-5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-(--k-text)/40 focus-visible:ring-inset",
+    p.selected ? "bg-(--k-surface)" : "bg-(--k-glass)",
+    p.onSelect && !p.selected && "hover:bg-(--k-surface)",
   );
   return p.onSelect ? (
-    <button type="button" className={cls} onClick={p.onSelect} aria-pressed={p.selected}>
+    <button type="button" title={tip} className={cls} onClick={p.onSelect} aria-pressed={p.selected}>
       {content}
     </button>
   ) : (
-    <div className={cls}>{content}</div>
+    <div title={tip} className={cls}>{content}</div>
   );
 }

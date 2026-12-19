@@ -202,3 +202,18 @@ export function hhmm(iso: string | null | undefined): string | undefined {
   if (Number.isNaN(d.getTime())) return undefined;
   return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Europe/Paris" });
 }
+
+/** Readable day: "Wed 2 Dec" (add the year only if it is not the demo year). */
+export function niceDay(d: string | null | undefined, opts?: { long?: boolean }): string | undefined {
+  if (!d) return undefined;
+  const x = new Date(/^\d{4}-\d{2}-\d{2}$/.test(d) ? `${d}T12:00:00Z` : d);
+  if (Number.isNaN(x.getTime())) return undefined;
+  const sameYear = x.getUTCFullYear() === 2026;
+  return x.toLocaleDateString("en-GB", {
+    weekday: opts?.long ? "long" : "short",
+    day: "numeric",
+    month: opts?.long ? "long" : "short",
+    ...(sameYear ? {} : { year: "numeric" }),
+    timeZone: "Europe/Paris",
+  });
+}
