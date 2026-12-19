@@ -131,17 +131,18 @@
 
 ## voice-agent
 
-**Kelvin en ligne (15h15)** — agent LiveKit Agents (Node) déployé sur LiveKit Cloud, projet `kaoly-hu3e55jb`, agent `CA_d9D4cxdo4Esq`, eu-central (jamais `warren`). Preview `/call` : https://kaoly-hack-cc17bth3m-snak1.vercel.app/call
+**Kelvin en ligne (15h50)** — LiveKit Agents (Node) sur LiveKit Cloud, projet `kaoly-hu3e55jb` (id `p_5qs6jc4u3y6`), agent `CA_d9D4cxdo4Esq`, eu-central (jamais `warren`). Preview `/call` : https://kaoly-hack-rmmxrlsie-snak1.vercel.app/call
 
-- Numéro : **option A** (Vonage → SIP → trunk LiveKit) retenue, pas encore branchée.
-- Fait et vu marcher :
-  - Outils sur la vraie base (`node services/voice-agent/src/smoke-tools.ts`) : `find_client` → `list_equipements` → `/api/predict` → `create_intervention` → `propose_slot` (part du 2/12) → `assign_tech` → `appels` lié, ~0,9 s pour la chaîne, nettoyé ensuite.
-  - De bout en bout sur l'agent déployé, via la route `/call/token` de la preview (`node services/voice-agent/src/e2e-chat.ts <url>`, texte sur `lk.chat` à la place du micro) : Kelvin ouvre en anglais, bascule en français, trouve le client (demande de choisir entre 2 adresses Pausa Café Lyon 5e), reformule, diagnostique, crée l'intervention (P1, FROID-01), propose « mercredi 2 décembre, 8 h-10 h ». Transcription écrite dans `appels`, liée à l'intervention. Données de test supprimées ensuite.
-  - `/call` (anglais, variables CSS uniquement) : jeton OK sur la preview, page « Call Kelvin », état de l'agent, transcription en direct, actions intercalées, intervention relue en base + Realtime.
-- Pas vérifié : un appel au **micro** (STT Deepgram nova-3 `multi` et lecture audio dans le navigateur) — personne n'a encore parlé à Kelvin. Latence perçue : ~1 s avant que l'agent commence à parler sur le premier tour (attributs `thinking` → `speaking`), non mesurée au micro.
-- Modèles LiveKit Inference (aucune autre clé) : STT `deepgram/nova-3` (multi), LLM `google/gemini-3.5-flash`, TTS `gradium/default` voix Lilou (fr-FR). Surchargeables par `VOICE_*`.
-- Redéployer l'agent : `services/voice-agent/deploy.sh` (lit `.env.local`, passe URL/clé explicitement, refuse `warren`).
-- Pas encore : numéro Vonage US en SIP, WhatsApp, 20 scénarios `docs/EVALS.md`, 10 appels simultanés.
+- **Parcours (décision 15h20)** : Kelvin ne réserve pas. `find_client` → confirmation de l'adresse → `diagnose` (/api/predict, symptôme passé en français) → `create_intervention` (avec `p_panne_predite` + `p_confiance` de l'appel) → `propose_and_store` (proposition stockée dans `interventions.proposition`, statut `a_planifier`, personne affecté), annoncée « notre équipe de Lyon confirmera ». La Console accepte via `accept_proposition`. `assign_tech` retiré.
+- **Vu marcher (15h45, en texte via `lk.chat`, pas au micro)** contre l'agent déployé, en anglais puis en français : ouverture du guide de marque, client trouvé (désambiguïsation des 2 Pausa Café Lyon 5e), intervention créée (FR : FROID-01 0,71), proposition « mercredi 2 décembre, 8 h-10 h » stockée, statut `a_planifier`, transcription dans `appels` liée. Essais en room `test-…` → `'Kelvin test'`, lignes `est_test`, puis purgées.
+- **Pas vérifié** : un appel au micro (STT Deepgram nova-3 `multi`, audio navigateur), la voix anglaise (voix Gradium Lilou fr-FR, langue non forcée), un appel téléphonique.
+- **Numéro (option A), configuré 15h40** :
+  - État initial du +1 201 875 1724 : aucune application, aucun renvoi voix (`voiceCallbackType` vide). Retour arrière = remettre ces champs à vide (`/number/update`).
+  - Vonage : `voiceCallbackType=sip`, `voiceCallbackValue=sip:+12018751724@5qs6jc4u3y6.sip.livekit.cloud` (API Numbers). Numéro GB +44 7451 278808 et son application `ab04725b…` : non touchés (vérifié après coup).
+  - LiveKit : trunk entrant `ST_Zxi2QZDaTeJ9` (numéros `+12018751724` / `12018751724`, sans authentification ni filtre d'IP — démo), règle de dispatch `SDR_8bmyk4ch8jAg` (room individuelle `tel-_<appelant>_…`), Kelvin rejoint par dispatch automatique ; canal `telephone` dans `appels`.
+  - À tester par Amil : appeler le +1 201 875 1724 → Kelvin doit dire « Hi, I'm Kelvin… ». Si ça sonne dans le vide : `lk sip inbound list` + logs de l'agent ; si Vonage refuse le SIP, passer par une application Vonage (NCCO `connect` sip).
+- Modèles LiveKit Inference (aucune autre clé) : STT `deepgram/nova-3` (multi), LLM `google/gemini-3.5-flash`, TTS `gradium/default` voix Lilou. Redéployer : `services/voice-agent/deploy.sh`. Tests : `node services/voice-agent/src/smoke-tools.ts`, `node services/voice-agent/src/e2e-chat.ts x "phrase 1" "phrase 2" …`.
+- Pas encore : 20 scénarios `docs/EVALS.md` (point 4), WhatsApp (point 5), 10 appels simultanés.
 
 ## web-builder
 
