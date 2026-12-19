@@ -202,3 +202,24 @@ _branche `agent/web-builder` · preview https://kaoly-hack-4qz8o9l0e-snak1.verce
 - Jetons de couleur : à aligner sur `packages/ui` quand ui-redesign les publie (actuellement `apps/terrain/src/lib/theme.ts`).
 
 **Bloqué** : rien. Demande backend dans REQUESTS (symptôme NULL des interventions planifiées → rien dans dataset_items).
+
+## terrain-redesign
+
+Reprise de l'app terrain (`apps/terrain/`) après refus du thème clair par Amil. Branche `agent/terrain-redesign`. Logique d'envoi inchangée (`data.ts`, `send.ts`, `supabase.ts`).
+
+**Fait, vu marcher sur le simulateur iPhone 18 Pro (19/12, 15:21)**
+- Thème sombre, couleurs prélevées dans R6 / R4 (`src/lib/theme.ts`) : fond noir qui remonte vers le gris, chiffres mono, verre, ambre de l'onglet actif.
+- **Today** : trois chiffres (Jobs / Reports / Videos), rangée de vignettes façon R4, une carte par job qu'on balaie, barre d'onglets en pilule + bouton rond. 6 éléments de texte, aucun code.
+- **What did you find?** : l'hypothèse de Kelvin en une phrase, la phrase du client en citation, ✕ / onde / ✓, balayage droite = confirmer, gauche = grille des 14 pannes en mots et icônes.
+- Parcours rejoué une fois : vidéo de la photothèque → Storage → `add_media` (contexte joint) → `write_report` → écran Sent ; lignes relues en base sur `INT-PAR-261219-0023` (job de test), compteur Videos 2 → 3.
+- Codes de panne, identifiants, fluide, coordonnées : plus rien à l'écran (`src/lib/words.ts` traduit en mots, les codes restent dans les données envoyées).
+- Corrigé au passage : la détection de caméra de l'ancienne app appelait une API qui n'existe que sur le web, donc « No camera » aussi sur un vrai iPhone. Elle sonde maintenant le vrai matériel.
+
+**En cours / pas encore**
+- Écrans Film et Sent : fonctionnels, pas encore peaufinés (attente du feu vert d'Amil sur Today et What did you find?).
+- Phrase « dernière intervention sur la machine » sur l'écran Film : emplacement prévu, à brancher sur `context_for` quand backend / ml-data répondent.
+- Export web sous `/terrain` : pas refait avec le nouveau thème.
+
+**Pas vérifié**
+- Caméra, micro et dictée : absents du simulateur. L'enregistrement vidéo et la dictée n'ont pas été vus marcher dans cette version ; à tester sur le téléphone d'Amil.
+- Flou du verre : pas de module de flou dans le build installé, le verre est un voile translucide.
