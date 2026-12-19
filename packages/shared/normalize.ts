@@ -19,7 +19,7 @@ export function parseFrDate(raw: string | null | undefined): string | null {
   const s = String(raw).trim();
   let m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2}))?/);
   if (m) return m[4] ? `${m[1]}-${m[2]}-${m[3]} ${m[4].padStart(2, '0')}:${m[5]}` : `${m[1]}-${m[2]}-${m[3]}`;
-  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})(?:\s+(\d{1,2})[:h](\d{2}))?/);
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})(?!\d)(?:\s+(\d{1,2})[:h](\d{2}))?/);
   if (!m) return null;
   const yyyy = m[3].length === 2 ? `20${m[3]}` : m[3];
   const d = `${yyyy}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;

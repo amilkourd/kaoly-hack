@@ -62,7 +62,7 @@ Comptes calculés avec `examples/load_data.py` (stdlib Python) ; ils seront re-v
 ## Chiffres parlants pour le CEO (provisoires, à figer en SQL dans `CLAIMS.md`)
 
 1. CA facturé HT sur 2 ans : Paris **20,61 M€** (31 663 factures), Lyon **6,13 M€** (9 661).
-2. Interventions sur 2 ans : Paris 41 277, Lyon 12 942 ; techniciens terrain : 61 Gennevilliers (frigo + cuisine + monteurs), 24 Vénissieux.
+2. Interventions sur 2 ans : Paris 41 277, Lyon 12 942 ; techniciens terrain : 65 Gennevilliers, 26 Vénissieux (frigoristes, cuisine, monteurs, chefs d'équipe).
 3. Revisites : 8 479 Paris (20,5 %), 2 710 « RETOUR » Lyon (20,9 %) → 1 intervention sur 5 est un retour.
 4. `piece_a_commander` : 6 413 Paris + 2 054 Lyon → la bonne pièce n'était pas dans le véhicule.
 5. Rapports papier : 8 625 Paris (21 %) et 100 % à Lyon, ressaisis avec 8 jours de délai médian.
