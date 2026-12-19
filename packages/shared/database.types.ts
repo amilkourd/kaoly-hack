@@ -325,6 +325,69 @@ export type Database = {
         }
         Relationships: []
       }
+      devis: {
+        Row: {
+          id: string
+          site: string
+          source_site: string
+          client_id: string | null
+          client_ref: string | null
+          date_demande: string | null
+          date_envoi: string | null
+          date_reponse: string | null
+          origine: string | null
+          objet: string | null
+          montant_ht: number | null
+          statut: string | null
+          redige_par: string | null
+          intervention_liee: string | null
+          valide_at: string | null
+          valide_par: string | null
+          est_test: boolean
+          created_at: string
+        }
+        Insert: {
+          id: string
+          site: string
+          source_site: string
+          client_id?: string | null
+          client_ref?: string | null
+          date_demande?: string | null
+          date_envoi?: string | null
+          date_reponse?: string | null
+          origine?: string | null
+          objet?: string | null
+          montant_ht?: number | null
+          statut?: string | null
+          redige_par?: string | null
+          intervention_liee?: string | null
+          valide_at?: string | null
+          valide_par?: string | null
+          est_test?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          site?: string
+          source_site?: string
+          client_id?: string | null
+          client_ref?: string | null
+          date_demande?: string | null
+          date_envoi?: string | null
+          date_reponse?: string | null
+          origine?: string | null
+          objet?: string | null
+          montant_ht?: number | null
+          statut?: string | null
+          redige_par?: string | null
+          intervention_liee?: string | null
+          valide_at?: string | null
+          valide_par?: string | null
+          est_test?: boolean
+          created_at?: string
+        }
+        Relationships: []
+      }
       employes: {
         Row: {
           id: string
@@ -803,6 +866,7 @@ export type Database = {
           ref_piece: string | null
           quantite: number | null
           origine: string | null
+          source: string
         }
         Insert: {
           id: number
@@ -810,6 +874,7 @@ export type Database = {
           ref_piece?: string | null
           quantite?: number | null
           origine?: string | null
+          source?: string
         }
         Update: {
           id?: number
@@ -817,6 +882,7 @@ export type Database = {
           ref_piece?: string | null
           quantite?: number | null
           origine?: string | null
+          source?: string
         }
         Relationships: []
       }

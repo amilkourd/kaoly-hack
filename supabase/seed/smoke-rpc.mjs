@@ -76,6 +76,7 @@ await admin.storage.from('medias').remove([videoPath]);
 await admin.from('dataset_items').delete().eq('source_id', it.id);
 await admin.from('medias').delete().eq('intervention_id', it.id);
 await admin.from('rapports').delete().eq('intervention_id', it.id);
+await admin.from('pieces_utilisees').delete().eq('intervention_id', it.id).eq('source', 'app');
 await admin.from('validations').delete().eq('objet_id', it.id);
 await admin.from('interventions').delete().eq('id', it.id);
 await admin.from('agent_actions').delete().or('agent.eq.smoke_test,objet_id.eq.' + it.id);
