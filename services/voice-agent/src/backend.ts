@@ -200,17 +200,21 @@ export async function interventionStatus(clientId: string) {
 /** Cerveau Brévane : mémoire de l'entreprise (textes anonymisés Paris + Lyon). known=false → on ne sait pas. */
 export const ASK_URL = () => env('ASK_URL') ?? 'https://kaoly-hack.vercel.app/api/ask';
 export async function askMemory(args: { question: string; site?: string | null; clientId?: string | null; equipementId?: string | null }) {
-  const res = await fetch(ASK_URL(), {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      question: args.question, role: 'kelvin',
-      ...(args.site ? { site: args.site } : {}),
-      ...(args.clientId ? { clientId: args.clientId } : {}),
-      ...(args.equipementId ? { equipementId: args.equipementId } : {}),
-    }),
-    signal: AbortSignal.timeout(8000),
-  });
+  const call = (role: string) =>
+    fetch(ASK_URL(), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        question: args.question, role,
+        ...(args.site ? { site: args.site } : {}),
+        ...(args.clientId ? { clientId: args.clientId } : {}),
+        ...(args.equipementId ? { equipementId: args.equipementId } : {}),
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+  let res = await call('kelvin');
+  // la route n'accepte pour l'instant que ceo / bureau_paris / bureau_lyon / technicien : on lit comme le bureau du site
+  if (res.status === 400) res = await call(`bureau_${args.site === 'lyon' ? 'lyon' : 'paris'}`);
   if (!res.ok) throw new BackendError('ask_memory', String(res.status));
   const j = (await res.json()) as { known: boolean; answer?: string; sources?: Array<{ type?: string; date?: string; title?: string }> };
   return {

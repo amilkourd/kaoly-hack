@@ -1,5 +1,6 @@
 /** Contrat du Cerveau Brévane — docs/PRODUCT.md §3 bis. Ne pas changer sans l'orchestrateur. */
-export type BrainRole = "ceo" | "bureau_paris" | "bureau_lyon" | "technicien";
+/** kelvin = agent vocal : `site` obligatoire, mêmes droits qu'un bureau du site, réponse courte à lire à voix haute. */
+export type BrainRole = "ceo" | "bureau_paris" | "bureau_lyon" | "technicien" | "kelvin";
 export type BrainSourceType = "intervention" | "report" | "call" | "field_media" | "decision" | "figure";
 
 export type BrainSource = {

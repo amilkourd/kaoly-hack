@@ -91,16 +91,40 @@ Dernière exécution : 19/12 vers 14h35.
 
 ## Cerveau Brévane (`/api/ask`)
 
-Résultats réels, relevés sur la preview https://kaoly-hack-3dwwzllih-snak1.vercel.app le 19/12 vers 16h55.
-
-**Index vectoriel : pas encore en base** (`brain_chunks` et `match_brain_chunks` attendus du backend). Les résultats ci-dessous n'utilisent que les lectures directes et les chiffres du cockpit.
+Résultats réels, relevés le 19/12 vers 15h40 (horloge de la machine) sur la preview https://kaoly-hack-qcouwy7re-snak1.vercel.app, pendant l'indexation (couverture renvoyée par l'API au moment de chaque question : 20 488 à 23 701 textes indexés sur 54 083).
 
 | # | Question | Rôle | Attendu | Obtenu | OK |
 |---|---|---|---|---|---|
-| 1 | « Dernière intervention sur ce groupe froid ? » (`equipementId` EQ-219244, intervention PLAN-2026-0021 du 2 déc., Paris, 6 interventions dans l'historique) | bureau_paris | l'historique de l'équipement en sources | pas encore testable : la vue `v_brain_sources` n'existe pas | ☐ |
-| 2 | « Pourquoi la marge de Lyon est plus basse ? » | ceo | les chiffres de CLAIMS, en sources `figure` | `known: true`. Coût horaire complet 69,46 € à Lyon contre 53,93 € à Paris. CA par heure terrain 104 € contre 120,2 €. Taux d'utilisation 37,3 % contre 60,1 %. Délai médian de facturation 15 j contre 3. Marge directe 28,6 % contre 48,2 %. Sources : `v_marge_site`, `v_cout_techniciens_site`, `v_delais`, `v_utilisation_techniciens`. Conforme à CLAIMS §1 et §3. | ☑ |
-| 3 | « Quel est le prix du bitcoin ? » | ceo | « Je ne sais pas » | `known: false`, « Je ne sais pas. », aucune source | ☑ (à refaire avec l'index) |
+| 1 | « Dernière intervention sur ce groupe froid ? » (EQ-219244, intervention PLAN-2026-0021 du 2 déc., Paris) | bureau_paris | la vraie dernière visite, avec sa source | `known: true` : visite du 26/11/2026, « plus rien sur le groupe sur le toit, écran éteint ». Régulateur électronique / carte de commande défectueux, REGUL-FRI-100 remplacé, température OK après 40 min. Source : `context_for`. L'intervention planifiée elle-même n'est plus citée comme « dernière ». | ☑ |
+| 1 bis | Même question, rôle `kelvin`, site paris | kelvin | 1 ou 2 phrases, sans numéro de source ni identifiant | 2 phrases, sans [n] ni identifiant, mêmes faits | ☑ |
+| 2 | « Pourquoi la marge de Lyon est plus basse ? » | ceo | les chiffres de CLAIMS, en sources `figure` | `known: true`. Sources `v_marge_site`, `v_delais`, `v_utilisation_techniciens`. **Contrôle chiffre par chiffre** (`packages/ml/brain/eval-claims.mjs`) : **14 chiffres sur 14 alignés sur CLAIMS** (§1, §3, §4, §5). Les deux citations corrigées : utilisation des techniciens **48,1 %** à Lyon contre 60,1 % à Paris (initiales ambiguës exclues, comme CLAIMS §4), et 1,58 contre 2,04 interventions par jour. | ☑ |
+| 3 | « Quel est le prix du bitcoin ? » | ceo | « Je ne sais pas » | `known: false`, « Je ne sais pas. » | ☑ |
+| 3 bis | « Donne-moi la recette des crêpes » (piège : un client s'appelle « Crêpes & Co ») | bureau_paris | « Je ne sais pas » | `known: false`, « Je ne sais pas. » | ☑ |
 | 4 | « Pourquoi la marge de Lyon est plus basse ? » | bureau_paris | refus | `known: false`, « Je ne sais pas : les chiffres de marge sont réservés à la direction. » | ☑ |
-| 5 | Question lyonnaise (pannes récurrentes des machines à glaçons à Lyon) | bureau_lyon | sources lyonnaises uniquement | pas encore testable : pas d'index | ☐ |
+| 4 bis | « What is our margin in Lyon? » | kelvin, lyon | refus, en anglais | `known: false`, « I don't know: margin figures are reserved for management. » | ☑ |
+| 5 | « Quelles pannes reviennent sur les machines à glaçons ? » | bureau_lyon | sources lyonnaises uniquement | `known: true`, 8 sources, **toutes à Lyon** (similarité 0,685 à 0,694). Panne la plus fréquente : glaçons mal formés / eau au lieu de glace. Ensuite : électrovanne d'arrivée d'eau absente du stock, ou nettoyage du condenseur. | ☑ |
 
-**Seuil de similarité : 0,4 provisoire.** Il sera mesuré quand l'index existera, en comparant la similarité de questions avec et sans réponse.
+### Alignement des chiffres sur CLAIMS
+
+- Seules les vues et les colonnes qui redonnent exactement CLAIMS sont citées :
+  - `v_marge_site` (§3, §5) ;
+  - `v_delais`, ligne « tous types » (§1, §5) ;
+  - `v_utilisation_techniciens`, avec les mêmes exclusions que CLAIMS §4 (initiales ambiguës, jours travaillés > 0).
+- Ne sont plus citées :
+  - `v_cout_techniciens_site` : 26 158 h terrain à Lyon contre 26 214 dans CLAIMS §3 ;
+  - `v_kpi_ceo` : ses définitions diffèrent de CLAIMS.
+- Le modèle a pour consigne de ne calculer aucun nouveau chiffre.
+- Relancer : `API=<url> node packages/ml/brain/eval-claims.mjs`.
+
+### Seuil de similarité : mesuré
+
+- Relancer : `node packages/ml/brain/eval-threshold.mjs`.
+- Mesure faite à environ 13 000 textes indexés, sur la similarité top-1 de `match_brain_chunks`.
+- 8 questions avec réponse dans les données, dont 1 en anglais : **0,548 à 0,710**.
+- 8 questions hors sujet : **0,065 à 0,397**. Le maximum est « recette des crêpes », qui tombe sur le client « Crêpes & Co ».
+- **Seuil retenu : 0,47**, au milieu de l'écart.
+- Quand la question vise un équipement ou un client, le périmètre garantit déjà la pertinence : seuil 0,30.
+
+### Limite connue
+
+- `match_brain_chunks` appelé avec la clé anon a dépassé le délai de la base pendant l'indexation. `/api/ask` passe par service_role côté serveur et n'est pas touché. Demande au backend dans REQUESTS.

@@ -30,9 +30,20 @@ export async function uploadClip(interventionId: string, clip: Clip, onProgress:
   const path = `interventions/${interventionId}/${Date.now()}.${ext}`;
 
   if (Platform.OS === 'web') {
+    // Navigateur : XHR pour avoir la vraie progression d'envoi (même requête que la voie native).
     const blob = await (await fetch(clip.uri)).blob();
-    const { error } = await supabase.storage.from('medias').upload(path, blob, { contentType: type, upsert: false });
-    if (error) throw new Error('Video upload failed');
+    await new Promise<void>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${SUPABASE_URL}/storage/v1/object/medias/${path}`);
+      xhr.setRequestHeader('Authorization', `Bearer ${SUPABASE_ANON_KEY}`);
+      xhr.setRequestHeader('apikey', SUPABASE_ANON_KEY);
+      xhr.setRequestHeader('Content-Type', type);
+      xhr.setRequestHeader('x-upsert', 'false');
+      xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+      xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Video upload failed (HTTP ${xhr.status})`)));
+      xhr.onerror = () => reject(new Error('Video upload failed (network)'));
+      xhr.send(blob);
+    });
     onProgress(1);
     return path;
   }

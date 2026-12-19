@@ -8,15 +8,15 @@ import * as Haptics from 'expo-haptics';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
-import { House, Info, MapPin, Video } from 'lucide-react-native';
+import { House, Info, UserRound, Video } from 'lucide-react-native';
 import { Backdrop, Counters, TabBar } from '@/components/chrome';
 import { FilmCard, FindCard, SendingCard, SentCard, Thumbs, TodayCard } from '@/components/stages';
-import { FaultSheet, InfoSheet, JobSheet } from '@/components/sheets';
+import { FaultSheet, InfoSheet, JobSheet, ProfileSheet } from '@/components/sheets';
 import { C, S } from '@/lib/theme';
 import { countVideos, loadDemoToday, loadJobContext, loadJobs, loadTechnicians, SHOW_TESTS, type Job, type JobContext, type Technician } from '@/lib/data';
 import { loadLatestVideos } from '@/lib/media';
 import { addMedia, uploadClip, writeReport, type Clip } from '@/lib/send';
-import { faultOf, type Fault } from '@/lib/words';
+import { faultOf, lastVisit, shortDay, type Fault } from '@/lib/words';
 import type { Json } from '@/lib/database.types';
 
 type Stage = 'today' | 'film' | 'find' | 'sending' | 'sent';
@@ -24,6 +24,10 @@ type Position = { lat: number; lng: number; accuracy: number | null } | null;
 type Sending = { ratio: number; label: string };
 
 const MAX_REC_SEC = 60;
+// Web : expo-camera ne sait pas enregistrer dans le navigateur. On passe par le sélecteur de fichier
+// (sur un téléphone, le navigateur propose alors sa propre caméra).
+const IS_WEB = Platform.OS === 'web';
+const WEB_TOUCH = IS_WEB && typeof navigator !== 'undefined' && (navigator.maxTouchPoints ?? 0) > 0;
 
 function mmss(sec: number) {
   return `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
@@ -42,7 +46,7 @@ function buzz(kind: 'tap' | 'yes' | 'done' | 'no') {
 
 /** Y a-t-il une vraie caméra ? Sur le simulateur iOS il n'y en a pas : on le dit, on ne le maquille pas. */
 async function probeCamera(granted: boolean): Promise<boolean | null> {
-  if (Platform.OS === 'web') return CameraView.isAvailableAsync().catch(() => false);
+  if (IS_WEB) return false;
   if (Platform.OS !== 'ios') return true;
   if (!granted) return null;
   try {
@@ -54,7 +58,7 @@ async function probeCamera(granted: boolean): Promise<boolean | null> {
 
 export default function Terrain() {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const pageW = Math.min(width, 440);
 
   // ── données ──
@@ -73,7 +77,7 @@ export default function Terrain() {
 
   // ── parcours ──
   const [stage, setStage] = useState<Stage>('today');
-  const [sheet, setSheet] = useState<'job' | 'info' | 'faults' | null>(null);
+  const [sheet, setSheet] = useState<'job' | 'info' | 'faults' | 'who' | null>(null);
 
   // ── capture ──
   const cameraRef = useRef<CameraView>(null);
@@ -97,7 +101,7 @@ export default function Terrain() {
 
   // ── envoi ──
   const [sending, setSending] = useState<Sending>({ ratio: 0, label: 'Sending video' });
-  const [sent, setSent] = useState<{ fault: Fault | null; customer: string | null; clipUri: string } | null>(null);
+  const [sent, setSent] = useState<{ fault: Fault | null; customer: string | null; clipUri: string; at: string } | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -120,8 +124,7 @@ export default function Terrain() {
         const [count, latest] = await Promise.all([countVideos(ids), loadLatestVideos(ids)]);
         setJobs(list);
         setVideoCount(count);
-        // Les vidéos des jobs de test sont des mires de simulateur : on garde l'image de marque pour eux.
-        setVideos(Object.fromEntries(Object.entries(latest).filter(([id]) => !list.find((j) => j.id === id)?.est_test)));
+        setVideos(latest);
         if (!keepSelection) setSelectedId(list.find((j) => j.statut !== 'terminee')?.id ?? list[0]?.id ?? null);
       } catch (e) {
         setLoadError(e instanceof Error ? e.message : String(e));
@@ -167,7 +170,7 @@ export default function Terrain() {
     let alive = true;
     (async () => {
       let granted = !!camPerm?.granted;
-      if (Platform.OS !== 'web' && !granted && (camPerm?.canAskAgain ?? true)) granted = (await requestCamPerm()).granted;
+      if (!IS_WEB && !granted && (camPerm?.canAskAgain ?? true)) granted = (await requestCamPerm()).granted;
       const ok = await probeCamera(granted);
       if (alive) setCameraAvailable(ok);
     })();
@@ -251,6 +254,18 @@ export default function Terrain() {
     }
   }
 
+  async function recordWithBrowser() {
+    setNote(null);
+    try {
+      const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['videos'] });
+      if (res.canceled || !res.assets?.[0]) return;
+      const a = res.assets[0];
+      onClip({ uri: a.uri, durationSec: a.duration ? Math.round(a.duration / 100) / 10 : null, source: 'camera', mimeType: a.mimeType });
+    } catch {
+      setNote('The camera is not available in this browser. Pick a video instead.');
+    }
+  }
+
   // Dictée (reconnaissance vocale de l'appareil, en français : c'est la langue des techniciens)
   useSpeechRecognitionEvent('start', () => setListening(true));
   useSpeechRecognitionEvent('end', () => {
@@ -331,7 +346,7 @@ export default function Terrain() {
       setSending({ ratio: 0.95, label: 'Saving report' });
       await writeReport({ interventionId: job.id, panneConstatee: text, codePanne: fault.code, technicienId: tech.technicienId, dicte: said.length > 2 });
       setSending({ ratio: 1, label: 'Saved' });
-      setSent({ fault, customer: job.client?.raison_sociale ?? null, clipUri: clip.uri });
+      setSent({ fault, customer: job.client?.raison_sociale ?? null, clipUri: clip.uri, at: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }) });
       setStage('sent');
       buzz('done');
       refreshJobs(true);
@@ -370,30 +385,60 @@ export default function Terrain() {
     return f?.guess ? f : null;
   })();
   const reported = faultOf(ctx?.report?.code_panne);
+  // Une phrase sur la machine, seulement à partir d'une intervention réellement passée (datée avant le jour de démo,
+  // avec une panne ou un compte rendu) ; « first visit » seulement si la base ne connaît aucune autre intervention.
+  const lastDone = ctx?.history.find((h) => !!h.date && !!demoDay && h.date < demoDay && (!!h.code_panne || !!h.compte_rendu));
+  const past = lastVisit(lastDone) ?? (ctx && ctx.history.length === 0 && job?.equipement_id ? { when: null, sentence: 'First visit on this machine' } : null);
   const level = Math.max(0, Math.min(1, (volume + 2) / 12));
+
+  // Mise en page mesurée sur R6 (écran de 402 × 874 pt) : chiffres, carte 350 × 439, ligne d'aide, barre à 22 pt du bas.
+  const today = view === 'today' && !!jobs && jobs.length > 1;
   const barBottom = Math.max(insets.bottom - 12, 16);
   const cardW = pageW - S.side * 2;
+  const top = insets.top + (today ? 14 : 32);
+  const above = top + 54 + (today ? 18 + 62 + 20 : 45);
+  const below = barBottom + S.bar + 24 + 40 + 42;
+  const cardH = Math.max(300, Math.min(cardW * S.cardRatio, height - above - below));
 
   const hint =
     loadError !== null
-      ? 'Could not reach Frost. Check the connection.'
+      ? 'Could not reach Frost.\nCheck the connection'
       : (note ??
         (view === 'film'
-          ? cameraAvailable === false
-            ? 'No camera on this device. Pick a video from the library.'
-            : 'History, call and location attached'
+          ? IS_WEB
+            ? WEB_TOUCH
+              ? 'Film with your phone,\nor pick a video'
+              : 'Pick a video of the machine\nfrom this computer'
+            : cameraAvailable === false
+              ? 'No camera on this device.\nPick a video from the library'
+              : 'History, call and location\nget attached to the video'
           : view === 'find'
             ? guess
-              ? 'Swipe right to confirm, left to pick another'
-              : 'Pick the fault, or say it'
-            : view === 'today' && jobs?.length === 0
-              ? 'No jobs today'
-              : null));
+              ? 'Swipe left to pick another, right to confirm\npull down for the job details'
+              : 'Pick the fault, or say it\npull down for the job details'
+            : view === 'sent'
+              ? 'Video and report saved.\nSwipe for the next job'
+              : view === 'today'
+                ? jobs?.length === 0
+                  ? 'No jobs today'
+                  : jobs
+                    ? 'Swipe for the next job, tap to film\npull down for the details'
+                    : null
+                : null));
+
+  function pickTech(t: Technician) {
+    setSheet(null);
+    if (t.site === site) return;
+    setStage('today');
+    setSent(null);
+    setSite(t.site);
+    buzz('yes');
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center' }}>
       <Backdrop />
-      <View style={{ flex: 1, width: pageW, paddingTop: insets.top + 18, paddingBottom: barBottom + S.bar + 14 }}>
+      <View style={{ flex: 1, width: pageW, paddingTop: top }}>
         <Counters
           items={[
             { value: jobs ? jobs.length : null, label: 'Jobs' },
@@ -401,8 +446,8 @@ export default function Terrain() {
             { value: videoCount, label: 'Videos' },
           ]}
         />
-        {view === 'today' && jobs && jobs.length > 1 ? (
-          <View style={{ marginTop: 20 }}>
+        {today && jobs ? (
+          <View style={{ marginTop: 18 }}>
             <Thumbs
               jobs={jobs}
               videos={videos}
@@ -415,71 +460,69 @@ export default function Terrain() {
           </View>
         ) : null}
 
-        <View style={st.area}>
-          <View style={{ flex: 1, maxHeight: cardW * 1.36 }}>
-            {!job ? null : view === 'today' ? (
-              <TodayCard
-                job={job}
-                index={jobIndex}
-                video={videos[job.id]}
-                reported={reported}
-                onNext={() => step(1)}
-                onPrev={() => step(-1)}
-                onFilm={() => {
-                  setStage('film');
-                  buzz('tap');
-                }}
-                onInfo={() => setSheet('job')}
-              />
-            ) : view === 'film' || !clip ? (
-              <FilmCard
-                job={job}
-                index={jobIndex}
-                video={videos[job.id]}
-                camera={cameraAvailable === true && !!camPerm?.granted}
-                cameraRef={cameraRef}
-                onCameraReady={() => setCameraReady(true)}
-                onCameraError={() => setCameraAvailable(false)}
-                recording={recording}
-                recLabel={mmss(recSec)}
-                onRecord={toggleRecord}
-                onLibrary={pickFromLibrary}
-                onClose={backToToday}
-                onInfo={() => setSheet('job')}
-              />
-            ) : view === 'find' ? (
-              <FindCard
-                job={job}
-                clipUri={clip.uri}
-                guess={guess}
-                symptom={symptom}
-                transcript={transcript}
-                listening={listening}
-                level={level}
-                canDictate={canDictate}
-                onConfirm={() => guess && send(guess)}
-                onOther={() => {
-                  setSheet('faults');
-                  buzz('tap');
-                }}
-                onWave={toggleDictation}
-                onInfo={() => setSheet('job')}
-              />
-            ) : view === 'sending' ? (
-              <SendingCard clipUri={clip.uri} ratio={sending.ratio} label={sending.label} />
-            ) : (
-              <SentCard clipUri={sent?.clipUri ?? null} fault={sent?.fault ?? null} customer={sent?.customer ?? null} onNext={backToToday} />
-            )}
-          </View>
+        <View style={{ height: cardH, marginTop: today ? 20 : 45, marginHorizontal: S.side }}>
+          {!job ? null : view === 'today' ? (
+            <TodayCard
+              job={job}
+              index={jobIndex}
+              video={videos[job.id]}
+              reported={reported}
+              onNext={() => step(1)}
+              onPrev={() => step(-1)}
+              onFilm={() => {
+                setStage('film');
+                buzz('tap');
+              }}
+              onInfo={() => setSheet('job')}
+            />
+          ) : view === 'film' || !clip ? (
+            <FilmCard
+              job={job}
+              index={jobIndex}
+              video={videos[job.id]}
+              camera={cameraAvailable === true && !!camPerm?.granted}
+              past={past}
+              cameraRef={cameraRef}
+              onCameraReady={() => setCameraReady(true)}
+              onCameraError={() => setCameraAvailable(false)}
+              recording={recording}
+              recLabel={mmss(recSec)}
+              onRecord={toggleRecord}
+              onLibrary={pickFromLibrary}
+              onBrowserRecord={WEB_TOUCH ? recordWithBrowser : undefined}
+              onInfo={() => setSheet('job')}
+            />
+          ) : view === 'find' ? (
+            <FindCard
+              job={job}
+              clipUri={clip.uri}
+              day={shortDay(demoDay)}
+              guess={guess}
+              symptom={symptom}
+              transcript={transcript}
+              listening={listening}
+              level={level}
+              canDictate={canDictate}
+              onConfirm={() => guess && send(guess)}
+              onOther={() => {
+                setSheet('faults');
+                buzz('tap');
+              }}
+              onWave={toggleDictation}
+              onInfo={() => setSheet('job')}
+            />
+          ) : view === 'sending' ? (
+            <SendingCard clipUri={clip.uri} ratio={sending.ratio} label={sending.label} />
+          ) : (
+            <SentCard clipUri={sent?.clipUri ?? null} fault={sent?.fault ?? null} customer={sent?.customer ?? null} at={sent?.at ?? null} onNext={backToToday} />
+          )}
         </View>
 
-        <View style={st.hintBox}>
-          {hint ? (
-            <Text style={st.hint} numberOfLines={2}>
-              {hint}
-            </Text>
-          ) : null}
-        </View>
+        {hint ? (
+          <Text style={st.hint} numberOfLines={2}>
+            {hint}
+          </Text>
+        ) : null}
       </View>
 
       <TabBar
@@ -497,31 +540,20 @@ export default function Terrain() {
               buzz('tap');
             },
           },
-          {
-            key: 'site',
-            label: site === 'paris' ? 'Paris' : 'Lyon',
-            icon: MapPin,
-            disabled: busy,
-            onPress: () => {
-              setStage('today');
-              setSent(null);
-              setSite(site === 'paris' ? 'lyon' : 'paris');
-              buzz('yes');
-            },
-          },
+          { key: 'who', label: `Technician: ${tech?.nom ?? 'none'}`, icon: UserRound, disabled: busy, onPress: () => setSheet('who') },
         ]}
         action={{ icon: Info, label: 'About this app', onPress: () => setSheet('info') }}
       />
 
       <JobSheet open={sheet === 'job'} onClose={() => setSheet(null)} job={job} ctx={ctx} filmedAt={capturedAt} located={located} />
-      <InfoSheet open={sheet === 'info'} onClose={() => setSheet(null)} tech={tech} day={demoDay} showTests={SHOW_TESTS} />
+      <ProfileSheet open={sheet === 'who'} onClose={() => setSheet(null)} techs={techs} current={tech} onPick={pickTech} />
+      <InfoSheet open={sheet === 'info'} onClose={() => setSheet(null)} day={demoDay} showTests={SHOW_TESTS} />
       <FaultSheet open={sheet === 'faults'} onClose={() => setSheet(null)} onPick={send} suggested={job?.panne_predite} />
     </View>
   );
 }
 
+// R6 : ligne d'aide sur deux lignes centrées, 42 pt sous la pile de cartes.
 const st = StyleSheet.create({
-  area: { flex: 1, justifyContent: 'center', paddingHorizontal: S.side, paddingTop: 22, paddingBottom: 26 },
-  hintBox: { height: 46, justifyContent: 'center', paddingHorizontal: 44 },
-  hint: { fontSize: 15, lineHeight: 21, color: C.hint, textAlign: 'center' },
+  hint: { fontFamily: 'Geist-Regular', fontSize: 13.5, lineHeight: 19, color: C.hint, textAlign: 'center', marginTop: 28 + 40, paddingHorizontal: 30 },
 });

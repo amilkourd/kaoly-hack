@@ -2,9 +2,10 @@
 import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Clock, History, MapPin, MessageCircle, Phone, Sparkles, Store, UserRound, Video, X, type LucideIcon } from 'lucide-react-native';
+import { Check, Clock, History, Image as ImageIcon, MapPin, MessageCircle, Phone, Sparkles, Store, UserRound, Video, X, type LucideIcon } from 'lucide-react-native';
 import { C, F, R } from '@/lib/theme';
 import type { Job, JobContext, Technician } from '@/lib/data';
+import { Press } from './press';
 import { FAULTS, customerWords, faultOf, machineWords, type Fault } from '@/lib/words';
 
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
@@ -19,9 +20,9 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
             <Text style={st.title} numberOfLines={2}>
               {title}
             </Text>
-            <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close" style={({ pressed }) => [st.close, pressed && { backgroundColor: '#2C2D31' }]}>
+            <Press onPress={onClose} hitSlop={12} label="Close" style={st.close} sink={0.84}>
               <X size={20} strokeWidth={2} color={C.text} />
-            </Pressable>
+            </Press>
           </View>
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 8 }}>
             {children}
@@ -41,18 +42,12 @@ export function FaultSheet({ open, onClose, onPick, suggested }: { open: boolean
           const Icon = f.icon;
           const hot = suggested === f.code;
           return (
-            <Pressable
-              key={f.code}
-              onPress={() => onPick(f)}
-              accessibilityRole="button"
-              accessibilityLabel={f.label}
-              style={({ pressed }) => [st.tile, hot && { borderColor: C.accent }, pressed && { backgroundColor: '#2C2D31', transform: [{ scale: 0.97 }] }]}
-            >
+            <Press key={f.code} onPress={() => onPick(f)} label={f.label} style={[st.tile, hot && { borderColor: C.accent }]} sink={0.94}>
               <Icon size={30} strokeWidth={1.6} color={hot ? C.accent : C.text} />
               <Text style={st.tileText} numberOfLines={2}>
                 {f.label}
               </Text>
-            </Pressable>
+            </Press>
           );
         })}
       </View>
@@ -138,21 +133,51 @@ export function JobSheet({
   );
 }
 
-/** Feuille d'information : qui est connecté, et la mention sur les noms de panne (une seule fois, ici). */
-export function InfoSheet({ open, onClose, tech, day, showTests }: { open: boolean; onClose: () => void; tech: Technician | null; day: string | null; showTests: boolean }) {
+/** Feuille de profil : choisir le technicien (Paris ou Lyon) d'un toucher, sans mot de passe. */
+export function ProfileSheet({
+  open,
+  onClose,
+  techs,
+  current,
+  onPick,
+}: {
+  open: boolean;
+  onClose: () => void;
+  techs: Technician[];
+  current: Technician | null;
+  onPick: (t: Technician) => void;
+}) {
+  return (
+    <Sheet open={open} onClose={onClose} title="Who is working today?">
+      {techs.map((t) => {
+        const on = t.userId === current?.userId;
+        return (
+          <Press key={t.userId} onPress={() => onPick(t)} label={`${t.nom}, ${t.site === 'lyon' ? 'Lyon' : 'Paris'}`} state={{ selected: on }} style={[st.who, on && { borderColor: C.accent }]} sink={0.96}>
+            <View style={[st.rowIcon, { backgroundColor: on ? C.accent : '#2C2D31' }]}>
+              {on ? <Check size={22} strokeWidth={2.4} color="#15110B" /> : <UserRound size={20} strokeWidth={1.7} color={C.text} />}
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={st.rowText}>{t.nom}</Text>
+              <Text style={st.rowSub}>{t.site === 'lyon' ? 'Lyon' : 'Paris'}</Text>
+            </View>
+          </Press>
+        );
+      })}
+    </Sheet>
+  );
+}
+
+/** Feuille d'information : la mention sur les noms de panne vit ici, une seule fois. */
+export function InfoSheet({ open, onClose, day, showTests }: { open: boolean; onClose: () => void; day: string | null; showTests: boolean }) {
   return (
     <Sheet open={open} onClose={onClose} title="Frost">
-      {tech ? (
-        <Row icon={UserRound} sub="No password needed for the demo">
-          {tech.nom}, {tech.site === 'lyon' ? 'Lyon' : 'Paris'}
-        </Row>
-      ) : null}
       {day ? (
         <Row icon={Clock} sub="The demo day in the case data">
           {niceDate(day)}
         </Row>
       ) : null}
       <Row icon={Sparkles}>Fault names are inferred from past customer reports, the case has no code table.</Row>
+      <Row icon={ImageIcon}>Machine pictures are AI-generated illustrations of the machine type, not photos of the site.</Row>
       {showTests ? <Row icon={Video}>Jobs with a coloured dot are test jobs.</Row> : null}
     </Sheet>
   );
@@ -173,8 +198,8 @@ const st = StyleSheet.create({
   },
   handle: { alignSelf: 'center', width: 44, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.22)', marginBottom: 20 },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, marginBottom: 20 },
-  title: { flex: 1, fontFamily: F.display, fontSize: 28, lineHeight: 33, color: C.text, letterSpacing: -0.4 },
-  close: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.tile, alignItems: 'center', justifyContent: 'center', marginTop: -4 },
+  title: { flex: 1, fontFamily: F.medium, fontSize: 24, lineHeight: 30, color: C.text, letterSpacing: -0.2 },
+  close: { width: 44, height: 44, borderRadius: 22, overflow: 'hidden', backgroundColor: C.tile, alignItems: 'center', justifyContent: 'center', marginTop: -4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   tile: {
     width: '47.9%',
@@ -184,11 +209,13 @@ const st = StyleSheet.create({
     borderWidth: 1,
     borderColor: C.glassLine,
     padding: 18,
+    overflow: 'hidden',
     justifyContent: 'space-between',
   },
-  tileText: { color: C.text, fontSize: 17, fontWeight: '500' },
+  tileText: { fontFamily: F.medium, color: C.text, fontSize: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 13 },
   rowIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: C.tile, alignItems: 'center', justifyContent: 'center' },
-  rowText: { color: C.text, fontSize: 17, lineHeight: 23 },
-  rowSub: { color: C.label, fontSize: 15, lineHeight: 20, marginTop: 2 },
+  rowText: { fontFamily: F.text, color: C.text, fontSize: 16, lineHeight: 22 },
+  rowSub: { fontFamily: F.text, color: C.label, fontSize: 14, lineHeight: 19, marginTop: 2 },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16, overflow: 'hidden', borderRadius: R.tile, backgroundColor: C.tile, borderWidth: 1, borderColor: C.glassLine, marginBottom: 12 },
 });

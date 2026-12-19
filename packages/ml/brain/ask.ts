@@ -9,13 +9,19 @@
 import { embed, chat } from "./gateway";
 import { indexScope, coverage, sbAny } from "./indexer";
 import { contextFor } from "./context";
+import { directHistory } from "./direct";
 import { isFigureQuestion, isMarginQuestion, loadFigures } from "./figures";
 import { T, toBrainSource, toSourceRow } from "./schema";
 import { anonymize } from "../anonymize";
 import type { AskRequest, AskResponse, BrainSource } from "./types";
 
-/** Similarité cosinus minimale pour qu'une source vectorielle compte (mesurée : voir docs/EVALS.md). */
-export const SIMILARITY_MIN = Number(process.env.BRAIN_SIMILARITY_MIN ?? 0.4);
+/**
+ * Similarité cosinus minimale pour qu'une source vectorielle compte. Mesurée (packages/ml/brain/eval-threshold.mjs,
+ * docs/EVALS.md) : questions avec réponse ≥ 0,548, questions hors sujet ≤ 0,397 → seuil au milieu, 0,47.
+ * Quand la recherche est déjà restreinte à un équipement / client, le périmètre garantit la pertinence : 0,30.
+ */
+export const SIMILARITY_MIN = Number(process.env.BRAIN_SIMILARITY_MIN ?? 0.47);
+export const SIMILARITY_MIN_SCOPED = 0.3;
 const MAX_SOURCES = 8;
 
 export function detectLang(q: string): "fr" | "en" {
@@ -34,6 +40,7 @@ const MARGIN_REFUSAL = {
 function siteScope(req: AskRequest): "paris" | "lyon" | null {
   if (req.role === "bureau_paris") return "paris";
   if (req.role === "bureau_lyon") return "lyon";
+  if (req.role === "kelvin") return req.site ?? "paris"; // site obligatoire (vérifié par la route)
   return req.site ?? null;
 }
 
@@ -54,7 +61,10 @@ export async function ask(req: AskRequest): Promise<AskResponse> {
   const sources = new Map<string, BrainSource>();
   const add = (s: BrainSource) => {
     if (site && s.site && s.site !== site) return; // cloisonnement par site
-    if (!sources.has(s.id)) sources.set(s.id, s);
+    // L'intervention en cours n'est pas « la dernière intervention » : on garde seulement ses rapports et médias.
+    if (req.interventionId && s.type === "intervention" && s.interventionId === req.interventionId) return;
+    const k = s.type === "intervention" && s.interventionId ? `intervention:${s.interventionId}` : s.id; // lecture directe + index = une seule source
+    if (!sources.has(k)) sources.set(k, s);
   };
 
   // 2. lecture directe
@@ -66,10 +76,13 @@ export async function ask(req: AskRequest): Promise<AskResponse> {
       console.error("[brain] context_for", e);
     }
   }
-  if (req.equipementId || req.clientId) {
-    const [col, val] = req.equipementId ? ["equipement_id", req.equipementId] : ["client_id", req.clientId!];
-    const { data } = await sbAny().from(T.sources).select("*").eq(col, val).order("date", { ascending: false, nullsFirst: false }).limit(6);
-    for (const r of data ?? []) add(toBrainSource(toSourceRow(r)));
+  // Historique réel (interventions + rapports + médias), anonymisé à la volée — marche sans l'index
+  if (req.interventionId || req.equipementId || req.clientId) {
+    try {
+      for (const src of await directHistory(req)) add(src);
+    } catch (e) {
+      console.error("[brain] directHistory", e);
+    }
   }
 
   // 3. recherche vectorielle
@@ -86,7 +99,7 @@ export async function ask(req: AskRequest): Promise<AskResponse> {
   let vecKept = 0;
   for (const m of (matches ?? []) as Record<string, unknown>[]) {
     const sim = Number(m.similarity ?? 0);
-    if (sim < SIMILARITY_MIN) continue;
+    if (sim < (req.equipementId || req.clientId ? SIMILARITY_MIN_SCOPED : SIMILARITY_MIN)) continue;
     add(toBrainSource(toSourceRow(m), sim));
     vecKept++;
   }
@@ -103,10 +116,14 @@ export async function ask(req: AskRequest): Promise<AskResponse> {
   const ctx = list
     .map((s, i) => `[${i + 1}] (${s.type}${s.site ? `, ${s.site}` : ""}${s.date ? `, ${s.date.slice(0, 10)}` : ""}) ${s.title}\n${s.snippet}`)
     .join("\n\n");
+  const voice = req.role === "kelvin";
   const sys =
+    (voice
+      ? `Ta réponse sera lue à voix haute au téléphone : 1 ou 2 phrases simples, sans numéro de source, sans code ni identifiant. `
+      : "") +
     `Tu es la mémoire de l'entreprise Brévane (maintenance froid et cuisine pro, Paris et Lyon). ` +
     `Réponds UNIQUEMENT avec les informations des sources numérotées ci-dessous, en 1 à 4 phrases courtes, ` +
-    `en ${lang === "en" ? "anglais" : "français"}. Cite chaque affirmation avec [n]. Recopie les chiffres exactement. ` +
+    `en ${lang === "en" ? "anglais" : "français"}. Cite chaque affirmation avec [n]. Recopie les chiffres exactement et n'en calcule aucun nouveau (pas d'écart, de ratio ni de total). ` +
     `N'invente rien. Si les sources ne permettent pas de répondre à la question, réponds exactement : NO_ANSWER`;
   const raw = await chat([
     { role: "system", content: sys },
@@ -122,5 +139,8 @@ export async function ask(req: AskRequest): Promise<AskResponse> {
     return k != null && k >= 0 ? `[${k + 1}]` : "";
   });
   void vecKept;
-  return { known: true, answer, lang, sources: used, coverage: cov };
+  const spoken = voice
+    ? answer.replace(/\s*\[\d+\]/g, "").replace(/\b(?:INT|PLAN|EQ|CLI|CT|LY\d{2})-[\w-]+\b/g, "").replace(/\s{2,}/g, " ").trim()
+    : answer;
+  return { known: true, answer: spoken, lang, sources: used, coverage: cov };
 }

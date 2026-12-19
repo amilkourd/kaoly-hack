@@ -62,7 +62,8 @@
     ],
     "scheme": "frost-terrain",
     "experiments": {
-      "typedRoutes": false
+      "typedRoutes": false,
+      "baseUrl": "/terrain"
     }
   }
 }

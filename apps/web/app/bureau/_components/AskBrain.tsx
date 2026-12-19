@@ -1,6 +1,8 @@
 "use client";
-import { useRef, useState, type FormEvent } from "react";
-import { SiteBadge } from "@kaoly/ui";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AskBar, type AskSource, type AskStatus } from "@kaoly/ui";
+import { db } from "../_lib/supabase";
+import { machineName } from "../_lib/faults";
 
 /** Contract: docs/PRODUCT.md §3 bis (POST /api/ask, implemented by ml-data). */
 export type BrainSource = {
@@ -17,15 +19,12 @@ export type BrainSource = {
 };
 type BrainAnswer = { known: boolean; answer: string; lang?: string; sources: BrainSource[] };
 
-type State = { kind: "idle" } | { kind: "asking"; question: string } | { kind: "answered"; question: string; result: BrainAnswer } | { kind: "error"; question: string; message: string };
-
-const TYPE_LABEL: Record<BrainSource["type"], string> = {
-  intervention: "Intervention",
-  report: "Technician report",
-  call: "Call",
-  field_media: "Field video",
-  decision: "Office decision",
-  figure: "Cockpit figure",
+export type AskContext = {
+  role: string;
+  site?: string;
+  interventionId?: string | null;
+  equipementId?: string | null;
+  clientId?: string | null;
 };
 
 /** Cockpit views cited as figures: shown by what they measure, never by their table name. */
@@ -40,46 +39,77 @@ const FIGURE_TITLES: Record<string, string> = {
   v_marge_panne: "Margin by fault",
   v_marge_client: "Margin by customer",
 };
-const titleOf = (s: BrainSource) => (s.type === "figure" ? FIGURE_TITLES[s.title] ?? FIGURE_TITLES[s.id] ?? "Cockpit figure" : s.title);
-
-function day(d?: string | null) {
-  if (!d) return null;
-  const x = new Date(d);
-  return Number.isNaN(x.getTime()) ? d : x.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Paris" });
-}
 
 /** Where a source leads: its record in the console, the video, or the screen of the figure. */
-function targetOf(s: BrainSource, role: string): { href: string; external: boolean } | null {
-  if (s.type === "field_media" && s.mediaUrl) return { href: s.mediaUrl, external: true };
-  if (s.interventionId) return { href: `/bureau?role=${encodeURIComponent(role)}&intervention=${encodeURIComponent(s.interventionId)}`, external: false };
-  if (s.href) return { href: s.href, external: /^https?:/.test(s.href) };
-  if (s.mediaUrl) return { href: s.mediaUrl, external: true };
+function hrefOf(s: BrainSource, role: string): string | null {
+  if (s.interventionId) return `/bureau?role=${encodeURIComponent(role)}&intervention=${encodeURIComponent(s.interventionId)}`;
+  if (s.href) return s.href;
+  if (s.type === "field_media" && s.mediaUrl) return s.mediaUrl;
   return null;
 }
 
-export function AskBrain(props: {
-  role: string;
-  site?: string;
-  interventionId?: string | null;
-  equipementId?: string | null;
-  clientId?: string | null;
-  /** Shown under the field; clicking one sends it for real. */
-  suggestions?: string[];
-  /** e.g. the customer of the open record, to say what "this" refers to. */
-  contextLabel?: string | null;
-}) {
-  const [q, setQ] = useState("");
-  const [state, setState] = useState<State>({ kind: "idle" });
-  const ctrl = useRef<AbortController | null>(null);
+const JOB_TYPES: Record<string, string> = {
+  depannage: "Repair",
+  "dépannage": "Repair",
+  revisite: "Return visit",
+  maintenance: "Maintenance",
+  entretien: "Maintenance",
+  installation: "Installation",
+  contrat: "Contract visit",
+};
+const CODE = /\b[A-Z]{2,}\d*(?:-[A-Z0-9/]+)+\b/g;
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}/;
 
-  const ask = async (question: string) => {
+/** Source titles come as "Intervention INT-… — depannage — Groupe de condensation — Client — 2026-11-30": words only, the date goes to the card meta. */
+function cleanTitle(title: string): string {
+  const parts = title
+    .split(/\s+[—–]\s+/)
+    .map((x) => x.replace(CODE, "").replace(/^(Intervention|Rapport|Appel|Report|Call)\s*$/i, "").trim())
+    .filter((x) => x && !ISO_DAY.test(x))
+    .map((x) => JOB_TYPES[x.toLowerCase()] ?? machineName(x) ?? x);
+  return parts.join(" · ") || title.replace(CODE, "").trim() || "Record";
+}
+
+function toAskSource(s: BrainSource, role: string, k: number): AskSource {
+  const figure = s.type === "figure";
+  return {
+    id: `${s.type}-${s.id}-${k}`,
+    type: s.type,
+    title: figure ? FIGURE_TITLES[s.title] ?? FIGURE_TITLES[s.id] ?? "Cockpit figure" : cleanTitle(s.title),
+    date: s.date ?? null,
+    site: s.site ?? null,
+    // Figures cite raw view columns: kept out of the card.
+    snippet: figure ? null : s.snippet ?? null,
+    mediaUrl: s.type === "field_media" ? s.mediaUrl ?? null : null,
+    href: hrefOf(s, role),
+  };
+}
+
+/** Real call to /api/ask; status and answer for AskField / AskAnswer / AskBar. */
+export function useAsk(ctx: AskContext) {
+  const [value, setValue] = useState("");
+  const [asked, setAsked] = useState<string | null>(null);
+  const [status, setStatus] = useState<AskStatus>("idle");
+  const [answer, setAnswer] = useState<string | null>(null);
+  const [sources, setSources] = useState<AskSource[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const ctrl = useRef<AbortController | null>(null);
+  const ctxRef = useRef(ctx);
+  useEffect(() => {
+    ctxRef.current = ctx;
+  });
+
+  const ask = useCallback(async (question: string) => {
     const text = question.trim();
     if (!text) return;
     ctrl.current?.abort();
     const c = new AbortController();
     ctrl.current = c;
-    setQ(text);
-    setState({ kind: "asking", question: text });
+    const cx = ctxRef.current;
+    setValue(text);
+    setAsked(text);
+    setStatus("loading");
+    setError(null);
     try {
       const r = await fetch("/api/ask", {
         method: "POST",
@@ -87,106 +117,75 @@ export function AskBrain(props: {
         signal: c.signal,
         body: JSON.stringify({
           question: text,
-          role: props.role,
-          site: props.site,
-          interventionId: props.interventionId ?? undefined,
-          equipementId: props.equipementId ?? undefined,
-          clientId: props.clientId ?? undefined,
+          role: cx.role,
+          site: cx.site,
+          interventionId: cx.interventionId ?? undefined,
+          equipementId: cx.equipementId ?? undefined,
+          clientId: cx.clientId ?? undefined,
         }),
       });
       if (!r.ok) throw new Error(r.status === 404 ? "The Brain is not available on this deployment yet." : `The Brain answered with an error (HTTP ${r.status}).`);
       const j = (await r.json()) as Partial<BrainAnswer>;
       if (typeof j.answer !== "string" || typeof j.known !== "boolean") throw new Error("The Brain sent an answer this screen cannot read.");
-      setState({ kind: "answered", question: text, result: { known: j.known, answer: j.answer, lang: j.lang, sources: Array.isArray(j.sources) ? j.sources : [] } });
+      setAnswer(j.answer.trim() || null);
+      setSources(j.known && Array.isArray(j.sources) ? j.sources.map((s, k) => toAskSource(s, cx.role, k)) : []);
+      setStatus(j.known ? "answered" : "unknown");
     } catch (e) {
       if (c.signal.aborted) return;
-      setState({ kind: "error", question: text, message: e instanceof Error && !/fetch/i.test(e.message) ? e.message : "Network error: the Brain could not be reached." });
+      setError(e instanceof Error && !/fetch/i.test(e.message) ? e.message : "Network error: the Brain could not be reached.");
+      setStatus("error");
     }
-  };
+  }, []);
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    void ask(q);
-  };
+  const reset = useCallback(() => {
+    ctrl.current?.abort();
+    setStatus("idle");
+    setAsked(null);
+    setAnswer(null);
+    setSources([]);
+    setError(null);
+  }, []);
 
+  return { value, setValue, asked, status, answer, sources, error, ask, reset };
+}
+
+/** Index coverage from v_brain_coverage: sum of indexed texts over sum of texts to index. Null while absent. */
+export function useBrainCoverage() {
+  const [coverage, setCoverage] = useState<{ indexed: number; total: number } | null>(null);
+  useEffect(() => {
+    let off = false;
+    void (async () => {
+      const q = db() as unknown as { from: (t: string) => { select: (c: string) => PromiseLike<{ data: { indexes: number | string | null; a_indexer: number | string | null }[] | null; error: unknown }> } };
+      const { data, error } = await q.from("v_brain_coverage").select("indexes, a_indexer");
+      if (off || error || !data || data.length === 0) return;
+      const indexed = data.reduce((a, r) => a + Number(r.indexes ?? 0), 0);
+      const total = data.reduce((a, r) => a + Number(r.a_indexer ?? 0), 0);
+      if (total > 0) setCoverage({ indexed, total });
+    })();
+    return () => {
+      off = true;
+    };
+  }, []);
+  return coverage;
+}
+
+/** Complete bar (field, suggestions, answer under it) for /ceo and /labo. */
+export function AskBrain(props: AskContext & { suggestions?: string[]; placeholder?: string; className?: string }) {
+  const a = useAsk(props);
+  const coverage = useBrainCoverage();
   return (
-    <section aria-label="Ask the Brain" className="flex flex-col gap-3">
-      <form onSubmit={submit} className="flex items-center gap-2 rounded-full border border-(--k-border) bg-white py-1.5 pr-1.5 pl-5 focus-within:ring-2 focus-within:ring-(--k-text)/30">
-        <label className="min-w-0 flex-1">
-          <span className="sr-only">{props.contextLabel ? `Ask the Brain about ${props.contextLabel}` : "Ask the Brain"}</span>
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={props.contextLabel ? `Ask the Brain about ${props.contextLabel}…` : "Ask the Brain anything about Paris and Lyon…"}
-            className="w-full bg-transparent py-2 text-[16px] text-(--k-text) outline-none placeholder:text-(--k-muted)"
-          />
-        </label>
-        <button
-          type="submit"
-          disabled={state.kind === "asking" || !q.trim()}
-          className="h-[40px] shrink-0 rounded-full bg-(--k-night) px-5 text-[15px] font-medium text-white outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-(--k-text)/40 disabled:opacity-40"
-        >
-          {state.kind === "asking" ? "Asking…" : "Ask"}
-        </button>
-      </form>
-
-      {props.suggestions && props.suggestions.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {props.suggestions.map((s) => (
-            <button
-              key={s}
-              type="button"
-              disabled={state.kind === "asking"}
-              onClick={() => void ask(s)}
-              className="rounded-full border border-(--k-border) bg-white px-3.5 py-1.5 text-[14px] text-(--k-text) outline-none transition-colors hover:bg-(--k-text)/[0.04] focus-visible:ring-2 focus-visible:ring-(--k-text)/40 disabled:opacity-40"
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {state.kind === "asking" && <p role="status" className="text-(--k-muted)">Searching Paris and Lyon records…</p>}
-      {state.kind === "error" && <p role="alert" className="text-(--k-danger)">{state.message}</p>}
-      {state.kind === "answered" && (
-        <div className="flex flex-col gap-3">
-          {state.result.known ? (
-            <p className="text-lg" lang={state.result.lang}>{state.result.answer}</p>
-          ) : (
-            <p className="text-lg" lang={state.result.answer ? state.result.lang : undefined}>{state.result.answer?.trim() || "I don't know: no source found."}</p>
-          )}
-          {state.result.sources.length > 0 && (
-            <ul aria-label="Sources" className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {state.result.sources.map((s) => {
-                const t = targetOf(s, props.role);
-                const body = (
-                  <span className="flex flex-col gap-1">
-                    <span className="flex flex-wrap items-center gap-2">
-                      {(s.site === "paris" || s.site === "lyon") && <SiteBadge site={s.site} compact />}
-                      <span>{TYPE_LABEL[s.type] ?? "Source"}</span>
-                      {day(s.date) && <span>{day(s.date)}</span>}
-                    </span>
-                    <span className="font-medium">{titleOf(s)}</span>
-                    {s.snippet && s.type !== "figure" && <span className="text-(--k-muted)">{s.snippet.length > 140 ? `${s.snippet.slice(0, 137)}…` : s.snippet}</span>}
-                  </span>
-                );
-                return (
-                  <li key={`${s.type}-${s.id}`} title={s.type === "figure" ? s.snippet ?? undefined : undefined}>
-                    {t ? (
-                      <a href={t.href} target={t.external ? "_blank" : undefined} rel={t.external ? "noreferrer" : undefined} className="block underline-offset-4 hover:underline">
-                        {body}
-                      </a>
-                    ) : (
-                      body
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-      )}
-    </section>
+    <AskBar
+      className={props.className}
+      value={a.value}
+      onChange={a.setValue}
+      onSubmit={(q) => void a.ask(q)}
+      status={a.status}
+      answer={a.answer}
+      sources={a.sources}
+      error={a.error}
+      suggestions={props.suggestions}
+      coverage={coverage}
+      placeholder={props.placeholder ?? "Ask the Brain"}
+    />
   );
 }

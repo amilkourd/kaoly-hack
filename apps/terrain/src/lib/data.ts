@@ -59,7 +59,9 @@ const JOB_SELECT =
   'client:clients(raison_sociale, enseigne, adresse, ville), equipement:equipements(type, marque, modele, fluide, localisation, date_mise_en_service)';
 
 // Réglage de débogage discret : EXPO_PUBLIC_SHOW_TESTS=1 affiche aussi les interventions de test (est_test).
-export const SHOW_TESTS = process.env.EXPO_PUBLIC_SHOW_TESTS === '1';
+// Sur le web, `?tests=1` fait la même chose (vérification du parcours sur un job de test, pastille colorée à l'écran).
+export const SHOW_TESTS =
+  process.env.EXPO_PUBLIC_SHOW_TESTS === '1' || (typeof window !== 'undefined' && typeof window.location?.search === 'string' && /[?&]tests=1\b/.test(window.location.search));
 
 export async function loadJobs(technicienId: string, day: string): Promise<Job[]> {
   let q = supabase
