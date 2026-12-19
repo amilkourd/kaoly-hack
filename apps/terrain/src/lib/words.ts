@@ -2,8 +2,10 @@
 // jamais à l'écran. Le cas ne fournit pas de table de libellés : ces noms sont déduits des symptômes clients
 // associés à chaque code (packages/shared/constants.ts) — la mention figure une fois, dans la feuille d'information.
 import {
+  AirVent,
   BellRing,
   CircleSlash,
+  CookingPot,
   DoorOpen,
   Droplet,
   Droplets,
@@ -11,13 +13,21 @@ import {
   Fan,
   Flame,
   GlassWater,
+  Microwave,
+  Refrigerator,
+  Salad,
   Snowflake,
   ThermometerSnowflake,
   Vibrate,
+  Warehouse,
+  WashingMachine,
   Waves,
+  Wind,
+  Wrench,
   ZapOff,
   type LucideIcon,
 } from 'lucide-react-native';
+import type { ImageSourcePropType } from 'react-native';
 import { FAULT_CODES } from './data';
 
 export type Fault = { code: string; label: string; guess: string | null; icon: LucideIcon };
@@ -47,25 +57,36 @@ export function faultOf(code: string | null | undefined): Fault | null {
   return FAULTS.find((f) => f.code === code) ?? null;
 }
 
-const MACHINES: Record<string, string> = {
-  'Armoire réfrigérée': 'Upright fridge',
-  'Vitrine réfrigérée': 'Display fridge',
-  'Lave-vaisselle à capot': 'Dishwasher',
-  'Saladette / table réfrigérée': 'Prep fridge',
-  'Chambre froide positive': 'Cold room',
-  'Chambre froide négative': 'Freezer room',
-  'Machine à glaçons': 'Ice maker',
-  'Groupe de condensation': 'Condensing unit',
-  'Four mixte': 'Combi oven',
-  "Hotte d'extraction": 'Extraction hood',
-  'Fourneau / plaque': 'Stove',
-  'Cellule de refroidissement': 'Blast chiller',
+// `art` : une photo du type de machine, générée par IA (illustration du type, pas une photo du site — dit une fois dans la feuille d'information).
+const MACHINES: Record<string, { words: string; icon: LucideIcon; art: ImageSourcePropType }> = {
+  'Armoire réfrigérée': { words: 'Upright fridge', icon: Refrigerator, art: require('../../assets/machines/upright-fridge.jpg') },
+  'Vitrine réfrigérée': { words: 'Display fridge', icon: Snowflake, art: require('../../assets/machines/display-fridge.jpg') },
+  'Lave-vaisselle à capot': { words: 'Dishwasher', icon: WashingMachine, art: require('../../assets/machines/dishwasher.jpg') },
+  'Saladette / table réfrigérée': { words: 'Prep fridge', icon: Salad, art: require('../../assets/machines/prep-fridge.jpg') },
+  'Chambre froide positive': { words: 'Cold room', icon: Warehouse, art: require('../../assets/machines/cold-room.jpg') },
+  'Chambre froide négative': { words: 'Freezer room', icon: ThermometerSnowflake, art: require('../../assets/machines/freezer-room.jpg') },
+  'Machine à glaçons': { words: 'Ice maker', icon: GlassWater, art: require('../../assets/machines/ice-maker.jpg') },
+  'Groupe de condensation': { words: 'Condensing unit', icon: Fan, art: require('../../assets/machines/condensing-unit.jpg') },
+  'Four mixte': { words: 'Combi oven', icon: Microwave, art: require('../../assets/machines/combi-oven.jpg') },
+  "Hotte d'extraction": { words: 'Extraction hood', icon: AirVent, art: require('../../assets/machines/extraction-hood.jpg') },
+  'Fourneau / plaque': { words: 'Stove', icon: CookingPot, art: require('../../assets/machines/stove.jpg') },
+  'Cellule de refroidissement': { words: 'Blast chiller', icon: Wind, art: require('../../assets/machines/blast-chiller.jpg') },
 };
 
 /** Type de machine en mots anglais ; une valeur inconnue reste telle qu'en base. */
 export function machineWords(type: string | null | undefined, free?: string | null): string | null {
-  if (type) return MACHINES[type] ?? type;
+  if (type) return MACHINES[type]?.words ?? type;
   return free ?? null;
+}
+
+/** L'icône du type de machine (vignettes sans vidéo). */
+export function machineIcon(type: string | null | undefined): LucideIcon {
+  return (type && MACHINES[type]?.icon) || Wrench;
+}
+
+/** La photo du type de machine, ou rien si le type n'est pas connu. */
+export function machineArt(type: string | null | undefined): ImageSourcePropType | null {
+  return (type && MACHINES[type]?.art) || null;
 }
 
 /** Symptôme tel que le client l'a dit, sans le marqueur de test (les lignes de test portent un point coloré). */
@@ -81,4 +102,18 @@ export function customerWords(s: string | null | undefined): string | null {
 
 export function slotStart(creneau: string | null | undefined): string | null {
   return creneau ? creneau.slice(0, 5) : null;
+}
+
+/** « NOV 27: Last visit, door won't close » — uniquement à partir d'une vraie intervention passée. */
+export function lastVisit(last: { date: string | null; code_panne: string | null } | null | undefined): { when: string | null; sentence: string } | null {
+  if (!last) return null;
+  const what = faultOf(last.code_panne)?.label;
+  if (!what && !last.date) return null;
+  return { when: shortDay(last.date), sentence: what ? `Last visit, ${what.charAt(0).toLowerCase()}${what.slice(1)}` : 'Last visit on this machine' };
+}
+
+/** « Dec 2 », comme le « AUG 10 » de R6. */
+export function shortDay(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  return new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }

@@ -1,13 +1,26 @@
 // La carte de R6 : très arrondie, une image, une phrase en gros, une citation à filet, de gros boutons en verre.
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { Animated, Image, PanResponder, Pressable, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Image, PanResponder, StyleSheet, Text, useWindowDimensions, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { BlurView } from 'expo-blur';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import type { LucideIcon } from 'lucide-react-native';
 import { C, F, R, S } from '@/lib/theme';
+import { Haze } from './haze';
+import { Press } from './press';
 
 const WALL = require('../../assets/glacier-wall.jpg');
 const WALL_RATIO = 2000 / 1270;
+
+/** Verre dépoli de R6 : vrai flou de ce qui est derrière, voile, liseré. `dark` = pastille « Meeting ». */
+export function Frost({ dark, veil }: { dark?: boolean; veil?: string }) {
+  return (
+    <>
+      <BlurView intensity={dark ? 42 : 30} tint={dark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: veil ?? (dark ? C.glassDark : C.glass) }]} />
+    </>
+  );
+}
 
 /** Carte qu'on balaie (R6). `fly` : la carte part vraiment (changement de job) ; sinon elle revient après l'action. */
 export function SwipeCard({
@@ -53,6 +66,8 @@ export function SwipeCard({
         const down = !!live.current.onDown && g.dy > 14 && g.dy > Math.abs(g.dx) * 1.6;
         return horizontal || down;
       },
+      // La carte garde le geste une fois qu'elle l'a pris (sinon le bouton sous le doigt le reprend).
+      onPanResponderTerminationRequest: () => false,
       onPanResponderMove: (_, g) => {
         if (Math.abs(g.dx) >= Math.abs(g.dy)) {
           x.setValue(g.dx);
@@ -88,8 +103,8 @@ export function SwipeCard({
   return (
     <View style={[{ flex: 1 }, style]}>
       {/* R6 : deux cartes empilées dessous */}
-      <View style={[st.stack, { left: 34, right: 34, bottom: -22, backgroundColor: C.stack2 }]} />
-      <View style={[st.stack, { left: 17, right: 17, bottom: -11, backgroundColor: C.stack1 }]} />
+      <View style={[st.stack, { left: 43, right: 43, bottom: -28, backgroundColor: C.stack2 }]} />
+      <View style={[st.stack, { left: 26, right: 26, bottom: -14, backgroundColor: C.stack1 }]} />
       <Animated.View {...pan.panHandlers} style={[st.shadow, { transform: [{ translateX: x }, { translateY: y }, { rotate }, { scale: enter }] }]}>
         <View style={st.card}>{children}</View>
       </Animated.View>
@@ -97,19 +112,20 @@ export function SwipeCard({
   );
 }
 
-/** Dégradé qui fond l'image dans le sombre, comme le bas de la carte de R6. */
-export function Scrim({ strong }: { strong?: boolean }) {
-  const id = strong ? 'frost-scrim-strong' : 'frost-scrim';
+/** Le bas de la carte de R6 : l'image se floute puis se fond dans le sombre. */
+export function Scrim({ strong, clear }: { strong?: boolean; clear?: boolean }) {
+  const id = strong ? 'frost-scrim-strong' : clear ? 'frost-scrim-clear' : 'frost-scrim';
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {clear ? null : strong ? <BlurView intensity={24} tint="dark" style={StyleSheet.absoluteFill} /> : <Haze />}
       <Svg width="100%" height="100%">
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={C.scrim} stopOpacity={strong ? 0.55 : 0.1} />
-            <Stop offset="0.3" stopColor={C.scrim} stopOpacity={strong ? 0.62 : 0.02} />
-            <Stop offset="0.56" stopColor={C.scrim} stopOpacity={strong ? 0.8 : 0.52} />
-            <Stop offset="0.76" stopColor={C.scrim} stopOpacity={0.88} />
-            <Stop offset="1" stopColor={C.scrim} stopOpacity={0.96} />
+            <Stop offset="0" stopColor={C.scrim} stopOpacity={strong ? 0.45 : clear ? 0 : 0.06} />
+            <Stop offset="0.3" stopColor={C.scrim} stopOpacity={strong ? 0.5 : 0} />
+            <Stop offset="0.55" stopColor={C.scrim} stopOpacity={strong ? 0.6 : clear ? 0.2 : 0.3} />
+            <Stop offset="0.8" stopColor={C.scrim} stopOpacity={strong ? 0.7 : clear ? 0.45 : 0.52} />
+            <Stop offset="1" stopColor={C.scrim} stopOpacity={strong ? 0.76 : 0.64} />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
@@ -118,7 +134,7 @@ export function Scrim({ strong }: { strong?: boolean }) {
   );
 }
 
-/** Image de marque Frost (le glacier), recadrée différemment pour chaque job. */
+/** Image de marque Frost (le glacier). Repli de la grande carte tant qu'il n'y a ni caméra ni vidéo. */
 export function GlacierArt({ seed, width, height }: { seed: number; width: number; height: number }) {
   // Le haut de la paroi de glace arrive vers le tiers haut de la carte ; le bas se fond dans le sombre.
   const h = height * 1.6;
@@ -128,6 +144,15 @@ export function GlacierArt({ seed, width, height }: { seed: number; width: numbe
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: '#A9C7CF' }]} pointerEvents="none">
       <Image source={WALL} resizeMode="cover" style={{ position: 'absolute', width: w, height: h, left, top: -height * 0.585 }} />
+    </View>
+  );
+}
+
+/** Photo du type de machine du job (illustration générée), tant qu'il n'y a ni caméra ni vidéo. */
+export function MachineArt({ source }: { source: ImageSourcePropType }) {
+  return (
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: C.card }]} pointerEvents="none">
+      <Image source={source} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
     </View>
   );
 }
@@ -144,7 +169,8 @@ export function VideoArt({ uri, play }: { uri: string; play: boolean }) {
   }, [play, player]);
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} />
+      {/* largeur / hauteur explicites : sur le web, la balise vidéo garde sinon sa taille d'origine */}
+      <VideoView player={player} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} contentFit="cover" nativeControls={false} allowsVideoFrameAnalysis={false} />
     </View>
   );
 }
@@ -170,48 +196,47 @@ export function GlassButton({
   children?: ReactNode;
 }) {
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled }}
-      style={({ pressed }) => [
-        st.glass,
-        wide ? { flex: 1 } : { width: width ?? 70 },
-        tone === 'accent' && { backgroundColor: C.accent, borderColor: C.accent },
-        pressed && { backgroundColor: tone === 'accent' ? C.accent : C.glassPressed, transform: [{ scale: 0.96 }] },
-        disabled && { opacity: 0.35 },
-      ]}
-    >
-      {children ?? (Icon ? <Icon size={26} strokeWidth={2} color={C.text} /> : null)}
-    </Pressable>
+    <Press onPress={onPress} disabled={disabled} label={label} style={[st.glass, wide ? { flex: 1 } : { width: width ?? S.buttonSmall }]}>
+      <Frost veil={tone === 'accent' ? C.accent : C.glass} />
+      {/* Dans une vue : sur le web, une icône nue passerait sous le verre. */}
+      <View>{children ?? (Icon ? <Icon size={26} strokeWidth={2} color={C.text} /> : null)}</View>
+    </Press>
   );
 }
 
-/** R6 « Meeting » / R4 pastille noire : petite pastille sombre posée sur l'image. */
-export function Pill({ icon: Icon, text, mono }: { icon?: LucideIcon; text?: string; mono?: boolean }) {
+/** R6 « Meeting » : petite pastille de verre sombre posée sur l'image, un mot dedans. */
+export function Pill({ icon: Icon, text, mono, dot }: { icon?: LucideIcon; text?: string; mono?: boolean; dot?: string }) {
   return (
-    <View style={[st.pill, !text && { width: 40, paddingHorizontal: 0, justifyContent: 'center' }]}>
-      {Icon ? <Icon size={17} strokeWidth={1.9} color={C.text} /> : null}
-      {text ? <Text style={[st.pillText, mono && { fontFamily: F.mono, letterSpacing: 0.3 }]}>{text}</Text> : null}
+    <View style={[st.pill, !text && { width: 34, paddingHorizontal: 0, justifyContent: 'center' }]}>
+      <Frost dark />
+      {dot ? <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: dot }} /> : null}
+      {Icon ? (
+        <View>
+          <Icon size={15} strokeWidth={2} color={C.pillText} />
+        </View>
+      ) : null}
+      {text ? <Text style={[st.pillText, mono && { fontFamily: F.monoRegular }]}>{text}</Text> : null}
     </View>
   );
 }
 
 export function RoundGlass({ icon: Icon, label, onPress }: { icon: LucideIcon; label: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} hitSlop={10} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [st.roundGlass, pressed && { backgroundColor: C.glassPressed }]}>
-      <Icon size={19} strokeWidth={1.9} color={C.text} />
-    </Pressable>
+    <Press onPress={onPress} hitSlop={14} label={label} style={st.roundGlass} sink={0.86}>
+      <Frost dark />
+      <View>
+        <Icon size={16} strokeWidth={2} color={C.pillText} />
+      </View>
+    </Press>
   );
 }
 
-/** La phrase en gros et la citation à filet de R6. */
-export function CardText({ title, quote, quoteLines = 2 }: { title: string; quote?: string | null; quoteLines?: number }) {
+/** Le texte de la carte de R6 : « AUG 10: » sur sa ligne, la phrase à la suite dans le même corps, puis la citation à filet. */
+export function CardText({ eyebrow, title, quote, quoteLines = 2 }: { eyebrow?: string | null; title: string; quote?: string | null; quoteLines?: number }) {
   return (
     <View>
-      <Text style={st.title} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.8}>
+      <Text style={st.title} numberOfLines={4}>
+        {eyebrow ? `${eyebrow.toUpperCase()}:\n` : ''}
         {title}
       </Text>
       {quote ? (
@@ -252,10 +277,11 @@ export function Ring({ ratio, size = 148, children }: { ratio: number; size?: nu
   );
 }
 
+// R6 : pastille à 23 pt du haut et 20 pt du bord, texte et boutons à 23 pt des bords, 19 pt du bas, 34 pt entre citation et boutons.
 export const cardStyles = StyleSheet.create({
-  top: { position: 'absolute', top: 20, left: 20, right: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  bottom: { position: 'absolute', left: 24, right: 24, bottom: 22 },
-  buttons: { flexDirection: 'row', gap: 12, marginTop: 24 },
+  top: { position: 'absolute', top: 23, left: 20, right: 22, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  bottom: { position: 'absolute', left: S.inset, right: S.inset, bottom: 19 },
+  buttons: { flexDirection: 'row', gap: 12, marginTop: 34 },
 });
 
 const st = StyleSheet.create({
@@ -263,16 +289,17 @@ const st = StyleSheet.create({
   shadow: {
     flex: 1,
     borderRadius: R.card,
+    backgroundColor: C.card,
     shadowColor: '#000',
-    shadowOpacity: 0.55,
-    shadowRadius: 26,
-    shadowOffset: { width: 0, height: 18 },
+    shadowOpacity: 0.4,
+    shadowRadius: 22,
+    shadowOffset: { width: 0, height: 20 },
   },
   card: { flex: 1, borderRadius: R.card, overflow: 'hidden', backgroundColor: C.card },
   glass: {
     height: S.button,
     borderRadius: R.button,
-    backgroundColor: C.glass,
+    overflow: 'hidden',
     borderWidth: 1,
     borderColor: C.glassLine,
     alignItems: 'center',
@@ -280,28 +307,29 @@ const st = StyleSheet.create({
     flexDirection: 'row',
   },
   pill: {
-    height: 40,
-    borderRadius: 20,
-    paddingHorizontal: 15,
+    height: 34,
+    borderRadius: 17,
+    overflow: 'hidden',
+    paddingHorizontal: 17,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    backgroundColor: C.glassDark,
+    gap: 7,
     borderWidth: 1,
     borderColor: C.glassLine,
   },
-  pillText: { color: C.text, fontSize: 16, fontWeight: '500' },
+  pillText: { fontFamily: F.medium, color: C.pillText, fontSize: 13.5 },
   roundGlass: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: C.glassDark,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    overflow: 'hidden',
     borderWidth: 1,
     borderColor: C.glassLine,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { fontFamily: F.display, color: C.text, fontSize: 29, lineHeight: 34, letterSpacing: -0.4 },
-  quote: { borderLeftWidth: 2, borderLeftColor: 'rgba(255,255,255,0.4)', paddingLeft: 12, marginTop: 14 },
-  quoteText: { color: C.quote, fontSize: 16, lineHeight: 22 },
+  // R6 : phrase ≈ 22 pt en graisse moyenne, interligne 27 ; citation plus petite et grise, filet à gauche.
+  title: { fontFamily: F.medium, color: C.text, fontSize: 22, lineHeight: 27.5, letterSpacing: -0.1 },
+  quote: { borderLeftWidth: 2, borderLeftColor: 'rgba(255,255,255,0.38)', paddingLeft: 12, marginTop: 13 },
+  quoteText: { fontFamily: F.text, color: C.quote, fontSize: 14, lineHeight: 20 },
 });
