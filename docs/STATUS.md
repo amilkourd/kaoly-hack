@@ -70,7 +70,25 @@
 - **15h35** : proposition de créneau stockée. Colonne `interventions.proposition` (jsonb, type `Proposition` dans `@kaoly/shared`). Kelvin : `create_intervention` → `propose_and_store` (n'affecte personne, l'intervention reste `a_planifier`). Console Bureau : lit `proposition` puis `accept_proposition` (affecte et enregistre la validation `valide`, ou `modifie` si technicien / date / créneau changés). Testé de bout en bout dans `smoke-rpc.mjs`.
 - **15h35** : messages d'erreur des RPC en anglais, codes inchangés (`P0002` introuvable, `P0001` créneau pris / aucun créneau, `22023` valeur invalide ; constante `RPC_ERRORS`).
 - Purge du 15h30 : `INT-LYO-261219-0005` déjà supprimée par le voice-agent ; 5 actions orphelines de Kelvin purgées. **Gardé volontairement** : `INT-PAR-261219-0010` (`test_mobile_builder`, planifiée, créée à 14h45, sans doute la donnée d'essai de la page caméra) et ses 2 actions — marquées test, invisibles dans le cockpit.
-- Pas encore : devis, RLS fine par rôle.
+- **15h45** : vue `v_admin_hours` (heures d'admin libérées : section `realised_since_go_live` réellement mesurée depuis la mise en ligne, et section `potential_from_2024_2026_call_logs` calculée sur l'historique, strictement séparées). Mise en ligne = `app_config.go_live` (2026-12-19).
+- RLS fine par rôle : **non faite, choix assumé** — sans connexion (règle du jury : pas de mur), il n'y a pas d'identité à laquelle rattacher un rôle ; des politiques par rôle ne protégeraient rien tant que la clé anon lit tout. Texte pour le README ci-dessous.
+- Pas encore : devis.
+
+### Security & data protection (for the README — accurate as of 19/12 15:45)
+
+**Protected today**
+- **No direct writes with the public key.** Row Level Security is enabled on every table; the anonymous role can only `SELECT`. Any direct `insert` / `update` / `delete` from the browser is rejected (checked on every run of `supabase/seed/smoke-rpc.mjs`).
+- **All writes go through a small set of server-side functions** (`create_intervention`, `propose_and_store`, `accept_proposition`, `assign_tech`, `log_validation`, `write_report`, `add_media`). They validate their inputs (unknown client or intervention, slot already taken, invalid values) and **every call is logged** in `agent_actions` (who, what, input, output, time).
+- **Every office decision is recorded** in `validations` (decision, time spent, before / after): the audit trail and the training data are the same thing.
+- **Uploads are bounded**: videos / photos / audio only, 50 MB max, and only under `interventions/<existing intervention id>/`; no overwrite.
+- **The training dataset is anonymised at write time**: names, phone numbers, e-mails and addresses are replaced by tokens (`[NOM_1]`, `[TEL_1]`…) before a symptom or report text enters `dataset_items`. Raw text stays only in the operational tables.
+- **Admin functions are not public**: purging test data (`purge_tests`), marking test rows and refreshing the cockpit can only be run with the server-side service key.
+- **Test rows are flagged** (`est_test`) and excluded from every cockpit figure.
+
+**Not protected yet (demo trade-offs)**
+- **The anonymous key is public by design** (no login wall for the jury). Anyone who has it can **read every table** — including the synthetic Brévane customer contacts — and **call the write functions** above. Calls are logged, but not authenticated.
+- **No per-role access control yet.** The CEO / Paris office / Lyon office / technician roles are chosen in one click in the app and are not enforced by the database. Production would add real sign-in (Supabase Auth) and per-role, per-site policies (office: write own city, read the other; technician: own interventions only).
+- **Media are publicly readable** by URL (public bucket).
 - Bloqué : rien.
 
 ## ml-data
