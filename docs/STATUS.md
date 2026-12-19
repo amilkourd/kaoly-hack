@@ -155,15 +155,15 @@
 
 ## web-builder
 
-_branche `agent/web-builder` · preview https://kaoly-hack-4qz8o9l0e-snak1.vercel.app_
+_branche `agent/web-builder` · preview https://kaoly-hack-oie1e2gyd-snak1.vercel.app_
 
 - **Fait (vu marcher sur preview)** :
-  - `/` : choix du rôle, liens Console Bureau, CEO cockpit, AI lab, Call Kelvin.
-  - `/ceo` : Paris vs Lyon en 4 grandes tuiles par site (marge 48 / 29 %, heure terrain 54 / 69 €, 2,0 / 1,6 interventions par jour, 3 / 15 jours avant facture = CLAIMS 1, 3, 4), Sankey « Where the money goes » en 2 onglets (facturation / coûts, jamais mélangés), Admin hours (réalisé 0 h, potentiel 377 / 305 / 447 h par an), brouillons de facture à part, détails (techniciens hors initiales ambiguës, pannes, clients, journal en direct) et « How this is computed » repliés.
-  - `/bureau` : file temps réel, filtre `est_test` (`?tests=1`), `accept_proposition`, glisser-déposer du planning, files « Quotes to send » (34) et « Invoices to validate » via `log_validation` (envoi d'un devis testé puis remis en état), noms de pannes en anglais, fiche terrain avec vidéo et constat (vérifié sur INT-PAR-261219-0010 avec `?tests=1`).
-  - `/labo` : vrai ré-entraînement dans le navigateur (runs v3 `1feb4989` et v4 `6821f947` enregistrés depuis la preview), compteurs hors tests, mode ombre aligné sur EVALS (100 décisions, 30 par tâche, deux issues), benchmark Laya lu depuis `results.json`.
-- **Pas encore** : modifier une intervention ou le montant d'un devis (« modifie ») ; info-bulles sur les tuiles (KpiTile n'a pas de prop pour ça) ; aucune facture brouillon réelle à valider pour l'instant (la file est vide, le bouton n'a pas pu être essayé).
-- **Bloqué** : rien. Textes internes de `packages/ui` encore en français (ui-redesign).
+  - Accueil (production) : Console Bureau, CEO cockpit, Brain, Call Kelvin, tous en 200, pour chaque rôle.
+  - Brain : barre « Ask the Brain » (contrat `/api/ask` de PRODUCT §3 bis) en haut de `/labo` (renommé Brain), dans `/bureau` (envoie la fiche ouverte : interventionId, equipementId, clientId) et dans `/ceo` ; questions suggérées qui appellent l'API ; sources cliquables (fiche dans `/bureau?intervention=…`, vidéo, écran du chiffre). Sans `/api/ask` déployé, la barre affiche « The Brain is not available on this deployment yet » (vu) ; pas de réponse simulée.
+  - `/bureau` : décision `modifie` en un geste : « Same technician, other time » ou « Or another technician » sur une proposition de Kelvin (accept_proposition, vu : validation `modifie`), « Edit amount » sur un devis ou une facture (log_validation `modifie` + `p_apres.montant_ht`, vu sur une facture brouillon de test : 186 → 175 €, statut `emise`). File des factures testée avec `?tests=1`. Lignes de test supprimées par identifiant.
+  - `/labo` : modèle en service affiché en mots (« Answering Kelvin and the console now: version 4… »).
+- **Pas encore** : réponses réelles du Brain (attend la fusion de `/api/ask` par ml-data) ; couverture de l'index (vue `v_brain_coverage` pas encore là, rien n'est affiché tant qu'elle manque).
+- **Bloqué** : rien.
 
 ## mobile-builder
 
